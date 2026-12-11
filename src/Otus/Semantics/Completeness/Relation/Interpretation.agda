@@ -27,18 +27,18 @@ TypeReadback : Value → Value → Set
 TypeReadback T U = ∀ x → Σ[ A ∈ Type ] ⌈ T ⌉ᵗʸ x ≡ᵣ A × ⌈ U ⌉ᵗʸ x ≡ᵣ A
 
 private
-  natReadback : PERNat t u → PERNf (↓ t ∷ VNat) (↓ u ∷ VNat)
+  natReadback : t ~ u ∈ ⟦Nat⟧ → (↓ t ∷ VNat) ~ (↓ u ∷ VNat) ∈ Nf
   natReadback PERZero x = Zero , RbZero , RbZero
   natReadback (PERSuc p) x = let a , l , r = natReadback p x in Succ a , RbSucc l , RbSucc r
   natReadback (PERNatRefl p) x = let a , l , r = p x in a , RbNNat l , RbNNat r
 
 module Compatibility (i : ℕ)
-  (smaller : ∀ {j T U} → j <′ i → PERUniv (univ j) T U → TypeReadback T U) where
+  (smaller : ∀ {j T U} → j <′ i → T ~ U ∈ᵣ PERUniv (univ j) → T ~ U ∈ᵣ TypeReadback) where
 
-  readType : (p : PERUniv (univ i) T U) → TypeReadback T U
-  reflectNe : (p : PERUniv (univ i) T U) → n ~ m ∈ Ne →
-    At.El (univ i) p (↑ n ∷ T) (↑ m ∷ U)
-  readTerm : (p : PERUniv (univ i) T U) → At.El (univ i) p t u → PERNf (↓ t ∷ T) (↓ u ∷ U)
+  readType : (p : T ~ U ∈ᵣ PERUniv (univ i)) → T ~ U ∈ᵣ TypeReadback
+  reflectNe : (p : T ~ U ∈ᵣ PERUniv (univ i)) → n ~ m ∈ Ne →
+    (↑ n ∷ T) ~ (↑ m ∷ U) ∈ᵣ At.El (univ i) p
+  readTerm : (p : T ~ U ∈ᵣ PERUniv (univ i)) → t ~ u ∈ᵣ At.El (univ i) p → (↓ t ∷ T) ~ (↓ u ∷ U) ∈ Nf
 
   readType PERUnivNat x = Nat , RbNat , RbNat
   readType (PERUnivNe p) x = let a , l , r = p x in a , RbNTy l , RbNTy r
@@ -72,7 +72,7 @@ module Compatibility (i : ℕ)
     in Lam a , RbLam (runₗ app) (runₗ fibers) l , RbLam (runᵣ app) (runᵣ fibers) r
 
 private
-  smaller : ∀ i {j T U} → j <′ i → PERUniv (univ j) T U → TypeReadback T U
+  smaller : ∀ i {j T U} → j <′ i → T ~ U ∈ᵣ PERUniv (univ j) → T ~ U ∈ᵣ TypeReadback
   smaller zero ()
   smaller (suc i) <′-base = Compatibility.readType i (smaller i)
   smaller (suc i) (<′-step p) = smaller i p

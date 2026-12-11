@@ -20,37 +20,44 @@ private
     ρ θ ξ : Env
     v w : Value
 
+infix 4 TypeInterp
+syntax TypeInterp ρ θ A B = ρ ∣ θ ⊨ A ≡ B
+
 TypeInterp : Env → Env → Type → Type → Set
 TypeInterp ρ θ A B = Related (⟦ A ⟧ ρ ⇝_) (⟦ B ⟧ θ ⇝_) TypeEq
 
-interpSym : TypeInterp ρ θ A B → TypeInterp θ ρ B A
+interpSym : ρ ∣ θ ⊨ A ≡ B → θ ∣ ρ ⊨ B ≡ A
 interpSym p = related (runᵣ p) (runₗ p) (typeSym (result p))
 
-interpTrans : TypeInterp ρ θ A B → TypeInterp θ ξ B C → TypeInterp ρ ξ A C
+interpTrans : ∀ {ρ θ A B ξ C}
+  → ρ ∣ θ ⊨ A ≡ B → θ ∣ ξ ⊨ B ≡ C → ρ ∣ ξ ⊨ A ≡ C
 interpTrans p q with evalCong refl refl (runᵣ p) (runₗ q)
 ... | refl = related (runₗ p) (runᵣ q) (typeTrans (result p) (result q))
 
 -- Coherence uses only evaluation at the common endpoint.
-interpCoherentₗ : ∀ {θ′} → (p : TypeInterp ρ θ A B) (q : TypeInterp ρ θ′ A C) →
+interpCoherentₗ : ∀ {θ′}
+  → (p : ρ ∣ θ ⊨ A ≡ B) (q : ρ ∣ θ′ ⊨ A ≡ C) →
   v ~ w ∈ elements (result p) → v ~ w ∈ elements (result q)
 interpCoherentₗ p q with evalCong refl refl (runₗ p) (runₗ q)
 ... | refl = elemCoherentₗ (result p) (result q)
 
-interpCoherentᵣ : ∀ {ρ′} → (p : TypeInterp ρ θ A B) (q : TypeInterp ρ′ θ C B) →
+interpCoherentᵣ : ∀ {ρ′}
+  → (p : ρ ∣ θ ⊨ A ≡ B) (q : ρ′ ∣ θ ⊨ C ≡ B) →
   v ~ w ∈ elements (result p) → v ~ w ∈ elements (result q)
 interpCoherentᵣ p q with evalCong refl refl (runᵣ p) (runᵣ q)
 ... | refl = elemCoherentᵣ (result p) (result q)
 
 data PEREnv : Context → Rel Env 0ℓ where
-  PEREnvEmpty : PEREnv ε [] []
-  PEREnvExt : PEREnv Γ ρ θ → (p : TypeInterp ρ θ A A) → v ~ w ∈ elements (result p)
-    → PEREnv (Γ ◁ A) (ρ ++ v) (θ ++ w)
+  PEREnvEmpty : [] ~ [] ∈ᵣ PEREnv ε
+  PEREnvExt : ∀ {Γ ρ θ A v w}
+    → ρ ~ θ ∈ᵣ PEREnv Γ → (p : ρ ∣ θ ⊨ A ≡ A) → v ~ w ∈ elements (result p)
+    → (ρ ++ v) ~ (θ ++ w) ∈ᵣ PEREnv (Γ ◁ A)
 
-envSym : PEREnv Γ ρ θ → PEREnv Γ θ ρ
+envSym : ∀ {Γ ρ θ} → ρ ~ θ ∈ᵣ PEREnv Γ → θ ~ ρ ∈ᵣ PEREnv Γ
 envSym PEREnvEmpty = PEREnvEmpty
 envSym (PEREnvExt env p eq) = PEREnvExt (envSym env) (interpSym p) (elemFlip (result p) eq)
 
-envTrans : PEREnv Γ ρ θ → PEREnv Γ θ ξ → PEREnv Γ ρ ξ
+envTrans : ∀ {Γ ρ θ ξ} → ρ ~ θ ∈ᵣ PEREnv Γ → θ ~ ξ ∈ᵣ PEREnv Γ → ρ ~ ξ ∈ᵣ PEREnv Γ
 envTrans PEREnvEmpty PEREnvEmpty = PEREnvEmpty
 envTrans (PEREnvExt env p eq) (PEREnvExt env′ q eq′) = let
     r = interpTrans p q

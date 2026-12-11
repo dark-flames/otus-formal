@@ -23,13 +23,13 @@ private
     E F : Closure
 
 data PERNeutral : Rel Value 0ℓ where
-  reflected : n ~ m ∈ Ne → PERNeutral (↑ n ∷ A) (↑ m ∷ B)
+  reflected : n ~ m ∈ Ne → (↑ n ∷ A) ~ (↑ m ∷ B) ∈ᵣ PERNeutral
 
 -- Each universe only refers to interpretations of strictly smaller universes.
 -- The domain interpretation indexes the codomain of a dependent function.
 module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
   data Types : Rel Value 0ℓ
-  El : Types A B → Rel Value 0ℓ
+  El : A ~ B ∈ᵣ Types → Rel Value 0ℓ
 
   data Types where
     PERUnivNat : VNat ~ VNat ∈ᵣ Types
@@ -43,7 +43,7 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
   El PERUnivNat = PERNat
   El (PERUnivNe eq) = PERNeutral
   El (PERUnivUniv {j = j} p) = lower j p
-  El (PERUnivPi dom cod) f g = ∀ {v w} (arg : El dom v w) →
+  El (PERUnivPi dom cod) f g = ∀ {v w} (arg : v ~ w ∈ᵣ El dom) →
     Related (App⟨ f ∣ v ⟩⇝_) (App⟨ g ∣ w ⟩⇝_) (El (Related.result (cod arg)))
 
 private
@@ -66,7 +66,7 @@ private
   Ty : ℕ → Rel Value 0ℓ
   Ty i = PERUniv (univ i)
 
-  El : Ty i A B → Rel Value 0ℓ
+  El : ∀ {i A B} → A ~ B ∈ᵣ Ty i → Rel Value 0ℓ
   El {i} = At.El (univ i)
 
 open Layer using (PERUnivNat; PERUnivNe; PERUnivPi; PERUnivUniv)
@@ -74,11 +74,15 @@ open Related
 
 -- A shared endpoint fixes the element relation even if its typing evidence
 -- was constructed in a different universe or with a different codomain.
-coherentₗ : (p : Ty i A B) (q : Ty j A T) → El p v w → El q v w
-coherentᵣ : (p : Ty i A B) (q : Ty j T B) → El p v w → El q v w
+coherentₗ : ∀ {i A B j T v w}
+  → (p : A ~ B ∈ᵣ Ty i) (q : A ~ T ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
+coherentᵣ : ∀ {i A B j T v w}
+  → (p : A ~ B ∈ᵣ Ty i) (q : T ~ B ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
 
-coherentₗ′ : ∀ {T U T′ U′} → T ≡ T′ → (p : Ty i T U) (q : Ty j T′ U′) → El p v w → El q v w
-coherentᵣ′ : ∀ {T U T′ U′} → U ≡ U′ → (p : Ty i T U) (q : Ty j T′ U′) → El p v w → El q v w
+coherentₗ′ : ∀ {T U T′ U′}
+  → T ≡ T′ → (p : T ~ U ∈ᵣ Ty i) (q : T′ ~ U′ ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
+coherentᵣ′ : ∀ {T U T′ U′}
+  → U ≡ U′ → (p : T ~ U ∈ᵣ Ty i) (q : T′ ~ U′ ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
 coherentₗ PERUnivNat PERUnivNat r = r
 coherentₗ (PERUnivNe _) (PERUnivNe _) r = r
 coherentₗ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
@@ -109,13 +113,13 @@ private
   codₗ : ∀ {E F G v w z} →
     (p : Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) (Ty i)) →
     (q : Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ G ⟧⇐ [ z ]ₐ ⇝_) (Ty j)) →
-    ∀ {a b} → El (result p) a b → El (result q) a b
+    ∀ {a b} → a ~ b ∈ᵣ El (result p) → a ~ b ∈ᵣ El (result q)
   codₗ p q = coherentₗ′ (evalClosureCong refl refl (runₗ p) (runₗ q)) (result p) (result q)
 
   codᵣ : ∀ {E F G v w z} →
     (p : Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ G ⟧⇐ [ z ]ₐ ⇝_) (Ty i)) →
     (q : Related (⟦ F ⟧⇐ [ w ]ₐ ⇝_) (⟦ G ⟧⇐ [ z ]ₐ ⇝_) (Ty j)) →
-    ∀ {a b} → El (result p) a b → El (result q) a b
+    ∀ {a b} → a ~ b ∈ᵣ El (result p) → a ~ b ∈ᵣ El (result q)
   codᵣ p q = coherentᵣ′ (evalClosureCong refl refl (runᵣ p) (runᵣ q)) (result p) (result q)
 
 module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquivalence (below i j p)) where
@@ -146,14 +150,14 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
       related g∙v⇝b′ h∙w⇝c b′~c = g~h v~w
       b≡b′ = appCong refl refl g∙v⇝b g∙v⇝b′
       a~b-in-cod = codₗ (cod v~v) (cod v~w) a~b
-      join : ∀ {a b b′ c} → b ≡ b′ → El (result (cod v~w)) a b
-        → El (result (cod v~w)) b′ c → El (result (cod v~w)) a c
+      join : ∀ {a b b′ c} → b ≡ b′ → a ~ b ∈ᵣ El (result (cod v~w))
+        → b′ ~ c ∈ᵣ El (result (cod v~w)) → a ~ c ∈ᵣ El (result (cod v~w))
       join = λ { refl → transEl (result (cod v~w)) }
     in related f∙v⇝a h∙w⇝c (join b≡b′ a~b-in-cod b′~c)
 
-  symTy : Ty i A B → Ty i B A
-  flipEl : (p : Ty i A B) → El p x y → El (symTy p) y x
-  unflipEl : (p : Ty i A B) → El (symTy p) x y → El p y x
+  symTy : A ~ B ∈ᵣ Ty i → B ~ A ∈ᵣ Ty i
+  flipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El p → y ~ x ∈ᵣ El (symTy p)
+  unflipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El (symTy p) → y ~ x ∈ᵣ El p
 
   symTy PERUnivNat = PERUnivNat
   symTy (PERUnivNe eq) = PERUnivNe (~-sym Ne eq)
@@ -179,8 +183,8 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
       rel = unflipEl (result fibers) (result app)
     in related (runᵣ app) (runₗ app) (codₗ fibers (cod r) rel)
 
-  transTy : Ty i A B → Ty i B T → Ty i A T
-  transTy′ : ∀ {B′} → B ≡ B′ → Ty i A B → Ty i B′ T → Ty i A T
+  transTy : A ~ B ∈ᵣ Ty i → B ~ T ∈ᵣ Ty i → A ~ T ∈ᵣ Ty i
+  transTy′ : ∀ {B′} → B ≡ B′ → A ~ B ∈ᵣ Ty i → B′ ~ T ∈ᵣ Ty i → A ~ T ∈ᵣ Ty i
 
   transTy PERUnivNat PERUnivNat = PERUnivNat
   transTy (PERUnivNe p) (PERUnivNe q) = PERUnivNe (~-trans Ne p q)
@@ -211,12 +215,12 @@ module UnivProperties (u : Universe) = Properties (Universe.level u) (belowPER (
 ⟦Univ⟧ u = record { rel = PERUniv u ; isPER = record
   { sym = UnivProperties.symTy u ; trans = UnivProperties.transTy u } }
 
-⟦El⟧ : {u : Universe} → PERUniv u A B → PER Value 0ℓ
+⟦El⟧ : {u : Universe} → A ~ B ∈ᵣ PERUniv u → PER Value 0ℓ
 ⟦El⟧ {u = u} p = record { rel = At.El u p ; isPER = record
   { sym = UnivProperties.symEl u p ; trans = UnivProperties.transEl u p } }
 
 -- Cumulativity embeds type codes while preserving their element relation.
-liftTypes : Ty i A B → Ty (suc i) A B
+liftTypes : ∀ {i A B} → A ~ B ∈ᵣ Ty i → A ~ B ∈ᵣ Ty (suc i)
 liftTypes PERUnivNat = PERUnivNat
 liftTypes (PERUnivNe p) = PERUnivNe p
 liftTypes (PERUnivUniv p) = PERUnivUniv (<′-step p)
@@ -224,23 +228,23 @@ liftTypes (PERUnivPi dom cod) = let larger = liftTypes dom
   in PERUnivPi larger λ r → let fibers = cod (coherentₗ larger dom r)
     in related (runₗ fibers) (runᵣ fibers) (liftTypes (result fibers))
 
-raiseTypes : (i⊆j : univ i ⊆ univ j) → Ty i A B → Ty j A B
+raiseTypes : (i⊆j : univ i ⊆ univ j) → A ~ B ∈ᵣ Ty i → A ~ B ∈ᵣ Ty j
 raiseTypes {i = i} {j} i⊆j p = tyConv (m∸n+n≡m i⊆j) (iter (j ∸ i) p)
   where
-    iter : ∀ {i A B} n → Ty i A B → Ty (n + i) A B
+    iter : ∀ {i A B} n → A ~ B ∈ᵣ Ty i → A ~ B ∈ᵣ Ty (n + i)
     iter zero q = q
     iter (suc n) q = liftTypes (iter n q)
 
-    tyConv : ∀ {i j A B} → i ≡ j → Ty i A B → Ty j A B
+    tyConv : ∀ {i j A B} → i ≡ j → A ~ B ∈ᵣ Ty i → A ~ B ∈ᵣ Ty j
     tyConv refl q = q
 
-U-in-U : ∀ i → Ty (suc i) (VUniv (univ i)) (VUniv (univ i))
+U-in-U : ∀ i → VUniv (univ i) ~ VUniv (univ i) ∈ᵣ Ty (suc i)
 U-in-U i = PERUnivUniv <′-base
 
-decodeUniv : (p : Ty i (VUniv (univ j)) B) → El p v w → Ty j v w
+decodeUniv : ∀ {i j B v w} → (p : VUniv (univ j) ~ B ∈ᵣ Ty i) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ Ty j
 decodeUniv (PERUnivUniv p) r rewrite below≡ p = r
 
-encodeUniv : (p : Ty i (VUniv (univ j)) B) → Ty j v w → El p v w
+encodeUniv : ∀ {i j B v w} → (p : VUniv (univ j) ~ B ∈ᵣ Ty i) → v ~ w ∈ᵣ Ty j → v ~ w ∈ᵣ El p
 encodeUniv (PERUnivUniv p) r rewrite below≡ p = r
 
 -- A type judgment hides its universe, just as the syntactic judgment does.
@@ -248,23 +252,23 @@ record TypeEq (A B : Value) : Set where
   constructor typeEq
   field
     level : Universe
-    code : PERUniv level A B
+    code : A ~ B ∈ᵣ PERUniv level
 
-elements : TypeEq A B → PER Value 0ℓ
+elements : A ~ B ∈ᵣ TypeEq → PER Value 0ℓ
 elements (typeEq u p) = ⟦El⟧ {u = u} p
 
-typeSym : TypeEq A B → TypeEq B A
+typeSym : A ~ B ∈ᵣ TypeEq → B ~ A ∈ᵣ TypeEq
 typeSym (typeEq u p) = typeEq u (UnivProperties.symTy u p)
 
-typeTrans : TypeEq A B → TypeEq B T → TypeEq A T
+typeTrans : A ~ B ∈ᵣ TypeEq → B ~ T ∈ᵣ TypeEq → A ~ T ∈ᵣ TypeEq
 typeTrans (typeEq u p) (typeEq v q) =
   typeEq (u ⊔ᵤ v) (UnivProperties.transTy (u ⊔ᵤ v) (raiseTypes u₁⊆u₁⊔u₂ p) (raiseTypes u₂⊆u₁⊔u₂ q))
 
-elemCoherentₗ : (p : TypeEq A B) (q : TypeEq A T) → v ~ w ∈ elements p → v ~ w ∈ elements q
+elemCoherentₗ : (p : A ~ B ∈ᵣ TypeEq) (q : A ~ T ∈ᵣ TypeEq) → v ~ w ∈ elements p → v ~ w ∈ elements q
 elemCoherentₗ (typeEq u p) (typeEq u′ q) = coherentₗ p q
 
-elemCoherentᵣ : (p : TypeEq A B) (q : TypeEq T B) → v ~ w ∈ elements p → v ~ w ∈ elements q
+elemCoherentᵣ : (p : A ~ B ∈ᵣ TypeEq) (q : T ~ B ∈ᵣ TypeEq) → v ~ w ∈ elements p → v ~ w ∈ elements q
 elemCoherentᵣ (typeEq u p) (typeEq u′ q) = coherentᵣ p q
 
-elemFlip : (p : TypeEq A B) → v ~ w ∈ elements p → w ~ v ∈ elements (typeSym p)
+elemFlip : (p : A ~ B ∈ᵣ TypeEq) → v ~ w ∈ elements p → w ~ v ∈ elements (typeSym p)
 elemFlip (typeEq u p) = UnivProperties.flipEl u p

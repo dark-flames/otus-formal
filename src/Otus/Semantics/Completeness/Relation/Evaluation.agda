@@ -2,6 +2,8 @@
 module Otus.Semantics.Completeness.Relation.Evaluation where
 
 open import Otus.Utils
+open import Otus.Semantics.Completeness.Relation.PER using (_~_∈ᵣ_)
+
 open Relation
 open Level using (0ℓ)
 
@@ -12,4 +14,4 @@ record Related {D : Set} (L R : D → Set) (S : Rel D 0ℓ) : Set where
     {left right} : D
     runₗ : L left
     runᵣ : R right
-    result : S left right
+    result : left ~ right ∈ᵣ S

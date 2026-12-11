@@ -50,14 +50,8 @@ module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closur
   (step : ∀ {v w i j} (p : PERNat v w) → At.El u (result (motive p)) i j →
     Related (⟦ e ⟧⇐ [ v ,, i ]ₐ ⇝_) (⟦ f ⟧⇐ [ w ,, j ]ₐ ⇝_) (At.El u (result (motive (PERSuc p))))) where
 
-  elim : (p : PERNat v w) → Related (NatElim⟨ E ∣ z ∣ e ∣ v ⟩⇝_) (NatElim⟨ F ∣ z′ ∣ f ∣ w ⟩⇝_)
-    (At.El u (result (motive p)))
-  elim PERZero = related ENatElimZero ENatElimZero base
-  elim (PERSuc p) = let ih = elim p
-                        s = step p (result ih)
-    in related (ENatElimSucc (runₗ ih) (runₗ s)) (ENatElimSucc (runᵣ ih) (runᵣ s)) (result s)
-  elim (PERNatRefl n) = let ty = motive (PERNatRefl n)
-    in related (ENatElimN (runₗ ty)) (ENatElimN (runᵣ ty)) (Readback.reflectNe u (result ty) λ x → let
+  elimNe : ∀ {n m} → n ~ m ∈ Ne → NNatElim E z e n ~ NNatElim F z′ f m ∈ Ne
+  elimNe n x = let
         var = PERNatRefl (λ k → _ , RbNVar {y = x} , RbNVar)
         U = motive var
         W = motive (PERSuc var)
@@ -70,7 +64,16 @@ module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closur
         c , cₗ , cᵣ = n x
       in readNatElim A a b c ,
         RbNNatElim (runₗ U) Aₗ (runₗ V) aₗ (runₗ W) (runₗ s) bₗ cₗ ,
-        RbNNatElim (runᵣ U) Aᵣ (runᵣ V) aᵣ (runᵣ W) (runᵣ s) bᵣ cᵣ)
+        RbNNatElim (runᵣ U) Aᵣ (runᵣ V) aᵣ (runᵣ W) (runᵣ s) bᵣ cᵣ
+
+  elim : (p : PERNat v w) → Related (NatElim⟨ E ∣ z ∣ e ∣ v ⟩⇝_) (NatElim⟨ F ∣ z′ ∣ f ∣ w ⟩⇝_)
+    (At.El u (result (motive p)))
+  elim PERZero = related ENatElimZero ENatElimZero base
+  elim (PERSuc p) = let ih = elim p
+                        s = step p (result ih)
+    in related (ENatElimSucc (runₗ ih) (runₗ s)) (ENatElimSucc (runᵣ ih) (runᵣ s)) (result s)
+  elim (PERNatRefl n) = let ty = motive (PERNatRefl n)
+    in related (ENatElimN (runₗ ty)) (ENatElimN (runᵣ ty)) (Readback.reflectNe u (result ty) (elimNe n))
 
 module Cases {Γ : Context} {u k l : Universe} {A A′ a a′ b b′ : Term} {ρ θ : Env}
   (dom : ∀ {ρ θ} → PEREnv (Γ ◁ Nat) ρ θ → TypesAt u ρ θ A A′)

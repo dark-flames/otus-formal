@@ -6,6 +6,7 @@ open import Otus.Syntax
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Rules.Subst using (weakenDrop)
 open import Otus.Semantics.Soundness.Relation
+open import Otus.Semantics.Soundness.Stability using (typeChange)
 open import Otus.Semantics.Soundness.Environment
 open import Otus.Semantics.Soundness.Conversion
 
@@ -111,3 +112,19 @@ instantiateFamily : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Γ ◁ A ⊢ B → Δ ⊢ 
 instantiateFamily s A B a = let liftS = liftSb s A
                                 sec = section (tySubst A s) a
   in tyEqTrans (tyEqSubstSubst B liftS sec) (tyEqSubst₂ B (SbComp liftS sec) (instantiateLift s A a))
+
+typeSub : Δ ⊢ A → Γ ⊢ γ ⇒ Δ → ValidType Δ A → ValidSub Γ γ Δ → ValidType Γ (A [ γ ]ₑ)
+typeSub A g va vg env = let
+    θ , s , tail = vg env
+    instanceTy ty p t = va tail
+  in instanceTy (ETmSubst s ty) p (typeChange p (tyEqSym (tyEqSubstSubst A g (envTyped env))) t)
+
+subLift : Γ ⊢ γ ⇒ Δ → Δ ⊢ A → ValidSub Γ γ Δ → ValidType Δ A → ValidSub (Γ ◁ (A [ γ ]ₑ)) (lift γ) (Δ ◁ A)
+subLift g A vg va = let
+    Ag = tySubst A g
+    wk = display Ag
+    vw = subDrop (SbId (sbWfCtx g)) Ag subId
+    tail = SbComp g wk
+    var = TmVarᶻ Ag
+    conv = tyEqSubstSubst A g wk
+  in subExt tail A (TmTyConv var conv) (subComp g wk vg vw) (convertTerm conv (varZero Ag))

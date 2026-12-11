@@ -9,7 +9,8 @@ open import Otus.Syntax.Typed.Properties.Utils
 open import Otus.Syntax.Typed.Properties.Presupposition
 open import Otus.Syntax.Typed.Properties.Context
 open import Otus.Syntax.Typed.Properties.Inversion
-open import Otus.Syntax.Typed.Properties.Heter
+open import Otus.Syntax.Typed.Properties.Heter.Base
+open import Otus.Syntax.Typed.Properties.Heter.Rules
 
 open Product
 open PropositionalEq
@@ -491,7 +492,7 @@ varSbˢ {Γ} {γ} {Δ} {A}  {x} {B} {b} {a} Γ⊢γ⇒Δ Δ⊢A Δ⊢Var-x∷A �
       Var x [ drop 1 ]ₑ [ γ ◀ b ]ₑ ∷ A [ drop 1 ]ₑ [ γ ◀ b ]ₑ
     heq-≡⟨∣ hTmEqSubstSubst Δ◁B⊢drop1⇒Δ Γ⊢γ◀b⇒Δ◁B Δ⊢A Δ⊢Var-x∷A  ∙⟩
       Var x [ drop 1 ∘ γ ◀ b ]ₑ ∷ A [ drop 1 ∘ γ ◀ b ]ₑ
-    heq-≡⟨∣ hTmEqSubst₂ Δ⊢A Δ⊢Var-x∷A (SbComp Δ◁B⊢drop1⇒Δ Γ⊢γ◀b⇒Δ◁B) (SbEqDropExt Δ◁B⊢drop1⇒Δ  Γ⊢γ◀b⇒Δ◁B) ∙⟩
+    heq-≡⟨∣ hTmEqSubstWith (hTmEqRefl Δ⊢A Δ⊢Var-x∷A) (SbComp Δ◁B⊢drop1⇒Δ Γ⊢γ◀b⇒Δ◁B) (SbEqDropExt Δ◁B⊢drop1⇒Δ  Γ⊢γ◀b⇒Δ◁B) ∙⟩
       Var x [ γ ]ₑ ∷ A [ γ ]ₑ
     heq-≡⟨ Γ⊢Var-x[γ]≡a∷A ⟩∣ tySubst Δ⊢A Γ⊢γ⇒Δ ∣
       a  ∷ A [ γ ]ₑ

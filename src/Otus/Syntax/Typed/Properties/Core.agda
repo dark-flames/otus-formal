@@ -8,7 +8,8 @@ open import Otus.Syntax.Typed.Properties.Reason
 open import Otus.Syntax.Typed.Properties.Utils
 open import Otus.Syntax.Typed.Properties.Presupposition
 open import Otus.Syntax.Typed.Properties.Context
-open import Otus.Syntax.Typed.Properties.Heter
+open import Otus.Syntax.Typed.Properties.Heter.Base
+open import Otus.Syntax.Typed.Properties.Heter.Rules
 open import Otus.Syntax.Typed.Properties.Inversion
 open import Otus.Syntax.Typed.Properties.Subst
 

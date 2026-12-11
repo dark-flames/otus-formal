@@ -10,7 +10,7 @@ open import Otus.Syntax.Untyped
 open import Otus.Syntax.Typed.Base
 open import Otus.Syntax.Typed.Properties.Presupposition
 open import Otus.Syntax.Typed.Properties.Heter.Base
-open import Otus.Syntax.Typed.Properties.Heter.Term
+open import Otus.Syntax.Typed.Properties.Heter.Rules
 
 private
   variable
@@ -22,7 +22,6 @@ module TyEqReason = Eq.TyEqReason _⊢_≡ⱼ_ tyEqSym tyEqTrans
 module TmEqReason = Eq.TmEqReason _⊢_≡ⱼ_∷_ TmEqSym TmEqTrans
 
 module TmHEqReason where
-  open import Otus.Syntax.Typed.Properties.Heter
 
   infix 1 _⊢begin-heq_ _⊢begin-heqₗ_ _⊢begin-heqᵣ_
 

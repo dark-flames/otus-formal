@@ -38,6 +38,8 @@ completenessTy Γ⊢A≡B = let
   in C , (Γ⊢A⇓C , Γ⊢B⇓C) , λ { (Γ⊢A⇓D , _) → nbeTyDet Γ⊢A⇓C Γ⊢A⇓D }
 
 completeness : Γ T.⊢ a ≡ⱼ b ∷ A → ∃! _≡_ (λ c → (Γ ⊢ a ∷ A ⇓ c) × (Γ ⊢ b ∷ A ⇓ c))
+-- At the reflected environment, complete gives a common readback c.
+-- A second common readback gives a second run on a, so nbeDet identifies it with c.
 completeness Γ⊢a≡b∷A = let
     Γ⊢a≡b∷A′ = P.tmEqFund Γ⊢a≡b∷A
     ⊨Γ = validCtx (Wf.tmEqWfCtx Γ⊢a≡b∷A′)

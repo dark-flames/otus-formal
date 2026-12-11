@@ -42,13 +42,17 @@ private
     Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)
       ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
 
+-- validCtx : P.⊢ Γ → ⊨ Γ
 validCtx ctx with ctx
 ...| P.CEmp = ctxValid [] zero ECEmpty ESEmpty PEREnvEmpty
 ...| P.CExt ⊢Γ Γ⊢A = validCtxExt (validCtx ⊢Γ) (validType Γ⊢A)
 
+-- validType : Γ P.⊢ A → Γ ⊨ A ≡ A
 validType (P.tyJdg u Γ⊢A∈u) = u , λ env → asTypes (proj₂ (validTerm Γ⊢A∈u) env)
+-- validTypeEq : Γ P.⊢ A ≡ⱼ B → Γ ⊨ A ≡ B
 validTypeEq (P.tyEqJdg u Γ⊢A≡B∈u) = u , λ env → asTypes (proj₂ (validTermEq Γ⊢A≡B∈u) env)
 
+-- validTerm : Γ P.⊢ a ∷ A → Γ ⊨ a ≡ a ∷ A
 validTerm tm with tm
 ...| P.TmVarᶻ Γ⊢A = validVarZero (validType Γ⊢A)
 ...| P.TmVarˢ Γ⊢VarX∷A _ = validVarSuc (validTerm Γ⊢VarX∷A)
@@ -69,6 +73,7 @@ validTerm tm with tm
 ...| P.TmCum Γ⊢A∈u = validCum (validTerm Γ⊢A∈u)
 ...| P.TmTyConv Γ⊢a∷A Γ⊢A≡B = validConv (validTerm Γ⊢a∷A) (validTypeEq Γ⊢A≡B)
 
+-- validSub : Γ P.⊢ γ ⇒ Δ → Γ ⊨ γ ≡ γ ⇒ Δ
 validSub sb with sb
 ...| P.SbId _ = sbId
 ...| P.SbDropˢ Γ⊢dropX⇒Δ _ = sbDrop (validSub Γ⊢dropX⇒Δ)
@@ -76,13 +81,17 @@ validSub sb with sb
 ...| P.SbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = sbComp (validSub Δ⊢δ⇒Ξ) (validSub Γ⊢γ⇒Δ)
 ...| P.SbConv Γ⊢γ⇒Δ₁ ⊢Δ₁≡Δ₂ = sbConv (validSub Γ⊢γ⇒Δ₁) (validCtxEq ⊢Δ₁≡Δ₂)
 
+-- validCtxEq : P.⊢ Γ ≡ⱼ Δ → ⊨ Γ ≡ Δ
 validCtxEq ctxEq with ctxEq
 ...| P.CEqEmp = (λ env → env) , (λ env → env)
+-- The reverse inclusion starts in Δ. Swap its environments before taking
+-- symmetry to get B on the left and A on the right.
 ...| P.CEqExt ⊢Γ≡Δ _ _ Γ⊢A≡B _ _ Δ⊢A≡B = let
     u , Δ⊨A≡B = validTypeEq Δ⊢A≡B
   in ctxExt (validCtxEq ⊢Γ≡Δ) (validTypeEq Γ⊢A≡B)
        (u , λ ρ~θ → symTypes (Δ⊨A≡B (envSym ρ~θ)))
 
+-- validTermEq : Γ P.⊢ a ≡ⱼ b ∷ A → Γ ⊨ a ≡ b ∷ A
 validTermEq tmEq with tmEq
 ...| P.TmEqSym Γ⊢b≡a∷A = validSym (validTermEq Γ⊢b≡a∷A)
 ...| P.TmEqTrans Γ⊢a≡b∷A Γ⊢b≡c∷A = validTrans (validTermEq Γ⊢a≡b∷A) (validTermEq Γ⊢b≡c∷A)
@@ -135,6 +144,9 @@ validTermEq tmEq with tmEq
 ...| P.TmEqPiEta Γ⊢f∷PiAB = piEta (validTerm Γ⊢f∷PiAB)
 ...| P.TmEqNatEta Γ⊢c∷Nat = validNatEta (validTerm Γ⊢c∷Nat)
 
+-- elimSub : Δ P.⊢ NatElim A a b c ∷ T → Γ ⊨ γ ≡ γ ⇒ Δ →
+--   Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)
+--     ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
 elimSub (P.TmNatElim Δ◁ℕ⊢A Δ⊢a∷A[id◀Z] Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] Δ⊢c∷Nat) Γ⊨γ⇒Δ =
   natElimSubst
     (validType Δ◁ℕ⊢A)
@@ -145,6 +157,7 @@ elimSub (P.TmNatElim Δ◁ℕ⊢A Δ⊢a∷A[id◀Z] Δ◁ℕ◁A⊢b∷A[drop2�
 elimSub (P.TmCum Δ⊢elim∈u) = elimSub Δ⊢elim∈u
 elimSub (P.TmTyConv Δ⊢elim∷T _) = elimSub Δ⊢elim∷T
 
+-- validSubEq : Γ P.⊢ γ ≡ⱼ δ ⇒ Δ → Γ ⊨ γ ≡ δ ⇒ Δ
 validSubEq sbEq with sbEq
 ...| P.SbEqSym Γ⊢γ₂≡γ₁⇒Δ = sbSym (validSubEq Γ⊢γ₂≡γ₁⇒Δ)
 ...| P.SbEqTrans Γ⊢γ₁≡γ₂⇒Δ Γ⊢γ₂≡γ₃⇒Δ = sbTrans (validSubEq Γ⊢γ₁≡γ₂⇒Δ) (validSubEq Γ⊢γ₂≡γ₃⇒Δ)

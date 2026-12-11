@@ -23,6 +23,8 @@ private
     u u′ : Universe
     v w : Value
 
+-- Evaluate the left expression in ρ and the right one in θ. The index u
+-- fixes the universe in which their types are compared.
 infix 4 TypesAt TermsAt
 syntax TypesAt u ρ θ A B = ρ ∣ θ ⊨[ u ] A ≡ B
 syntax TermsAt u ρ θ a b A = ρ ∣ θ ⊨[ u ] a ≡ b ∷ A
@@ -36,6 +38,8 @@ pack {u} (related l r p) = related l r (typeEq u p)
 record TermsAt (u : Universe) (ρ θ : Env) (a b A : Term) : Set where
   constructor atType
   field
+    -- A can evaluate to different values in ρ and θ. Their relation
+    -- determines which element relation compares a and b.
     types : ρ ∣ θ ⊨[ u ] A ≡ A
     terms : Related (⟦ a ⟧ ρ ⇝_) (⟦ b ⟧ θ ⇝_) (At.El u (result types))
 

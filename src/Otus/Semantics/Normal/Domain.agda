@@ -31,6 +31,7 @@ data Arguments : Set where
   [_,,_]ₐ : Value → Value → Arguments
 
 
+-- data Value : Set
 data Value where
   VPi  : Value → Closure → Value
   VLam : Closure → Value
@@ -41,6 +42,7 @@ data Value where
   ↑_∷_ : Neutral → VType → Value
 open Value
 
+-- data Neutral : Set
 data Neutral where
   NVar : ℕ → Neutral
   NApp : Neutral → Normal → Neutral
@@ -48,11 +50,14 @@ data Neutral where
 
 open Neutral
 
+-- data Normal : Set
 data Normal where
+  -- Readback uses this type to η-expand a value at a Pi type.
   ↓_∷_ : Value → VType → Normal
 
 open Normal
 
+-- data Env : Set
 data Env where
     [] : Env
     _++_ : Env → Value → Env

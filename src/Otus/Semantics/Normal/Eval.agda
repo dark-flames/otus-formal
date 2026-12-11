@@ -29,16 +29,20 @@ data  ⟦_⟧⇐_⇝_ : Closure → Arguments → Value → Set
 data App⟨_∣_⟩⇝_ : Value → Value → Value → Set
 data NatElim⟨_∣_∣_∣_⟩⇝_ : Closure → Value → Closure → Value → Value → Set
 
+-- data ∥_∥≡_ : Env → ℕ → Set
 data ∥_∥≡_ where
   ESEmpty : ∥ [] ∥≡ 0
   ESExt : ∥ ρ ∥≡ x
     → ∥ ρ ++ u ∥≡ (1 + x)
 
+-- data ↑_⇝_ : Context → Env → Set
 data ↑_⇝_ where
   ECEmpty : ↑ ε ⇝ []
+  -- The old environment has length x, so level x names the new variable.
   ECExt : ↑ Γ ⇝ ρ → ⟦ A ⟧ ρ ⇝ T → ∥ ρ ∥≡ x
     → ↑ Γ ◁ A ⇝ ρ ++ (↑ NVar x ∷ T)
 
+-- data  ⟦_⟧ˢ_⇝_ : Substitution → Env → Env → Set
 data  ⟦_⟧ˢ_⇝_  where
   ESbId : ⟦ idₛ ⟧ˢ ρ ⇝ ρ
   ESbDropₛ : ⟦ drop x ⟧ˢ ρ₁ ⇝ ρ₂ ++ u
@@ -48,6 +52,7 @@ data  ⟦_⟧ˢ_⇝_  where
   ESbComp : ⟦ γ ⟧ˢ ρ₁ ⇝ ρ₂ → ⟦ δ ⟧ˢ ρ₂ ⇝ ρ₃
     → ⟦ δ ∘ γ ⟧ˢ ρ₁ ⇝ ρ₃
 
+-- data  ⟦_⟧_⇝_ : Term → Env → Value → Set
 data  ⟦_⟧_⇝_ where
   ETmVarᶻ : ⟦ Var 0 ⟧ ρ ++ t ⇝ t
   ETmVarˢ : ⟦ Var x ⟧ ρ ⇝ t → (u : Value)
@@ -67,18 +72,21 @@ data  ⟦_⟧_⇝_ where
     → ⟦ a [ γ ]ₑ ⟧ ρ₁ ⇝ t
   ETmUniv : ⟦ Univ l ⟧ ρ ⇝ VUniv l
 
+-- data  ⟦_⟧⇐_⇝_ : Closure → Arguments → Value → Set
 data  ⟦_⟧⇐_⇝_ where
   EClosure₁ : ⟦ a ⟧ ρ ++ t ⇝ u
     → ⟦ ⟨ a ⟩ ρ ⟧⇐ [ t ]ₐ ⇝ u
   EClosure₂ : ⟦ a ⟧ ρ ++ t ++ u ⇝ v
     → ⟦ ⟨ a ⟩ ρ ⟧⇐  [ t ,, u ]ₐ ⇝ v
 
+-- data App⟨_∣_⟩⇝_ : Value → Value → Value → Set
 data App⟨_∣_⟩⇝_ where
   EAppBeta : ⟦ e ⟧⇐ [ t ]ₐ ⇝ u
     → App⟨ VLam e ∣ t ⟩⇝ u
   EAppN : ⟦ E ⟧⇐ [ t ]ₐ ⇝ U
     → App⟨ ↑ n ∷ VPi T E ∣ t ⟩⇝ ↑ NApp n (↓ t ∷ T) ∷ U
 
+-- data NatElim⟨_∣_∣_∣_⟩⇝_ : Closure → Value → Closure → Value → Value → Set
 data NatElim⟨_∣_∣_∣_⟩⇝_ where
   ENatElimZero : NatElim⟨ E ∣ t ∣ e ∣ VZero ⟩⇝ t
   ENatElimSucc : NatElim⟨ E ∣ t ∣ e ∣ u ⟩⇝ v → ⟦ e ⟧⇐ [ u ,, v ]ₐ ⇝ w

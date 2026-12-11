@@ -40,9 +40,12 @@ module Compatibility (i : ℕ)
     (↑ n ∷ T) ~ (↑ m ∷ U) ∈ᵣ At.El (univ i) p
   readTerm : (p : T ~ U ∈ᵣ PERUniv (univ i)) → t ~ u ∈ᵣ At.El (univ i) p → (↓ t ∷ T) ~ (↓ u ∷ U) ∈ Nf
 
+  -- readType : (p : T ~ U ∈ᵣ PERUniv (univ i)) → T ~ U ∈ᵣ TypeReadback
   readType PERUnivNat x = Nat , RbNat , RbNat
   readType (PERUnivNe p) x = let a , l , r = p x in a , RbNTy l , RbNTy r
   readType (PERUnivUniv p) x = _ , RbUniv , RbUniv
+  -- Level x is fresh on both sides. Read the two codomains at that variable
+  -- one binder deeper, so the resulting Pi types share a body.
   readType (PERUnivPi dom cod) x = let
       fresh = reflectNe dom (λ k → _ , RbNVar {y = x} , RbNVar)
       fibers = cod fresh
@@ -50,6 +53,8 @@ module Compatibility (i : ℕ)
       B , l′ , r′ = readType (result fibers) (suc x)
     in Pi A B , RbPi l (runₗ fibers) l′ , RbPi r (runᵣ fibers) r′
 
+  -- reflectNe : (p : T ~ U ∈ᵣ PERUniv (univ i)) → n ~ m ∈ Ne →
+  --   (↑ n ∷ T) ~ (↑ m ∷ U) ∈ᵣ At.El (univ i) p
   reflectNe PERUnivNat eq = PERNatRefl eq
   reflectNe (PERUnivNe p) eq = reflected eq
   reflectNe (PERUnivUniv p) eq rewrite below≡ p = PERUnivNe eq
@@ -60,10 +65,14 @@ module Compatibility (i : ℕ)
                     in f ∙ a , RbNApp l l′ , RbNApp r r′
     in related (EAppN (runₗ fibers)) (EAppN (runᵣ fibers)) (reflectNe (result fibers) appNe)
 
+  -- readTerm : (p : T ~ U ∈ᵣ PERUniv (univ i)) → t ~ u ∈ᵣ At.El (univ i) p → (↓ t ∷ T) ~ (↓ u ∷ U) ∈ Nf
   readTerm PERUnivNat = natReadback
   readTerm (PERUnivNe _) (reflected p) x = let a , l , r = p x in a , RbNe l , RbNe r
+  -- Elements of this universe are types at the smaller level witnessed by p.
   readTerm (PERUnivUniv p) eq x = let a , l , r = smaller p (decodeUniv (PERUnivUniv p) eq) x
     in a , RbTy l , RbTy r
+  -- Apply both functions to the same fresh neutral and read the results
+  -- at the instantiated codomain. RbLam closes that body on each side.
   readTerm (PERUnivPi dom cod) f x = let
       fresh = reflectNe dom (λ k → _ , RbNVar {y = x} , RbNVar)
       fibers = cod fresh

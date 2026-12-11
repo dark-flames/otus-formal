@@ -40,6 +40,7 @@ data ⌈_⌉ⁿ_≡ᵣ_ : Neutral → ℕ → Term → Set
 data ⌈_⌉ᵗʸ_≡ᵣ_ : VType → ℕ → Term → Set
 
 
+-- data ⌈_⌉_≡ᵣ_ : Normal → ℕ → Term → Set
 data ⌈_⌉_≡ᵣ_ where
   RbLam : App⟨ t ∣ ↑ NVar x ∷ T ⟩⇝ u → ⟦ E ⟧⇐ [ ↑ NVar x ∷ T ]ₐ ⇝ U → ⌈ ↓ u ∷ U ⌉ 1 + x ≡ᵣ a
       → ⌈ ↓ t ∷ VPi T E ⌉ x ≡ᵣ Lam a
@@ -54,10 +55,14 @@ data ⌈_⌉_≡ᵣ_ where
       → ⌈ ↓ V ∷ VUniv l ⌉ x ≡ᵣ A
 
 
+-- data ⌈_⌉ⁿ_≡ᵣ_ : Neutral → ℕ → Term → Set
 data ⌈_⌉ⁿ_≡ᵣ_ where
+  -- Convert the variable’s level y to a de Bruijn index at depth x.
   RbNVar : ⌈ NVar y ⌉ⁿ x ≡ᵣ Var (x ∸ (1 + y))
   RbNApp : ⌈ n ⌉ⁿ x ≡ᵣ f → ⌈ p ⌉ x ≡ᵣ a
       → ⌈ NApp n p  ⌉ⁿ x ≡ᵣ f ∙ a
+  -- Read the motive under one binder and the step under two. readNatElim
+  -- compares these readbacks and the base case with the Nat-η pattern.
   RbNNatElim : ⟦ E ⟧⇐ [ ↑ NVar x ∷ VNat ]ₐ ⇝ U → ⌈ U ⌉ᵗʸ 1 + x ≡ᵣ A
       → ⟦ E ⟧⇐ [ VZero ]ₐ ⇝ V → ⌈ ↓ t ∷ V ⌉ x ≡ᵣ a
       → ⟦ E ⟧⇐ [ VSucc (↑ NVar x ∷ VNat) ]ₐ ⇝ W → ⟦ e ⟧⇐ [ ↑ NVar x ∷ VNat ,, ↑ NVar (1 + x) ∷ U ]ₐ ⇝ u → ⌈ ↓ u ∷ W ⌉ 2 + x ≡ᵣ b
@@ -65,6 +70,7 @@ data ⌈_⌉ⁿ_≡ᵣ_ where
       → ⌈ NNatElim E t e n  ⌉ⁿ x ≡ᵣ readNatElim A a b c
 
 
+-- data ⌈_⌉ᵗʸ_≡ᵣ_ : VType → ℕ → Term → Set
 data ⌈_⌉ᵗʸ_≡ᵣ_ where
   RbNTy : ⌈ n ⌉ⁿ x ≡ᵣ A
       → ⌈ ↑ n ∷ T ⌉ᵗʸ x ≡ᵣ A

@@ -31,6 +31,7 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
   data Types : Rel Value 0ℓ
   El : A ~ B ∈ᵣ Types → Rel Value 0ℓ
 
+  -- data Types : Rel Value 0ℓ
   data Types where
     PERUnivNat : VNat ~ VNat ∈ᵣ Types
     PERUnivNe : ∀ {u u′} → n ~ m ∈ Ne → (↑ n ∷ VUniv u) ~ (↑ m ∷ VUniv u′) ∈ᵣ Types
@@ -40,6 +41,7 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
           Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) Types)
       → VPi A E ~ VPi B F ∈ᵣ Types
 
+  -- El : A ~ B ∈ᵣ Types → Rel Value 0ℓ
   El PERUnivNat = PERNat
   El (PERUnivNe eq) = PERNeutral
   El (PERUnivUniv {j = j} p) = lower j p
@@ -63,6 +65,8 @@ below≡ {i = suc i} (<′-step p) = below≡ p
 
 
 private
+  -- Ty i relates type values at level i. A witness p for A ~ B ∈ᵣ Ty i
+  -- selects the relation El p on their elements.
   Ty : ℕ → Rel Value 0ℓ
   Ty i = PERUniv (univ i)
 
@@ -83,6 +87,8 @@ coherentₗ′ : ∀ {T U T′ U′}
   → T ≡ T′ → (p : T ~ U ∈ᵣ Ty i) (q : T′ ~ U′ ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
 coherentᵣ′ : ∀ {T U T′ U′}
   → U ≡ U′ → (p : T ~ U ∈ᵣ Ty i) (q : T′ ~ U′ ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
+-- coherentₗ : ∀ {i A B j T v w}
+--   → (p : A ~ B ∈ᵣ Ty i) (q : A ~ T ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
 coherentₗ PERUnivNat PERUnivNat r = r
 coherentₗ (PERUnivNe _) (PERUnivNe _) r = r
 coherentₗ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
@@ -91,9 +97,13 @@ coherentₗ (PERUnivPi dom cod) (PERUnivPi dom′ cod′) f~g v~w′ = let
     related f∙v⇝a g∙w⇝b a~b = f~g v~w
     fibers = cod v~w
     fibers′ = cod′ v~w′
+    -- Both left codomains evaluate the same closure E at v. Determinism
+    -- identifies their values so coherentₗ′ can transport a~b.
     E[v]≡E[v]′ = evalClosureCong refl refl (runₗ fibers) (runₗ fibers′)
   in related f∙v⇝a g∙w⇝b (coherentₗ′ E[v]≡E[v]′ (result fibers) (result fibers′) a~b)
 
+-- coherentᵣ : ∀ {i A B j T v w}
+--   → (p : A ~ B ∈ᵣ Ty i) (q : T ~ B ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
 coherentᵣ PERUnivNat PERUnivNat r = r
 coherentᵣ (PERUnivNe _) (PERUnivNe _) r = r
 coherentᵣ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
@@ -105,8 +115,12 @@ coherentᵣ (PERUnivPi dom cod) (PERUnivPi dom′ cod′) f~g v~w′ = let
     F[w]≡F[w]′ = evalClosureCong refl refl (runᵣ fibers) (runᵣ fibers′)
   in related f∙v⇝a g∙w⇝b (coherentᵣ′ F[w]≡F[w]′ (result fibers) (result fibers′) a~b)
 
+-- coherentₗ′ : ∀ {T U T′ U′}
+--   → T ≡ T′ → (p : T ~ U ∈ᵣ Ty i) (q : T′ ~ U′ ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
 coherentₗ′ refl = coherentₗ
 
+-- coherentᵣ′ : ∀ {T U T′ U′}
+--   → U ≡ U′ → (p : T ~ U ∈ᵣ Ty i) (q : T′ ~ U′ ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
 coherentᵣ′ refl = coherentᵣ
 
 private
@@ -130,6 +144,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   symEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ x ∈ᵣ El A~B
   transEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ z ∈ᵣ El A~B → x ~ z ∈ᵣ El A~B
 
+  -- symEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ x ∈ᵣ El A~B
   symEl PERUnivNat = ~-sym ⟦Nat⟧
   symEl (PERUnivNe _) (reflected eq) = reflected (~-sym Ne eq)
   symEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
@@ -141,6 +156,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
       b~a′ = codᵣ (cod w~v) (cod v~v) b~a
     in related g∙v⇝b f∙w⇝a (codₗ (cod v~v) (cod v~w) b~a′)
 
+  -- transEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ z ∈ᵣ El A~B → x ~ z ∈ᵣ El A~B
   transEl PERUnivNat = ~-trans ⟦Nat⟧
   transEl (PERUnivNe _) (reflected p) (reflected q) = reflected (~-trans Ne p q)
   transEl (PERUnivUniv p) = IsPartialEquivalence.trans (lowerPER _ p)
@@ -148,6 +164,8 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
       v~v = transEl dom v~w (symEl dom v~w)
       related f∙v⇝a g∙v⇝b a~b = f~g v~v
       related g∙v⇝b′ h∙w⇝c b′~c = g~h v~w
+      -- Both applications compute g at v. Their results must agree to compose
+      -- the two element witnesses in the fiber at v~w.
       b≡b′ = appCong refl refl g∙v⇝b g∙v⇝b′
       a~b-in-cod = codₗ (cod v~v) (cod v~w) a~b
       join : ∀ {a b b′ c} → b ≡ b′ → a ~ b ∈ᵣ El (result (cod v~w))
@@ -159,12 +177,14 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   flipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El p → y ~ x ∈ᵣ El (symTy p)
   unflipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El (symTy p) → y ~ x ∈ᵣ El p
 
+  -- symTy : A ~ B ∈ᵣ Ty i → B ~ A ∈ᵣ Ty i
   symTy PERUnivNat = PERUnivNat
   symTy (PERUnivNe eq) = PERUnivNe (~-sym Ne eq)
   symTy (PERUnivUniv p) = PERUnivUniv p
   symTy (PERUnivPi dom cod) = PERUnivPi (symTy dom) λ r → let fibers = cod (unflipEl dom r)
     in related (runᵣ fibers) (runₗ fibers) (symTy (result fibers))
 
+  -- flipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El p → y ~ x ∈ᵣ El (symTy p)
   flipEl PERUnivNat = symEl PERUnivNat
   flipEl (PERUnivNe eq) (reflected r) = reflected (~-sym Ne r)
   flipEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
@@ -173,6 +193,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
       app = f s
     in related (runᵣ app) (runₗ app) (flipEl (result (cod s)) (result app))
 
+  -- unflipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El (symTy p) → y ~ x ∈ᵣ El p
   unflipEl PERUnivNat = symEl PERUnivNat
   unflipEl (PERUnivNe eq) (reflected r) = reflected (~-sym Ne r)
   unflipEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
@@ -186,6 +207,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   transTy : A ~ B ∈ᵣ Ty i → B ~ T ∈ᵣ Ty i → A ~ T ∈ᵣ Ty i
   transTy′ : ∀ {B′} → B ≡ B′ → A ~ B ∈ᵣ Ty i → B′ ~ T ∈ᵣ Ty i → A ~ T ∈ᵣ Ty i
 
+  -- transTy : A ~ B ∈ᵣ Ty i → B ~ T ∈ᵣ Ty i → A ~ T ∈ᵣ Ty i
   transTy PERUnivNat PERUnivNat = PERUnivNat
   transTy (PERUnivNe p) (PERUnivNe q) = PERUnivNe (~-trans Ne p q)
   transTy (PERUnivUniv p) (PERUnivUniv q) = PERUnivUniv p
@@ -198,6 +220,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
       eq = evalClosureCong refl refl (runᵣ fibers) (runₗ fibers′)
     in related (runₗ fibers) (runᵣ fibers′) (transTy′ eq (result fibers) (result fibers′))
 
+  -- transTy′ : ∀ {B′} → B ≡ B′ → A ~ B ∈ᵣ Ty i → B′ ~ T ∈ᵣ Ty i → A ~ T ∈ᵣ Ty i
   transTy′ refl = transTy
 
 private
@@ -238,6 +261,7 @@ raiseTypes {i = i} {j} i⊆j p = tyConv (m∸n+n≡m i⊆j) (iter (j ∸ i) p)
     tyConv : ∀ {i j A B} → i ≡ j → A ~ B ∈ᵣ Ty i → A ~ B ∈ᵣ Ty j
     tyConv refl q = q
 
+-- Here <′-base witnesses i <′ suc i.
 U-in-U : ∀ i → VUniv (univ i) ~ VUniv (univ i) ∈ᵣ Ty (suc i)
 U-in-U i = PERUnivUniv <′-base
 

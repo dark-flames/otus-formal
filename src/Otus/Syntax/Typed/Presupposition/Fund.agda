@@ -4,7 +4,7 @@ module Otus.Syntax.Typed.Presupposition.Fund where
 open import Otus.Utils
 open import Otus.Syntax.Untyped
 open import Otus.Syntax.Typed.Presupposition.Base
-open import Otus.Syntax.Typed.Presupposition.Inversion
+open import Otus.Syntax.Typed.Presupposition.Inversion.Base
 open import Otus.Syntax.Typed.Presupposition.Relation
 open import Otus.Syntax.Typed.Presupposition.WfCtx
 open import Otus.Syntax.Typed.Presupposition.Utils
@@ -88,15 +88,15 @@ tmEqFund eq with eq
 ...| T.TmEqPi Γ⊢A≡B∷U Γ◁A⊢C≡D∷U = let
     Γ⊢A≡B∷U' = tmEqFund Γ⊢A≡B∷U
     Γ◁A⊢C≡D∷U' = tmEqFund Γ◁A⊢C≡D∷U
-    ⊢Γ = tmEqWfCtx Γ⊢A≡B∷U'
-  in TmEqPi {!   !} Γ⊢A≡B∷U' Γ◁A⊢C≡D∷U'
+    _ , Γ⊢A = ctxExtInversion (tmEqWfCtx Γ◁A⊢C≡D∷U')
+  in TmEqPi Γ⊢A Γ⊢A≡B∷U' Γ◁A⊢C≡D∷U'
 ...| T.TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = TmEqApp (tyFund Γ⊢PiAB) (tmEqFund Γ⊢f≡g∷PiAB) (tmEqFund Γ⊢a≡b∷A)
 ...| T.TmEqSucc Γ⊢a≡b∷Nat = TmEqSucc (tmEqFund Γ⊢a≡b∷Nat)
 ...| T.TmEqNatElim Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat = let
     Γ◁ℕ⊢A₁≡A₂' = tyEqFund Γ◁ℕ⊢A₁≡A₂
-    ⊢Γ◁ℕ = tyEqWfCtx Γ◁ℕ⊢A₁≡A₂'
-    _ , Γ◁ℕ⊢A₁ = ctxExtInversion ⊢Γ◁ℕ
-  in TmEqNatElim {!   !} Γ◁ℕ⊢A₁≡A₂' (tmEqFund Γ⊢a₁≡a₂∷A₁[id◀Z]) (tmEqFund Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]) (tmEqFund Γ⊢c₁≡c₂∷Nat)
+    step = tmEqFund Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]
+    _ , Γ◁ℕ⊢A₁ = ctxExtInversion (tmEqWfCtx step)
+  in TmEqNatElim Γ◁ℕ⊢A₁ Γ◁ℕ⊢A₁≡A₂' (tmEqFund Γ⊢a₁≡a₂∷A₁[id◀Z]) step (tmEqFund Γ⊢c₁≡c₂∷Nat)
 ...| T.TmEqSubst Δ⊢a≡b∷A Γ⊢γ₁≡γ₂⇒Δ = TmEqSubst (tmEqFund Δ⊢a≡b∷A) (sbEqFund Γ⊢γ₁≡γ₂⇒Δ)
 ...| T.TmEqCum Γ⊢A≡B∷U = TmEqCum (tmEqFund Γ⊢A≡B∷U)
 ...| T.TmEqConv Γ⊢a≡b∷A Γ⊢A≡B = TmEqConv (tmEqFund Γ⊢a≡b∷A) (tyEqFund Γ⊢A≡B)

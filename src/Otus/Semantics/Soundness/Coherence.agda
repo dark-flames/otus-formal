@@ -69,6 +69,7 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
     x ~ w ∈ᵣ El e → RealTm p Γ a A v → RealTm q Γ a A w
   tm′ refl refl refl = tm
 
+  -- ty : TypeRespect m
   ty PERUnivNat PERUnivNat PERUnivNat t = t
   ty (PERUnivNe p) e@(PERUnivNe _) (PERUnivNe q) t = glueTy (formed t) (moveType e (quoteType t)) tt
   ty (PERUnivUniv p) (PERUnivUniv e) (PERUnivUniv q) t = glueTy (formed t) (quoteType t) tt
@@ -83,16 +84,23 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
         l = f pp
         mid = g ee
         h′ = h arg
+        -- The codomain c expects an argument realized at p. Transport a back
+        -- from q along the reversed domain equality before applying c.
         a′ = tm q rev p rr a
       in ty′ (evalClosureCong refl refl (runₗ l) (runₗ mid)) (evalClosureCong refl refl (runᵣ mid) (runₗ h′))
              (result l) (result mid) (result h′) (c s pp a′)
 
+  -- tm : ∀ {i T U T′ j U′ v w Γ a A} →
+  --   (p : T ~ U ∈ᵣ Code i) (e : T ~ T′ ∈ᵣ Code m) (q : T′ ~ U′ ∈ᵣ Code j) →
+  --   v ~ w ∈ᵣ El e → RealTm p Γ a A v → RealTm q Γ a A w
   tm PERUnivNat PERUnivNat PERUnivNat vw t = glueTm (typed t) (gluedType t)
     (moveTerm {i = m} PERUnivNat vw (termReadback t)) (natRealRespect vw (termData t))
   tm p@(PERUnivNe _) e@(PERUnivNe _) q@(PERUnivNe _) vw t = glueTm (typed t) (ty p e q (gluedType t))
     (moveTerm e vw (termReadback t)) tt
   tm p@(PERUnivUniv lt) e@(PERUnivUniv lt′) q@(PERUnivUniv lt″) vw t = let
       cp , real = termData t
+      -- Here v and w are themselves types. Their equality lives at the lower
+      -- universe level witnessed by lt′, where smaller transports real.
       mid = decodeUniv e vw
       right = UnivProperties.transTy _ (UnivProperties.symTy _ mid) mid
     in glueTm (typed t) (ty p e q (gluedType t)) (moveTerm e vw (termReadback t))

@@ -169,6 +169,8 @@ readInstance {b = b} Γ⊢a∷A (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ i
     x≡∥Γ∥ = envLenCong θ≡ρ ∥θ∥≡x ∥ρ∥≡∥Γ∥
     w≡v = evalCong refl θ≡ρ ⟦a⟧θ⇝w ⟦a⟧ρ⇝v
     U≡T = evalCong refl θ≡ρ ⟦A⟧θ⇝U ⟦A⟧ρ⇝T
+    -- The supplied NbE derivation used θ. Transport its readback to the value,
+    -- type and depth of the identity instance before using the realizer.
     ⌈v⌉≡b = subst₂ (λ q k → ⌈ q ⌉ k ≡ᵣ b) (cong₂ ↓_∷_ w≡v U≡T) x≡∥Γ∥ ⌈w⌉≡b
   in readTmId Γ⊢a∷A (readAt (typed real-a) (termReadback real-a) ⌈v⌉≡b)
 

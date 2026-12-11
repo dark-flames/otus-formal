@@ -21,6 +21,8 @@ readNatElimSound {A = A} {a} {b} p with natElimView A a b
 ... | natEta = let
     _ , _ , _ , Γ⊢c∷ℕ , steps = natElimTmInversion p
     sb = section (tyNat (tmWfCtx Γ⊢c∷ℕ)) Γ⊢c∷ℕ
+    -- TmEqNatEta gives equality at Nat. The motive gives Nat [ idₛ ◀ c ]ₑ,
+    -- and steps carries equality at that type to the assigned type T.
     eta = tmEqConv' (TmEqNatEta Γ⊢c∷ℕ) (tyEqNatSubst sb)
   in convert TmEqConv TmEqCum steps eta
 

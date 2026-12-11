@@ -30,6 +30,8 @@ correctnessTy Γ⊢A Γ⊢A⇓B = let
   in readTypeInstance Γ⊢A ⊨Γ (fundType Γ⊢A′) Γ⊢A⇓B
 
 correctness : Γ T.⊢ a ∷ A → Γ ⊢ a ∷ A ⇓ b → Γ T.⊢ a ≡ⱼ b ∷ A
+-- Instantiate fundTerm at the identity substitution. readInstance aligns
+-- its evaluation with the one in the supplied NbE derivation.
 correctness Γ⊢a∷A Γ⊢a⇓b = let
     Γ⊢a∷A′ = P.tmFund Γ⊢a∷A
     ⊨Γ = fundCtx (Wf.tmWfCtx Γ⊢a∷A′)

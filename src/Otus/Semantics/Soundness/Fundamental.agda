@@ -48,12 +48,15 @@ private
   fundTmSubst : Δ P.⊢ a ∷ A → Γ P.⊢ γ ⇒ Δ → ValidTerm Γ (a [ γ ]ₑ) (A [ γ ]ₑ)
   fundSbComp : ∀ {Ξ} → Δ P.⊢ δ ⇒ Ξ → Γ P.⊢ γ ⇒ Δ → ValidSub Γ (δ ∘ γ) Ξ
 
+-- fundCtx : P.⊢ Γ → ValidCtx Γ
 fundCtx ctx with ctx
 ...| P.CEmp = empty
 ...| P.CExt ⊢Γ Γ⊢A = extend (fundCtx ⊢Γ) (tyErase Γ⊢A) (fundType Γ⊢A)
 
+-- fundType : Γ P.⊢ A → ValidType Γ A
 fundType (P.tyJdg u Γ⊢A∈u) = decode (fundTerm Γ⊢A∈u)
 
+-- fundTerm : Γ P.⊢ a ∷ A → ValidTerm Γ a A
 fundTerm tm with tm
 ...| P.TmVarᶻ Γ⊢A = varZero (tyErase Γ⊢A)
 ...| P.TmVarˢ Γ⊢VarX∷A Γ⊢B = varSuc (tmErase Γ⊢VarX∷A) (tyErase Γ⊢B) (fundTerm Γ⊢VarX∷A)
@@ -61,6 +64,8 @@ fundTerm tm with tm
   piTerm (tmErase Γ⊢A∈u₁) (tmErase Γ◁A⊢B∈u₂) (fundTerm Γ⊢A∈u₁) (fundTerm Γ◁A⊢B∈u₂)
 ...| P.TmLam Γ⊢A Γ◁A⊢b∷B =
   lamTerm (tyErase Γ⊢A) (tmErase Γ◁A⊢b∷B) (fundType Γ⊢A) (fundTerm Γ◁A⊢b∷B)
+-- The application rule needs the codomain in Γ ◁ A. assignedPi recovers
+-- it even when conversion gave f its Pi type.
 ...| P.TmApp Γ⊢f∷PiAB Γ⊢a∷A =
   appTerm
     (tmErase Γ⊢f∷PiAB)
@@ -81,6 +86,7 @@ fundTerm tm with tm
 ...| P.TmCum Γ⊢A∈u = cumTerm (fundTerm Γ⊢A∈u)
 ...| P.TmTyConv Γ⊢a∷A Γ⊢A≡B = convertTerm (tyEqErase Γ⊢A≡B) (fundTerm Γ⊢a∷A)
 
+-- fundSub : Γ P.⊢ γ ⇒ Δ → ValidSub Γ γ Δ
 fundSub sb with sb
 ...| P.SbId _ = subId
 ...| P.SbDropˢ Γ⊢dropX⇒Δ Γ⊢A = subDrop (sbErase Γ⊢dropX⇒Δ) (tyErase Γ⊢A) (fundSub Γ⊢dropX⇒Δ)
@@ -92,22 +98,28 @@ fundSub sb with sb
     θ , ⟦γ⟧⇝θ , Δ₁~θ = fundSub Γ⊢γ⇒Δ₁ env
   in θ , ⟦γ⟧⇝θ , envConvert (ctxEqErase ⊢Δ₁≡Δ₂) Δ₁~θ
 
+-- fundTmSubst : Δ P.⊢ a ∷ A → Γ P.⊢ γ ⇒ Δ → ValidTerm Γ (a [ γ ]ₑ) (A [ γ ]ₑ)
 fundTmSubst Δ⊢a∷A Γ⊢γ⇒Δ =
   termSub (tmErase Δ⊢a∷A) (sbErase Γ⊢γ⇒Δ) (fundTerm Δ⊢a∷A) (fundSub Γ⊢γ⇒Δ)
 
+-- fundSbComp : ∀ {Ξ} → Δ P.⊢ δ ⇒ Ξ → Γ P.⊢ γ ⇒ Δ → ValidSub Γ (δ ∘ γ) Ξ
 fundSbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
   subComp (sbErase Δ⊢δ⇒Ξ) (sbErase Γ⊢γ⇒Δ) (fundSub Δ⊢δ⇒Ξ) (fundSub Γ⊢γ⇒Δ)
 
+-- assignedPi : Γ P.⊢ a ∷ Pi A B → PiParts Γ A B
 assignedPi (P.TmLam Γ⊢A Γ◁A⊢b∷B) = fundType Γ⊢A , typeOf (fundTerm Γ◁A⊢b∷B)
 assignedPi (P.TmTyConv _ (P.tyEqJdg _ Γ⊢T≡PiAB∈u)) = rightPi Γ⊢T≡PiAB∈u
 
+-- formedPi : Γ P.⊢ Pi A B ∷ X → PiParts Γ A B
 formedPi (P.TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₂) = decode (fundTerm Γ⊢A∈u₁) , decode (fundTerm Γ◁A⊢B∈u₂)
 formedPi (P.TmCum Γ⊢PiAB∈u) = formedPi Γ⊢PiAB∈u
 formedPi (P.TmTyConv Γ⊢PiAB∷T _) = formedPi Γ⊢PiAB∷T
 
+-- extPi : Γ P.⊢ γ ◀ Pi A B ⇒ Δ → PiParts Γ A B
 extPi (P.SbExt _ _ Γ⊢PiAB∷Tγ) = formedPi Γ⊢PiAB∷Tγ
 extPi (P.SbConv Γ⊢γ⇒Δ₁ _) = extPi Γ⊢γ⇒Δ₁
 
+-- leftPi : Γ P.⊢ Pi A B ≡ⱼ a ∷ X → PiParts Γ A B
 leftPi (P.TmEqSym Γ⊢b≡a∷A) = rightPi Γ⊢b≡a∷A
 leftPi (P.TmEqTrans Γ⊢a≡b∷A _) = leftPi Γ⊢a≡b∷A
 leftPi (P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂) = decode (fundEq Γ⊢A≡B∈u₁) , decode (fundEq Γ◁A⊢C≡D∈u₂)
@@ -115,8 +127,11 @@ leftPi (P.TmEqCum Γ⊢A≡B∈u) = leftPi Γ⊢A≡B∈u
 leftPi (P.TmEqConv Γ⊢a≡b∷A _) = leftPi Γ⊢a≡b∷A
 leftPi (P.TmEqPiEta Γ⊢f∷PiAB) = formedPi Γ⊢f∷PiAB
 
+-- rightPi : Γ P.⊢ a ≡ⱼ Pi A B ∷ X → PiParts Γ A B
 rightPi (P.TmEqSym Γ⊢b≡a∷A) = leftPi Γ⊢b≡a∷A
 rightPi (P.TmEqTrans _ Γ⊢b≡c∷A) = rightPi Γ⊢b≡c∷A
+-- The premise relates the codomains in Γ ◁ A. To use D as the right Pi
+-- codomain, contextType moves its validity to Γ ◁ B using Γ ⊢ A ≡ⱼ B.
 rightPi (P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂) = let
     Γ⊢A≡B = tyEqRussel (tmEqErase Γ⊢A≡B∈u₁)
     Γ⊢A , Γ⊢B = tyEqWf Γ⊢A≡B
@@ -138,7 +153,10 @@ rightPi (P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ) = let
 rightPi (P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) = formedPi Γ⊢a∷A[id◀Z]
 rightPi (P.TmEqNatEta Γ⊢c∷Nat) = formedPi Γ⊢c∷Nat
 
+-- fundEq : Γ P.⊢ a ≡ⱼ b ∷ A → ValidTerm Γ a A
 fundEq tmEq with tmEq
+-- In the premise b ≡ a the induction hypothesis realizes b.
+-- equalTerm transports that validity across the equality to a.
 ...| P.TmEqSym Γ⊢b≡a∷A = equalTerm (tmEqErase Γ⊢b≡a∷A) (fundEq Γ⊢b≡a∷A)
 ...| P.TmEqTrans Γ⊢a≡b∷A _ = fundEq Γ⊢a≡b∷A
 -- Congruence
@@ -207,6 +225,7 @@ fundEq tmEq with tmEq
 ...| Γ⊢elim≡c@(P.TmEqNatEta Γ⊢c∷Nat) =
   equalTerm (TmEqSym (tmEqErase Γ⊢elim≡c)) (fundTerm Γ⊢c∷Nat)
 
+-- fundSbEq : Γ P.⊢ γ ≡ⱼ δ ⇒ Δ → ValidSub Γ γ Δ
 fundSbEq sbEq with sbEq
 ...| P.SbEqSym Γ⊢γ₂≡γ₁⇒Δ = equalSub (sbEqErase Γ⊢γ₂≡γ₁⇒Δ) (fundSbEq Γ⊢γ₂≡γ₁⇒Δ)
 ...| P.SbEqTrans Γ⊢γ₁≡γ₂⇒Δ _ = fundSbEq Γ⊢γ₁≡γ₂⇒Δ

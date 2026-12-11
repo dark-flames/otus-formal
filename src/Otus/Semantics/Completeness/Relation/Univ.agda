@@ -235,3 +235,29 @@ decodeUniv (PERUnivUniv p) r rewrite below≡ p = r
 
 encodeUniv : (p : Ty i (VUniv (univ j)) B) → Ty j v w → El p v w
 encodeUniv (PERUnivUniv p) r rewrite below≡ p = r
+
+-- A type judgment hides its universe, just as the syntactic judgment does.
+record TypeEq (A B : Value) : Set where
+  constructor typeEq
+  field
+    level : Universe
+    code : PERUniv level A B
+
+elements : TypeEq A B → PER Value 0ℓ
+elements (typeEq u p) = ⟦El⟧ {u = u} p
+
+typeSym : TypeEq A B → TypeEq B A
+typeSym (typeEq u p) = typeEq u (UnivProperties.symTy u p)
+
+typeTrans : TypeEq A B → TypeEq B T → TypeEq A T
+typeTrans (typeEq u p) (typeEq v q) =
+  typeEq (u ⊔ᵤ v) (UnivProperties.transTy (u ⊔ᵤ v) (raiseTypes u₁⊆u₁⊔u₂ p) (raiseTypes u₂⊆u₁⊔u₂ q))
+
+elemCoherentₗ : (p : TypeEq A B) (q : TypeEq A T) → v ~ w ∈ elements p → v ~ w ∈ elements q
+elemCoherentₗ (typeEq u p) (typeEq u′ q) = coherentₗ p q
+
+elemCoherentᵣ : (p : TypeEq A B) (q : TypeEq T B) → v ~ w ∈ elements p → v ~ w ∈ elements q
+elemCoherentᵣ (typeEq u p) (typeEq u′ q) = coherentᵣ p q
+
+elemFlip : (p : TypeEq A B) → v ~ w ∈ elements p → w ~ v ∈ elements (typeSym p)
+elemFlip (typeEq u p) = UnivProperties.flipEl u p

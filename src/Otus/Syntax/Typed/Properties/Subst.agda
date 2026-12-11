@@ -36,7 +36,6 @@ sbWfCodomain sb with sb
 
 sbEqWfCodomain : Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → ⊢ Δ
 sbEqWfCodomain eq with eq
-...| SbEqRefl Γ⊢γ⇒Δ = sbWfCodomain Γ⊢γ⇒Δ
 ...| SbEqSym Γ⊢γ₂≡γ₁⇒Δ = sbEqWfCodomain Γ⊢γ₂≡γ₁⇒Δ
 ...| SbEqTrans Γ⊢γ₁≡γ₂⇒Δ _ = sbEqWfCodomain Γ⊢γ₁≡γ₂⇒Δ
 ...| SbEqExt Γ⊢γ₁≡γ₂⇒Δ Δ⊢A _ = CExt (sbEqWfCodomain Γ⊢γ₁≡γ₂⇒Δ) Δ⊢A
@@ -54,8 +53,8 @@ sbExtNat : Γ ⊢ γ ⇒ Δ → Γ ⊢ a ∷ Nat
     → Γ ⊢ γ ◀ a ⇒ Δ ◁ Nat
 sbExtNat Γ⊢γ⇒Δ Γ⊢a∷ℕ = let
     ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ
-    Γ⊢a∷Nat[γ] = TmTyConv Γ⊢a∷ℕ (TyEqSym (TyEqNatSubst Γ⊢γ⇒Δ))
-  in SbExt Γ⊢γ⇒Δ (TyNat ⊢Δ) Γ⊢a∷Nat[γ]
+    Γ⊢a∷Nat[γ] = TmTyConv Γ⊢a∷ℕ (tyEqSym (tyEqNatSubst Γ⊢γ⇒Δ))
+  in SbExt Γ⊢γ⇒Δ (tyNat ⊢Δ) Γ⊢a∷Nat[γ]
 
 dropCompEq : Δ ⊢ drop x ⇒ Ξ → Γ ⊢ drop y ⇒ Δ
   → (Γ ⊢ drop (y + x) ⇒ Ξ) ×
@@ -205,7 +204,7 @@ liftVar {Δ} {A} {x} {Γ} {zero} Δ⊢A Δ⊢VarX∷A Γ⊢id⇒Δ = let
     ⊢Γ≡Δ = idInversion Γ⊢id⇒Δ
     Γ⊢VarX∷A = tmStability' ⊢Γ≡Δ Δ⊢VarX∷A
     Γ⊢A = tyStability' ⊢Γ≡Δ Δ⊢A
-    Γ⊢A[id]≡A = TyEqSubstId Γ⊢A
+    Γ⊢A[id]≡A = tyEqSubstId Γ⊢A
   in tmTyConv' Γ⊢VarX∷A Γ⊢A[id]≡A
 liftVar {Δ} {A} {x} {Γ} {suc y} Δ⊢A Δ⊢VarX∷A Γ⊢dropSY⇒Δ = let
     dropSucInv Γ' B Γ'⊢B ⊢Γ≡Γ'◁B Γ'⊢dropY⇒Δ = dropSInversion Γ⊢dropSY⇒Δ
@@ -216,9 +215,9 @@ liftVar {Δ} {A} {x} {Γ} {suc y} Δ⊢A Δ⊢VarX∷A Γ⊢dropSY⇒Δ = let
       Γ' ◁ B ⊢ Var (1 + (y + x)) ∷ A [ drop y ]ₑ [ drop 1 ]ₑ
     ⎯⎯⎯⎯⟨ Tm-Stability' ⊢Γ≡Γ'◁B ⟩
       Γ ⊢ Var (1 + (y + x)) ∷ A [ drop y ]ₑ [ drop 1 ]ₑ
-    ⎯⎯⎯⎯⟨ Tm-TyConv-by (TyEqSubstSubst Δ⊢A Γ'⊢dropY⇒Δ Γ⊢drop1⇒Γ') ⟩
+    ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst Δ⊢A Γ'⊢dropY⇒Δ Γ⊢drop1⇒Γ') ⟩
       Γ ⊢ Var (1 + (y + x)) ∷ A [ drop y ∘ drop 1 ]ₑ
-    ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ⊢A (SbEqDropComp Γ'⊢dropY⇒Δ Γ⊢drop1⇒Γ')) ⟩
+    ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ⊢A (SbComp Γ'⊢dropY⇒Δ Γ⊢drop1⇒Γ') (SbEqDropComp Γ'⊢dropY⇒Δ Γ⊢drop1⇒Γ')) ⟩
       Γ ⊢ Var (1 + (y + x)) ∷ A [ drop (1 + y) ]ₑ
     ∎ 
 
@@ -249,12 +248,12 @@ liftSectionCommute : Γ ⊢ γ ⇒ Δ → Δ ⊢ A → Δ ⊢ a ∷ A
 liftSectionCommute {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ⊢a∷A = let
     ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
     ⊢Δ = tyWfCtx Δ⊢A
-    Γ⊢A[γ] = TySubst Δ⊢A Γ⊢γ⇒Δ
+    Γ⊢A[γ] = tySubst Δ⊢A Γ⊢γ⇒Δ
     Γ⊢a[γ]∷A[γ] = TmSubst Δ⊢a∷A Γ⊢γ⇒Δ
     Γ◁A[γ]⊢liftγ⇒Δ◁A = liftSb Γ⊢γ⇒Δ Δ⊢A
     Γ⊢id◀a[γ]⇒Γ◁A[γ] = section Γ⊢A[γ] Γ⊢a[γ]∷A[γ]
     Γ◁A[γ]⊢drop1⇒Γ = display Γ⊢A[γ]
-    Γ⊢A[γ][drop1][id◀a[γ]] = TySubst (TySubst Γ⊢A[γ] Γ◁A[γ]⊢drop1⇒Γ) Γ⊢id◀a[γ]⇒Γ◁A[γ]
+    Γ⊢A[γ][drop1][id◀a[γ]] = tySubst (tySubst Γ⊢A[γ] Γ◁A[γ]⊢drop1⇒Γ) Γ⊢id◀a[γ]⇒Γ◁A[γ]
     Δ⊢id◀a⇒Δ◁A = section Δ⊢A Δ⊢a∷A
     open SbEqReason
     open TmHEqReason
@@ -274,7 +273,7 @@ liftSectionCommute {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ⊢a∷A = let
     Γ⊢a[γ]≡Var0[id◀a[γ]]∷A[γ∘drop1∘id◀a[id∘γ]] = 
       Γ ⊢begin-heqₗ
         a [ γ ]ₑ ∷ (A [ idₛ ∘ γ ]ₑ)
-      heq-≡⟨∷ tyEqSubst₂ Δ⊢A Γ⊢γ∘drop1∘id◀a[γ]≡id∘γ⇒Δ ∷⟨
+      heq-≡⟨∷ tyEqSubst₂ Δ⊢A (SbComp (SbComp Γ⊢γ⇒Δ Γ◁A[γ]⊢drop1⇒Γ) Γ⊢id◀a[γ]⇒Γ◁A[γ]) Γ⊢γ∘drop1∘id◀a[γ]≡id∘γ⇒Δ ∷⟨
         a [ γ ]ₑ  ∷ A [ γ ∘ drop 1 ∘ idₛ ◀ a [ γ ]ₑ ]ₑ
       heq-≡⟨∷ tyEq3Sb Δ⊢A Γ⊢γ⇒Δ Γ◁A[γ]⊢drop1⇒Γ Γ⊢id◀a[γ]⇒Γ◁A[γ] ∷⟨
         a [ γ ]ₑ  ∷ A [ γ ]ₑ [ drop 1 ]ₑ [ idₛ ◀ a [ γ ]ₑ ]ₑ
@@ -301,7 +300,7 @@ liftDropEq : Γ ⊢ A
 liftDropEq {Γ} {A} Γ⊢A = let
     ⊢Γ◁A = ctxExt Γ⊢A
     Γ◁A⊢drop1⇒Γ = display Γ⊢A
-    Γ◁A⊢A[drop1] = TySubst Γ⊢A Γ◁A⊢drop1⇒Γ
+    Γ◁A⊢A[drop1] = tySubst Γ⊢A Γ◁A⊢drop1⇒Γ
     Γ◁A⊢var0∷A[drop1] = TmVarᶻ Γ⊢A
     Γ◁A⊢id◀var0⇒Γ◁A◁A[drop1] = section Γ◁A⊢A[drop1] Γ◁A⊢var0∷A[drop1]
     Γ◁A◁A[drop1]⊢drop1⇒Γ◁A = display Γ◁A⊢A[drop1]
@@ -327,7 +326,7 @@ liftDropEq {Γ} {A} Γ⊢A = let
         Var 0   ∷ A [ drop 1 ]ₑ [ drop 1 ]ₑ [ idₛ ◀ Var 0 ]ₑ
       heq-≡⟨∷ tyEq3Sb Γ⊢A Γ◁A⊢drop1⇒Γ Γ◁A◁A[drop1]⊢drop1⇒Γ◁A Γ◁A⊢id◀var0⇒Γ◁A◁A[drop1] ∷⟩
         Var 0   ∷ A [ drop 1 ∘ drop 1 ∘ idₛ ◀ Var 0 ]ₑ
-      heq-≡⟨∷ tyEqSubst₂ Γ⊢A Γ◁A⊢drop2∘id◀Var0≡drop1⇒Γ  ∷⟩∣ 
+      heq-≡⟨∷ tyEqSubst₂ Γ⊢A (SbComp (SbComp Γ◁A⊢drop1⇒Γ Γ◁A◁A[drop1]⊢drop1⇒Γ◁A) Γ◁A⊢id◀var0⇒Γ◁A◁A[drop1]) Γ◁A⊢drop2∘id◀Var0≡drop1⇒Γ  ∷⟩∣
         Γ◁A⊢var0∷A[drop1] 
       ⟩∎∷ A [ drop 1 ]ₑ
   in 
@@ -360,7 +359,7 @@ liftDropComm {Γ} {γ} {Δ} {A} Γ⊢γ⇒Δ Δ⊢A = let
 liftComm : Γ ⊢ γ ⇒ Δ → Δ ⊢ A → Δ ◁ A ⊢ a ∷ A [ drop 1 ]ₑ
     → Γ ◁ A [ γ ]ₑ ⊢ (drop 1 ◀ a) ∘ lift γ ≡ⱼ lift γ ∘ (drop 1 ◀ a [ lift γ ]ₑ) ⇒ Δ ◁ A
 liftComm {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ◁A⊢a∷A[drop1] = let
-    Γ⊢A[γ] = TySubst Δ⊢A Γ⊢γ⇒Δ
+    Γ⊢A[γ] = tySubst Δ⊢A Γ⊢γ⇒Δ
     
     Δ◁A⊢drop1⇒Δ = display Δ⊢A
     Δ◁A⊢drop1◀a⇒Δ◁A = SbExt Δ◁A⊢drop1⇒Δ Δ⊢A Δ◁A⊢a∷A[drop1]
@@ -368,7 +367,7 @@ liftComm {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ◁A⊢a∷A[drop1] = let
     Γ◁A[γ]⊢drop1⇒Γ = display Γ⊢A[γ]
     Γ◁A[γ]⊢Var0∷A[γ][drop1] = TmVarᶻ Γ⊢A[γ]
 
-    Γ◁A[γ]⊢A[drop1][lift-γ]≡A[drop1∘lift-γ] = TyEqSubstSubst Δ⊢A Δ◁A⊢drop1⇒Δ Γ◁A[γ]⊢lift-γ⇒Δ◁A
+    Γ◁A[γ]⊢A[drop1][lift-γ]≡A[drop1∘lift-γ] = tyEqSubstSubst Δ⊢A Δ◁A⊢drop1⇒Δ Γ◁A[γ]⊢lift-γ⇒Δ◁A
 
     Γ◁A[γ]⊢a[lift-γ]∷A[drop1∘lift-γ] = 
       begin
@@ -384,9 +383,9 @@ liftComm {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ◁A⊢a∷A[drop1] = let
       begin
         intro-⟨ Γ◁A[γ]⊢a[lift-γ]∷A[drop1∘lift-γ] ⟩
         Γ ◁ A [ γ ]ₑ ⊢ (a [ lift γ ]ₑ) ∷ A [ drop 1 ∘ lift γ ]ₑ
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ⊢A (liftDropComm Γ⊢γ⇒Δ Δ⊢A)) ⟩
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ⊢A (SbComp Δ◁A⊢drop1⇒Δ Γ◁A[γ]⊢lift-γ⇒Δ◁A) (liftDropComm Γ⊢γ⇒Δ Δ⊢A)) ⟩
         Γ ◁ A [ γ ]ₑ ⊢ a [ lift γ ]ₑ ∷ A [ γ ∘ drop 1 ]ₑ
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by' (TyEqSubstSubst Δ⊢A Γ⊢γ⇒Δ Γ◁A[γ]⊢drop1⇒Γ) ⟩
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by' (tyEqSubstSubst Δ⊢A Γ⊢γ⇒Δ Γ◁A[γ]⊢drop1⇒Γ) ⟩
         Γ ◁ A [ γ ]ₑ ⊢ a [ lift γ ]ₑ ∷ A [ γ ]ₑ [ drop 1 ]ₑ
       ⎯⎯⎯⎯⟨ Sb-Ext-to Γ◁A[γ]⊢drop1⇒Γ Γ⊢A[γ] ⟩
         Γ ◁ A [ γ ]ₑ ⊢ drop 1 ◀ a [ lift γ ]ₑ ⇒ Γ ◁ A [ γ ]ₑ
@@ -409,7 +408,7 @@ liftComm {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ◁A⊢a∷A[drop1] = let
         a [ lift γ ]ₑ  ∷  A  [ γ ]ₑ [ drop 1 ]ₑ [ drop 1 ◀ a [ lift γ ]ₑ ]ₑ
       heq-≡⟨∷  tyEq3Sb Δ⊢A Γ⊢γ⇒Δ Γ◁A[γ]⊢drop1⇒Γ Γ◁A[γ]⊢drop1◀a[lift-γ]⇒Γ◁A[γ]  ∷⟩
         a [ lift γ ]ₑ  ∷  A  [ γ ∘ drop 1 ∘ (drop 1 ◀ a [ lift γ ]ₑ) ]ₑ
-      heq-≡⟨∷  tyEqSubst₂ Δ⊢A baseEq  ∷⟨∣ 
+      heq-≡⟨∷  tyEqSubst₂ Δ⊢A (SbComp Δ◁A⊢drop1⇒Δ Γ◁A[γ]⊢lift-γ⇒Δ◁A) baseEq  ∷⟨∣
         Γ◁A[γ]⊢a[lift-γ]∷A[drop1∘lift-γ]
       ⟩∎∷ A [ drop 1 ∘ lift γ ]ₑ
 
@@ -438,12 +437,12 @@ drop2SucExpEq {Γ} {A} Γ◁ℕ⊢A = let
     Γ◁ℕ◁A⊢SVar0[drop1]≡SVar1∷ℕ[drop1∘drop1] = 
       Γ ◁ Nat ◁ A ⊢begin-heqₗ
         (Succ (Var 0)) [ drop 1 ]ₑ  ∷ Nat [ drop 1 ∘ drop 1 ]ₑ
-      heq-≡⟨∷  TyEqNatSubst (SbComp Γ◁ℕ⊢drop1⇒Γ Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ)  ∷⟩
+      heq-≡⟨∷  tyEqNatSubst (SbComp Γ◁ℕ⊢drop1⇒Γ Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ)  ∷⟩
        ( Succ (Var 0)) [ drop 1 ]ₑ  ∷ Nat
       heq-≡⟨ TmEqSuccSubst Γ◁ℕ⊢SVar0∷ℕ Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ ⟩
         Succ (Var 0 [ drop 1 ]ₑ)  ∷ Nat
-      heq-≡⟨ TmEqSucc (TmEqConv (TmEqSubstVarDrop Γ◁ℕ⊢Var0∷ℕ Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ) (TyEqNatSubst Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ)) ⟩∣ 
-        TyNat (ctxExt Γ◁ℕ⊢A) ∣
+      heq-≡⟨ TmEqSucc (TmEqConv (TmEqSubstVarDrop Γ◁ℕ⊢Var0∷ℕ Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ) (tyEqNatSubst Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ)) ⟩∣
+        tyNat (ctxExt Γ◁ℕ⊢A) ∣
         Succ (Var 1)  ∷ Nat
       ∎
   in 
@@ -483,7 +482,7 @@ varSbˢ : Γ ⊢ γ ⇒ Δ → Δ ⊢ A → Δ ⊢ Var x ∷ A → Δ ⊢ B → 
 varSbˢ {Γ} {γ} {Δ} {A}  {x} {B} {b} {a} Γ⊢γ⇒Δ Δ⊢A Δ⊢Var-x∷A Δ⊢B Γ⊢b∷B[γ] Γ⊢Var-x[γ]≡a∷A = let
     Γ⊢γ◀b⇒Δ◁B = SbExt Γ⊢γ⇒Δ Δ⊢B Γ⊢b∷B[γ]
     Δ◁B⊢drop1⇒Δ = display Δ⊢B
-    Δ◁B⊢A[drop1] = TySubst Δ⊢A Δ◁B⊢drop1⇒Δ
+    Δ◁B⊢A[drop1] = tySubst Δ⊢A Δ◁B⊢drop1⇒Δ
     open TmHEqReason
   in 
     Γ ⊢begin-heqᵣ
@@ -492,8 +491,8 @@ varSbˢ {Γ} {γ} {Δ} {A}  {x} {B} {b} {a} Γ⊢γ⇒Δ Δ⊢A Δ⊢Var-x∷A �
       Var x [ drop 1 ]ₑ [ γ ◀ b ]ₑ ∷ A [ drop 1 ]ₑ [ γ ◀ b ]ₑ
     heq-≡⟨∣ hTmEqSubstSubst Δ◁B⊢drop1⇒Δ Γ⊢γ◀b⇒Δ◁B Δ⊢A Δ⊢Var-x∷A  ∙⟩
       Var x [ drop 1 ∘ γ ◀ b ]ₑ ∷ A [ drop 1 ∘ γ ◀ b ]ₑ
-    heq-≡⟨∣ hTmEqSubst₂ Δ⊢A Δ⊢Var-x∷A (SbEqDropExt Δ◁B⊢drop1⇒Δ  Γ⊢γ◀b⇒Δ◁B) ∙⟩
+    heq-≡⟨∣ hTmEqSubst₂ Δ⊢A Δ⊢Var-x∷A (SbComp Δ◁B⊢drop1⇒Δ Γ⊢γ◀b⇒Δ◁B) (SbEqDropExt Δ◁B⊢drop1⇒Δ  Γ⊢γ◀b⇒Δ◁B) ∙⟩
       Var x [ γ ]ₑ ∷ A [ γ ]ₑ
-    heq-≡⟨ Γ⊢Var-x[γ]≡a∷A ⟩∣ TySubst Δ⊢A Γ⊢γ⇒Δ ∣
+    heq-≡⟨ Γ⊢Var-x[γ]≡a∷A ⟩∣ tySubst Δ⊢A Γ⊢γ⇒Δ ∣
       a  ∷ A [ γ ]ₑ
     ∎

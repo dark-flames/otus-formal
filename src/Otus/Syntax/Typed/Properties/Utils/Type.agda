@@ -45,7 +45,7 @@ tyRussel {_} {_} {u} = tyJdg u
 tyEqPi :  Γ ⊢ A → Γ ⊢ A ≡ⱼ B → Γ ◁ A ⊢ C ≡ⱼ D -- todo : `Γ ⊢ A` required by context conv (tc)
     → Γ ⊢ Pi A C ≡ⱼ Pi B D
 tyEqPi  Γ⊢A (tyEqJdg u₁ Γ⊢A≡B∈u₁) (tyEqJdg u₂ Γ◁A⊢C≡D∈u₂) = 
-    tyEqJdg (u₁ ⊔ᵤ u₂) (TmEqPi Γ⊢A Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂)
+    tyEqJdg (u₁ ⊔ᵤ u₂) (TmEqPi Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂)
 
 tyEqPi₁ : Γ ⊢ A → Γ ⊢ A ≡ⱼ B → Γ ◁ A ⊢ C
     → Γ ⊢ Pi A C ≡ⱼ Pi B C

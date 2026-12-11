@@ -20,18 +20,18 @@ private
 Ty-Pi : Γ ◁ A ⊢ B → Γ ⊢ Pi A B
 Ty-Pi Γ◁A⊢B = let
     _ , Γ⊢A = ctxExtInversion (tyWfCtx Γ◁A⊢B)
-  in TyPi Γ⊢A Γ◁A⊢B
+  in tyPi Γ⊢A Γ◁A⊢B
 
 Ty-Univ : ⊢ Γ → Γ ⊢ Univ l
-Ty-Univ = TyUniv
+Ty-Univ = tyUniv
 
 Ty-Subst : Δ ⊢ A → Γ ⊢ γ ⇒ Δ 
     → Γ ⊢ (A [ γ ]ₑ)
-Ty-Subst = TySubst
+Ty-Subst = tySubst
 
 Ty-Russel : Γ ⊢ A ∷ Univ l
     → Γ ⊢ A
-Ty-Russel = TyRussel
+Ty-Russel = tyRussel
 
 -- Definitional Type Equality
 
@@ -39,28 +39,28 @@ TyEq-Pi : Γ ⊢ A ≡ⱼ B → Γ ◁ A ⊢ C ≡ⱼ D
     → Γ ⊢ Pi A C ≡ⱼ Pi B D
 TyEq-Pi Γ⊢A≡B Γ◁A⊢C≡D = let
     Γ⊢A , _ = tyEqWf Γ⊢A≡B
-  in TyEqPi Γ⊢A Γ⊢A≡B Γ◁A⊢C≡D
+  in tyEqPi Γ⊢A Γ⊢A≡B Γ◁A⊢C≡D
 
 TyEq-Subst : Δ ⊢ A ≡ⱼ B → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ
         → Γ ⊢ A [ γ₁ ]ₑ ≡ⱼ B [ γ₂ ]ₑ
-TyEq-Subst = TyEqSubst
+TyEq-Subst eq sbEq = tyEqSubst eq (proj₁ (sbEqWf sbEq)) sbEq
 
 TyEq-Russel : Γ ⊢ A ≡ⱼ B ∷ Univ l
     → Γ ⊢ A ≡ⱼ B
-TyEq-Russel = TyEqRussel
+TyEq-Russel = tyEqRussel
 
 TyEq-PiSubst : Δ ⊢ Pi A B → Γ ⊢ γ ⇒ Δ
         → Γ ⊢ Pi A B [ γ ]ₑ ≡ⱼ Pi ( A [ γ ]ₑ ) ( B [ lift γ ]ₑ)
-TyEq-PiSubst = TyEqPiSubst
+TyEq-PiSubst = tyEqPiSubst
 
 TyEq-USubst : Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Univ l [ γ ]ₑ ≡ⱼ Univ l
-TyEq-USubst = TyEqUSubst
+TyEq-USubst = tyEqUSubst
 
 TyEq-SubstSubst : Ξ ⊢ A → Δ ⊢ δ ⇒ Ξ → Γ ⊢ γ ⇒ Δ
     → Γ ⊢  A [ δ ]ₑ [ γ ]ₑ ≡ⱼ A [ δ ∘ γ ]ₑ
-TyEq-SubstSubst = TyEqSubstSubst
+TyEq-SubstSubst = tyEqSubstSubst
 
 TyEq-SubstId : Γ ⊢ A
     → Γ ⊢ A [ idₛ ]ₑ ≡ⱼ A
-TyEq-SubstId = TyEqSubstId
+TyEq-SubstId = tyEqSubstId

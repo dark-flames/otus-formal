@@ -26,11 +26,11 @@ tmTyConv' Γ⊢b∷B Γ⊢A≡B = TmTyConv Γ⊢b∷B (tyEqSym Γ⊢A≡B)
 
 tmEqPi₁ : Γ ⊢ A → Γ ⊢ A ≡ⱼ B ∷ Univ l₁ → Γ ◁ A ⊢ C ∷ Univ l₂
     → Γ ⊢ Pi A C ≡ⱼ Pi B C ∷ Univ (l₁ ⊔ᵤ l₂)
-tmEqPi₁ Γ⊢A Γ⊢A≡B∷Ul₁ Γ◁A⊢C∷Ul₂ = TmEqPi Γ⊢A Γ⊢A≡B∷Ul₁ (tmEqRefl Γ◁A⊢C∷Ul₂)
+tmEqPi₁ Γ⊢A Γ⊢A≡B∷Ul₁ Γ◁A⊢C∷Ul₂ = TmEqPi Γ⊢A≡B∷Ul₁ (tmEqRefl Γ◁A⊢C∷Ul₂)
 
 tmEqPi₂ : Γ ⊢ A ∷ Univ l₁ → Γ ◁ A ⊢ C ≡ⱼ D ∷ Univ l₂
     → Γ ⊢ Pi A C ≡ⱼ Pi A D ∷ Univ (l₁ ⊔ᵤ l₂)
-tmEqPi₂ Γ⊢A∷Ul₁ Γ◁A⊢C≡D∷Ul₂ = TmEqPi (tyRussel Γ⊢A∷Ul₁) (tmEqRefl Γ⊢A∷Ul₁) Γ◁A⊢C≡D∷Ul₂
+tmEqPi₂ Γ⊢A∷Ul₁ Γ◁A⊢C≡D∷Ul₂ = TmEqPi (tmEqRefl Γ⊢A∷Ul₁) Γ◁A⊢C≡D∷Ul₂
 
 tmEqSubst₁ : Δ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ a [ γ ]ₑ ≡ⱼ b [ γ ]ₑ ∷ A [ γ ]ₑ

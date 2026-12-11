@@ -35,14 +35,14 @@ Tm-Var-ext Γ⊢B Γ⊢Var-x∷A = TmVarˢ Γ⊢Var-x∷A Γ⊢B
 
 Tm-Lam : (Γ ⊢ A) × (Γ ◁ A ⊢ b ∷ B)
     → Γ ⊢ Lam b ∷ Pi A B
-Tm-Lam  = uncurry TmLam
+Tm-Lam (_ , body) = TmLam body
 
 Tm-Lam-abs : Γ ⊢ A → Γ ◁ A ⊢ b ∷ B
     → Γ ⊢ Lam b ∷ Pi A B
-Tm-Lam-abs  = TmLam
+Tm-Lam-abs _ = TmLam
 
 Tm-Pi : Γ ⊢ A ∷ Univ l₁ × Γ ◁ A ⊢ B ∷ Univ l₂
-    → Γ ⊢ Pi A B ∷ Univ (l₁ ⊔ l₂)
+    → Γ ⊢ Pi A B ∷ Univ (l₁ ⊔ᵤ l₂)
 Tm-Pi = uncurry TmPi
 
 Tm-App : Γ ⊢ f ∷ Pi A B × Γ ⊢ a ∷ A
@@ -87,7 +87,7 @@ Tm-TyConv-on = TmTyConv
 
 Tm-TyConv-on' : Γ ⊢ a ∷ A → Γ ⊢ B ≡ⱼ A
     → Γ ⊢ a ∷ B
-Tm-TyConv-on' Γ⊢a∷A Γ⊢B≡A = TmTyConv Γ⊢a∷A (TyEqSym Γ⊢B≡A)
+Tm-TyConv-on' Γ⊢a∷A Γ⊢B≡A = tmTyConv' Γ⊢a∷A Γ⊢B≡A
 
 Tm-Stability : ⊢ Γ ≡ⱼ Δ → Γ ⊢ a ∷ A
     → Δ ⊢ a ∷ A

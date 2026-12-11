@@ -35,14 +35,14 @@ sbLeft p = sbTrans p (sbSym p)
 sbId : Γ ⊨ idₛ ≡ idₛ ⇒ Γ
 sbId env = related ESbId ESbId env
 
+weakenDrop : ∀ {x ρ θ v} → ⟦ drop x ⟧ˢ ρ ⇝ θ → ⟦ drop (suc x) ⟧ˢ ρ ++ v ⇝ θ
+weakenDrop ESbId = ESbDropₛ ESbId
+weakenDrop (ESbDropₛ p) = ESbDropₛ (weakenDrop p)
+
 sbDrop : Γ ⊨ drop x ≡ drop x ⇒ Δ → Γ ◁ A ⊨ drop (suc x) ≡ drop (suc x) ⇒ Δ
 sbDrop p (PEREnvExt env _ _) = let r = p env
     -- Drop the newest binding before performing the remaining weakening.
-  in related (weaken (runₗ r)) (weaken (runᵣ r)) (result r)
-  where
-    weaken : ∀ {x ρ θ v} → ⟦ drop x ⟧ˢ ρ ⇝ θ → ⟦ drop (suc x) ⟧ˢ ρ ++ v ⇝ θ
-    weaken ESbId = ESbDropₛ ESbId
-    weaken (ESbDropₛ p) = ESbDropₛ (weaken p)
+  in related (weakenDrop (runₗ r)) (weakenDrop (runᵣ r)) (result r)
 
 sbComp : Δ ⊨ δ₁ ≡ δ₂ ⇒ Ξ → Γ ⊨ γ₁ ≡ γ₂ ⇒ Δ → Γ ⊨ δ₁ ∘ γ₁ ≡ δ₂ ∘ γ₂ ⇒ Ξ
 sbComp d g env = let r = g env

@@ -2,10 +2,13 @@
 module Otus.Semantics.Normal.Properties.Eval where
 
 open import Otus.Utils
-open import Otus.Syntax
+open import Otus.Syntax.Untyped
 open import Otus.Semantics.Normal.Domain
 open import Otus.Semantics.Normal.Eval
 open import Otus.Semantics.Normal.Quote
+
+open PropositionalEq
+open Function
 
 private
   variable
@@ -27,7 +30,7 @@ appCong : t₁ ≡ t₂ → u₁ ≡ u₂
 natElimCong : E₁ ≡ E₂ → t₁ ≡ t₂ → e₁ ≡ e₂ → u₁ ≡ u₂
     → NatElim⟨ E₁ ∣ t₁ ∣ e₁ ∣ u₁ ⟩⇝ v₁ → NatElim⟨ E₂ ∣ t₂ ∣ e₂ ∣ u₂ ⟩⇝ v₂ 
     → v₁ ≡ v₂
-evalCtxCong : Γ₁ ≡ Γ₂ → ρ₁ ≡ ρ₂
+evalCtxCong : Γ₁ ≡ Γ₂
     → ↑ Γ₁ ⇝ ρ₁ → ↑ Γ₂ ⇝ ρ₂ 
     → ρ₁ ≡ ρ₂
 evalSbCong : γ₁ ≡ γ₂ → ρ₁ ≡ ρ₂
@@ -65,10 +68,15 @@ natElimCong refl refl refl refl (ENatElimSucc p₁ q₁) (ENatElimSucc p₂ q₂
 natElimCong refl refl refl refl (ENatElimN p₁) (ENatElimN p₂) = 
   cong (λ x → ↑ NNatElim _ _ _ _ ∷ x) (evalClosureCong refl refl p₁ p₂)
 
--- evalCtxCong : Γ₁ ≡ Γ₂ → ρ₁ ≡ ρ₂
+-- evalCtxCong : Γ₁ ≡ Γ₂
 --     → ↑ Γ₁ ⇝ ρ₁ → ↑ Γ₂ ⇝ ρ₂ 
 --     → ρ₁ ≡ ρ₂
-evalCtxCong refl refl p₁ p₂ = refl
+evalCtxCong refl ECEmpty ECEmpty = refl
+evalCtxCong refl (ECExt ctx₁ ty₁ len₁) (ECExt ctx₂ ty₂ len₂) = let
+    ρEq = evalCtxCong refl ctx₁ ctx₂
+    nEq = envLenCong ρEq len₁ len₂
+    TEq = evalCong refl ρEq ty₁ ty₂
+  in cong₂ _++_ ρEq (cong₂ ↑_∷_ (cong NVar nEq) TEq)
 
 -- evalSbCong : γ₁ ≡ γ₂ → ρ₁ ≡ ρ₂
 --     → ⟦ γ₁ ⟧ˢ ρ₁ ⇝ θ₁ → ⟦ γ₂ ⟧ˢ ρ₂ ⇝ θ₂ 

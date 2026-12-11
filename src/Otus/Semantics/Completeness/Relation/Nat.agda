@@ -2,10 +2,17 @@
 module Otus.Semantics.Completeness.Relation.Nat where
 
 open import Otus.Utils
-open import Otus.Syntax
+open import Otus.Syntax.Untyped
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.PER
 open import Otus.Semantics.Completeness.Relation.Neutral
+
+open import Data.Nat.Properties using (n∸n≡0)
+
+open Relation
+open Level using (Level; 0ℓ)
+open PropositionalEq
+open Product
 
 private
   variable
@@ -41,3 +48,17 @@ instance
 
 ⟦Nat⟧ : PER Value 0ℓ
 ⟦Nat⟧ = record {rel = PERNat ; isPER = perNat }
+-- The identity eliminator is judgmentally equal to its scrutinee, including
+-- when that scrutinee is neutral in an open context.
+natEtaEval : ∀ {ρ} → t ~ u ∈ ⟦Nat⟧ →
+  Σ[ v ∈ Value ] NatElim⟨ ⟨ Nat ⟩ ρ ∣ VZero ∣ ⟨ Succ (Var 0) ⟩ ρ ∣ t ⟩⇝ v × v ~ u ∈ ⟦Nat⟧
+natEtaEval PERZero = VZero , ENatElimZero , PERZero
+natEtaEval (PERSuc p) = let v , elim , eq = natEtaEval p
+  in VSucc v , ENatElimSucc elim (EClosure₂ (ETmSucc ETmVarᶻ)) , PERSuc eq
+natEtaEval (PERNatRefl p) = _ , ENatElimN (EClosure₁ ETmNat) , PERNatRefl read
+  where
+    read : ∀ x → _
+    read x with p x
+    ... | c , left , right = c , RbNNatElim (EClosure₁ ETmNat) RbNat (EClosure₁ ETmNat) RbZero
+      (EClosure₁ ETmNat) (EClosure₂ (ETmSucc ETmVarᶻ))
+      (RbSucc (RbNNat (quoteNeConv (cong Var (n∸n≡0 x)) RbNVar))) left , right

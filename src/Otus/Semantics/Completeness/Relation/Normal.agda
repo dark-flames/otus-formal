@@ -2,9 +2,14 @@
 module Otus.Semantics.Completeness.Relation.Normal where
 
 open import Otus.Utils
-open import Otus.Syntax
+open import Otus.Syntax.Untyped
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.PER
+
+open Relation
+open Level using (Level; 0ℓ)
+open PropositionalEq
+open Product
 
 PERNf : Rel Normal 0ℓ
 PERNf = λ { p₁ p₂ → (x : ℕ) → Σ[ a ∈ Term ] ⌈ p₁ ⌉ x ≡ᵣ a × ⌈ p₂ ⌉ x ≡ᵣ a }

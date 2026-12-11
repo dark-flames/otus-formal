@@ -2,11 +2,14 @@
 module Otus.Semantics.Normal.Properties.Quote where
 
 open import Otus.Utils
-open import Otus.Syntax
+open import Otus.Syntax.Untyped
 open import Otus.Semantics.Normal.Domain
 open import Otus.Semantics.Normal.Eval
 open import Otus.Semantics.Normal.Quote
 open import Otus.Semantics.Normal.Properties.Eval
+
+open PropositionalEq
+open Function
 
 
 private
@@ -40,6 +43,7 @@ quoteCong refl refl (RbSucc p₁) (RbSucc p₂) =
   cong Succ (quoteCong refl refl p₁ p₂)
 quoteCong refl refl (RbNNat p₁) (RbNNat p₂) = 
   quoteNeCong refl refl p₁ p₂
+quoteCong refl refl (RbNe p) (RbNe q) = quoteNeCong refl refl p q
 quoteCong refl refl (RbTy p₁) (RbTy p₂) = 
   quoteTyCong refl refl p₁ p₂
 
@@ -55,7 +59,7 @@ quoteNeCong refl refl (RbNNatElim p₁ q₁ r₁ s₁ t₁ u₁ v₁ w₁) (RbNN
     argEq = cong₂ [_,,_]ₐ refl (cong₂ ↑_∷_ refl UxEq)
     uEq = evalClosureCong refl argEq u₁ u₂
     USEq = evalClosureCong refl refl t₁ t₂
-  in cong₄ NatElim (quoteTyCong UxEq refl q₁ q₂) 
+  in cong₄ readNatElim (quoteTyCong UxEq refl q₁ q₂)
                    (quoteCong (cong₂ ↓_∷_ refl U0Eq) refl s₁ s₂)
                    (quoteCong (cong₂ ↓_∷_ uEq USEq) refl v₁ v₂)
                    (quoteNeCong refl refl w₁ w₂)

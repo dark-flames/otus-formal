@@ -2,9 +2,15 @@
 module Otus.Semantics.Completeness.Relation.PER where
 
 open import Otus.Utils
-open import Otus.Syntax hiding (lsuc; _⊔_)
+open import Otus.Syntax.Untyped hiding (lsuc)
 open import Otus.Semantics.Normal
 open import Agda.Primitive using (lsuc; _⊔_)
+
+open PropositionalEq
+open Relation
+open Level using (Level; 0ℓ)
+open Product
+open Function
 
 private
   variable

@@ -2,9 +2,14 @@
 module Otus.Semantics.Completeness.Relation.Neutral where
 
 open import Otus.Utils
-open import Otus.Syntax
+open import Otus.Syntax.Untyped
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.PER
+
+open Relation
+open Level using (Level; 0ℓ)
+open PropositionalEq
+open Product
 
 PERNe : Rel Neutral 0ℓ
 PERNe = λ { n₁ n₂ → (x : ℕ) → Σ[ a ∈ Term ] ⌈ n₁ ⌉ⁿ x ≡ᵣ a × ⌈ n₂ ⌉ⁿ x ≡ᵣ a }

@@ -2,12 +2,17 @@
 module Otus.Semantics.Completeness.Relation.Pi where
 
 open import Otus.Utils
-open import Otus.Syntax hiding (lsuc; _⊔_)
+open import Otus.Syntax.Untyped hiding (lsuc)
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.PER
 open import Otus.Semantics.Completeness.Relation.Neutral
 
 open import Agda.Primitive using (lsuc; _⊔_)
+
+open Relation
+open Level using (Level; 0ℓ)
+open PropositionalEq
+open Product
 
 private
   variable

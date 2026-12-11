@@ -2,7 +2,7 @@
 module Otus.Semantics.Normal.Eval where
 
 open import Otus.Utils
-open import Otus.Syntax
+open import Otus.Syntax.Untyped
 open import Otus.Semantics.Normal.Domain 
 
 private

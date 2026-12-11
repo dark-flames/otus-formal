@@ -23,10 +23,14 @@ private
     a b A B : Term
 
 -- The computed type or term is judgmentally equal to its source.
-correctnessTy : Γ T.⊢ A → NbeTy Γ A B → Γ T.⊢ A ≡ⱼ B
-correctnessTy p = let ty = P.tyFund p
-  in readTypeInstance p (fundCtx (Wf.tyWfCtx ty)) (fundType ty)
+correctnessTy : Γ T.⊢ A → Γ ⊢ A ⇓ᵗʸ B → Γ T.⊢ A ≡ⱼ B
+correctnessTy Γ⊢A Γ⊢A⇓B = let
+    Γ⊢A′ = P.tyFund Γ⊢A
+    ⊨Γ = fundCtx (Wf.tyWfCtx Γ⊢A′)
+  in readTypeInstance Γ⊢A ⊨Γ (fundType Γ⊢A′) Γ⊢A⇓B
 
-correctness : Γ T.⊢ a ∷ A → Nbe Γ A a b → Γ T.⊢ a ≡ⱼ b ∷ A
-correctness p = let tm = P.tmFund p
-  in readInstance p (fundCtx (Wf.tmWfCtx tm)) (fundTerm tm)
+correctness : Γ T.⊢ a ∷ A → Γ ⊢ a ∷ A ⇓ b → Γ T.⊢ a ≡ⱼ b ∷ A
+correctness Γ⊢a∷A Γ⊢a⇓b = let
+    Γ⊢a∷A′ = P.tmFund Γ⊢a∷A
+    ⊨Γ = fundCtx (Wf.tmWfCtx Γ⊢a∷A′)
+  in readInstance Γ⊢a∷A ⊨Γ (fundTerm Γ⊢a∷A′) Γ⊢a⇓b

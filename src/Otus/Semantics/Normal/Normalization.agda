@@ -28,12 +28,17 @@ record Nbe (Γ : Context) (A a b : Term) : Set where
     evalTm : ⟦ a ⟧ ρ ⇝ v
     readback : ⌈ ↓ v ∷ T ⌉ x ≡ᵣ b
 
-nbeDet : Nbe Γ A a b → Nbe Γ A a c → b ≡ c
-nbeDet (nbe ctx₁ len₁ ty₁ tm₁ rb₁) (nbe ctx₂ len₂ ty₂ tm₂ rb₂) = let
-    ρEq = evalCtxCong refl ctx₁ ctx₂
-    vEq = evalCong refl ρEq tm₁ tm₂
-    TEq = evalCong refl ρEq ty₁ ty₂
-  in quoteCong (cong₂ ↓_∷_ vEq TEq) (envLenCong ρEq len₁ len₂) rb₁ rb₂
+infix 6 Nbe
+syntax Nbe Γ A a b = Γ ⊢ a ∷ A ⇓ b
+
+nbeDet : Γ ⊢ a ∷ A ⇓ b → Γ ⊢ a ∷ A ⇓ c → b ≡ c
+nbeDet (nbe ↑Γ⇝ρ₁ ∥ρ₁∥≡x ⟦A⟧⇝T₁ ⟦a⟧⇝v₁ ⌈v₁⌉≡b)
+       (nbe ↑Γ⇝ρ₂ ∥ρ₂∥≡y ⟦A⟧⇝T₂ ⟦a⟧⇝v₂ ⌈v₂⌉≡c) = let
+    ρ₁≡ρ₂ = evalCtxCong refl ↑Γ⇝ρ₁ ↑Γ⇝ρ₂
+    x≡y   = envLenCong ρ₁≡ρ₂ ∥ρ₁∥≡x ∥ρ₂∥≡y
+    T₁≡T₂ = evalCong refl ρ₁≡ρ₂ ⟦A⟧⇝T₁ ⟦A⟧⇝T₂
+    v₁≡v₂ = evalCong refl ρ₁≡ρ₂ ⟦a⟧⇝v₁ ⟦a⟧⇝v₂
+  in quoteCong (cong₂ ↓_∷_ v₁≡v₂ T₁≡T₂) x≡y ⌈v₁⌉≡b ⌈v₂⌉≡c
 
 record NbeTy (Γ : Context) (A B : Type) : Set where
   constructor nbeTy
@@ -46,6 +51,13 @@ record NbeTy (Γ : Context) (A B : Type) : Set where
     evalTy : ⟦ A ⟧ ρ ⇝ T
     readback : ⌈ T ⌉ᵗʸ x ≡ᵣ B
 
-nbeTyDet : NbeTy Γ A b → NbeTy Γ A c → b ≡ c
-nbeTyDet (nbeTy l n a p) (nbeTy r m b q) = let env = evalCtxCong refl l r
-  in quoteTyCong (evalCong refl env a b) (envLenCong env n m) p q
+infix 6 NbeTy
+syntax NbeTy Γ A B = Γ ⊢ A ⇓ᵗʸ B
+
+nbeTyDet : Γ ⊢ A ⇓ᵗʸ b → Γ ⊢ A ⇓ᵗʸ c → b ≡ c
+nbeTyDet (nbeTy ↑Γ⇝ρ₁ ∥ρ₁∥≡x ⟦A⟧⇝T₁ ⌈T₁⌉≡b)
+         (nbeTy ↑Γ⇝ρ₂ ∥ρ₂∥≡y ⟦A⟧⇝T₂ ⌈T₂⌉≡c) = let
+    ρ₁≡ρ₂ = evalCtxCong refl ↑Γ⇝ρ₁ ↑Γ⇝ρ₂
+    x≡y   = envLenCong ρ₁≡ρ₂ ∥ρ₁∥≡x ∥ρ₂∥≡y
+    T₁≡T₂ = evalCong refl ρ₁≡ρ₂ ⟦A⟧⇝T₁ ⟦A⟧⇝T₂
+  in quoteTyCong T₁≡T₂ x≡y ⌈T₁⌉≡b ⌈T₂⌉≡c

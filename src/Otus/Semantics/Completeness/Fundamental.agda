@@ -42,7 +42,7 @@ private
     Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)
       ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
 
-validCtx P.CEmp = [] , zero , ECEmpty , ESEmpty , PEREnvEmpty
+validCtx P.CEmp = ctxValid [] zero ECEmpty ESEmpty PEREnvEmpty
 validCtx (P.CExt p q) = validCtxExt (validCtx p) (validType q)
 validType (P.tyJdg u q) = u , λ env → asTypes (proj₂ (validTerm q) env)
 validTypeEq (P.tyEqJdg u q) = u , λ env → asTypes (proj₂ (validTermEq q) env)

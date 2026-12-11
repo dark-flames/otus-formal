@@ -55,6 +55,8 @@ infix 4 ⊨_
 ⊨_ : Context → Set
 ⊨ Γ = Σ[ ρ ∈ Env ] Σ[ x ∈ ℕ ] ↑ Γ ⇝ ρ × ∥ ρ ∥≡ x × PEREnv Γ ρ ρ
 
+pattern ctxValid ρ x ↑Γ⇝ρ ∥ρ∥≡x ρ~ρ = ρ , x , ↑Γ⇝ρ , ∥ρ∥≡x , ρ~ρ
+
 -- Type interpretations are unique up to pointwise equivalence of their PERs.
 retypeₗ : ∀ {θ′} → (p : TypesAt u ρ θ A B) (q : TypesAt u′ ρ θ′ A C) →
   At.El u (result p) v w → At.El u′ (result q) v w
@@ -110,16 +112,21 @@ asTerms : TypesAt u ρ θ A B → TermsAt (lsuc u) ρ θ A B (Univ u)
 asTerms {u = univ i} (related l r eq) = atType (univTypes (univ i)) (related l r eq)
 
 validCtxExt : ⊨ Γ → Γ ⊨ A ≡ A → ⊨ (Γ ◁ A)
-validCtxExt (ρ , x , ctx , len , env) (u , ty) with ty env
-... | p with evalCong refl refl (runₗ p) (runᵣ p)
-... | refl = let var = Readback.reflectNe u (result p) (λ k → _ , RbNVar {y = x} , RbNVar)
-  in _ , suc x , ECExt ctx (runₗ p) len , ESExt len , PEREnvExt env (pack p) var
+validCtxExt (ctxValid ρ x ↑Γ⇝ρ ∥ρ∥≡x ρ~ρ) (u , Γ⊨A) with Γ⊨A ρ~ρ
+... | A~A with evalCong refl refl (runₗ A~A) (runᵣ A~A)
+...   | refl = let
+    varX~varX = Readback.reflectNe u (result A~A) (λ k → _ , RbNVar {y = x} , RbNVar)
+    ↑Γ◁A⇝ρ′ = ECExt ↑Γ⇝ρ (runₗ A~A) ∥ρ∥≡x
+    ρ′~ρ′ = PEREnvExt ρ~ρ (pack A~A) varX~varX
+  in ctxValid _ (suc x) ↑Γ◁A⇝ρ′ (ESExt ∥ρ∥≡x) ρ′~ρ′
 
-complete : ⊨ Γ → Γ ⊨ a ≡ b ∷ A → Σ[ c ∈ Term ] Nbe Γ A a c × Nbe Γ A b c
-complete (ρ , x , ctx , len , env) (u , proof) = let
-    atType p tm = proof env
-    c , l , r = Readback.readTerm u (result p) (result tm) x
-  in c , nbe ctx len (runₗ p) (runₗ tm) l , nbe ctx len (runᵣ p) (runᵣ tm) r
+complete : ⊨ Γ → Γ ⊨ a ≡ b ∷ A → Σ[ c ∈ Term ] (Γ ⊢ a ∷ A ⇓ c) × (Γ ⊢ b ∷ A ⇓ c)
+complete (ctxValid ρ x ↑Γ⇝ρ ∥ρ∥≡x ρ~ρ) (u , Γ⊨a≡b∷A) = let
+    atType A~A a~b = Γ⊨a≡b∷A ρ~ρ
+    c , ⌈v⌉≡c , ⌈w⌉≡c = Readback.readTerm u (result A~A) (result a~b) x
+    Γ⊢a⇓c = nbe ↑Γ⇝ρ ∥ρ∥≡x (runₗ A~A) (runₗ a~b) ⌈v⌉≡c
+    Γ⊢b⇓c = nbe ↑Γ⇝ρ ∥ρ∥≡x (runᵣ A~A) (runᵣ a~b) ⌈w⌉≡c
+  in c , Γ⊢a⇓c , Γ⊢b⇓c
 
 -- Computational rules that preserve the evaluated value can reuse its PER witness.
 mapRight : (∀ {θ t} → ⟦ b ⟧ θ ⇝ t → ⟦ c ⟧ θ ⇝ t) → Γ ⊨ a ≡ b ∷ A → Γ ⊨ a ≡ c ∷ A

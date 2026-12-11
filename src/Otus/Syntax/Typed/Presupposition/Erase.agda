@@ -27,71 +27,103 @@ ctxEqErase : P.⊢ Γ ≡ⱼ Δ → ⊢ Γ ≡ⱼ Δ
 tmEqErase  : Γ P.⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ≡ⱼ b ∷ A
 sbEqErase  : Γ P.⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ
 
-tyErase (P.tyJdg u p) = tyJdg u (tmErase p)
-tyEqErase (P.tyEqJdg u p) = tyEqJdg u (tmEqErase p)
-ctxErase P.CEmp = CEmp
-ctxErase (P.CExt p q) = CExt (ctxErase p) (tyErase q)
+tyErase (P.tyJdg u Γ⊢A∈u) = tyJdg u (tmErase Γ⊢A∈u)
+tyEqErase (P.tyEqJdg u Γ⊢A≡B∈u) = tyEqJdg u (tmEqErase Γ⊢A≡B∈u)
+ctxErase ctx with ctx
+...| P.CEmp = CEmp
+...| P.CExt ⊢Γ Γ⊢A = CExt (ctxErase ⊢Γ) (tyErase Γ⊢A)
 
-tmErase (P.TmVarᶻ p) = TmVarᶻ (tyErase p)
-tmErase (P.TmVarˢ p q) = TmVarˢ (tmErase p) (tyErase q)
-tmErase (P.TmPi p q) = TmPi (tmErase p) (tmErase q)
-tmErase (P.TmLam _ q) = TmLam (tmErase q)
-tmErase (P.TmApp p q) = TmApp (tmErase p) (tmErase q)
-tmErase (P.TmNat p) = TmNat (ctxErase p)
-tmErase (P.TmZero p) = TmZero (ctxErase p)
-tmErase (P.TmSucc p) = TmSucc (tmErase p)
-tmErase (P.TmNatElim p q r s) = TmNatElim (tyErase p) (tmErase q) (tmErase r) (tmErase s)
-tmErase (P.TmSubst p q) = TmSubst (tmErase p) (sbErase q)
-tmErase (P.TmUniv p) = TmUniv (ctxErase p)
-tmErase (P.TmCum p) = TmCum (tmErase p)
-tmErase (P.TmTyConv p q) = TmTyConv (tmErase p) (tyEqErase q)
+tmErase tm with tm
+...| P.TmVarᶻ Γ⊢A = TmVarᶻ (tyErase Γ⊢A)
+...| P.TmVarˢ Γ⊢VarX∷A Γ⊢B = TmVarˢ (tmErase Γ⊢VarX∷A) (tyErase Γ⊢B)
+...| P.TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₂ = TmPi (tmErase Γ⊢A∈u₁) (tmErase Γ◁A⊢B∈u₂)
+...| P.TmLam _ Γ◁A⊢b∷B = TmLam (tmErase Γ◁A⊢b∷B)
+...| P.TmApp Γ⊢f∷PiAB Γ⊢a∷A = TmApp (tmErase Γ⊢f∷PiAB) (tmErase Γ⊢a∷A)
+...| P.TmNat ⊢Γ = TmNat (ctxErase ⊢Γ)
+...| P.TmZero ⊢Γ = TmZero (ctxErase ⊢Γ)
+...| P.TmSucc Γ⊢a∷Nat = TmSucc (tmErase Γ⊢a∷Nat)
+...| P.TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =
+  TmNatElim
+    (tyErase Γ◁ℕ⊢A)
+    (tmErase Γ⊢a∷A[id◀Z])
+    (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+    (tmErase Γ⊢c∷Nat)
+...| P.TmSubst Δ⊢a∷A Γ⊢γ⇒Δ = TmSubst (tmErase Δ⊢a∷A) (sbErase Γ⊢γ⇒Δ)
+...| P.TmUniv ⊢Γ = TmUniv (ctxErase ⊢Γ)
+...| P.TmCum Γ⊢A∈u = TmCum (tmErase Γ⊢A∈u)
+...| P.TmTyConv Γ⊢a∷A Γ⊢A≡B = TmTyConv (tmErase Γ⊢a∷A) (tyEqErase Γ⊢A≡B)
 
-sbErase (P.SbId p) = SbId (ctxErase p)
-sbErase (P.SbDropˢ p q) = SbDropˢ (sbErase p) (tyErase q)
-sbErase (P.SbExt p q r) = SbExt (sbErase p) (tyErase q) (tmErase r)
-sbErase (P.SbComp p q) = SbComp (sbErase p) (sbErase q)
-sbErase (P.SbConv p q) = SbConv (sbErase p) (ctxEqErase q)
+sbErase sb with sb
+...| P.SbId ⊢Γ = SbId (ctxErase ⊢Γ)
+...| P.SbDropˢ Γ⊢dropX⇒Δ Γ⊢A = SbDropˢ (sbErase Γ⊢dropX⇒Δ) (tyErase Γ⊢A)
+...| P.SbExt Γ⊢γ⇒Δ Δ⊢A Γ⊢a∷Aγ = SbExt (sbErase Γ⊢γ⇒Δ) (tyErase Δ⊢A) (tmErase Γ⊢a∷Aγ)
+...| P.SbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = SbComp (sbErase Δ⊢δ⇒Ξ) (sbErase Γ⊢γ⇒Δ)
+...| P.SbConv Γ⊢γ⇒Δ₁ ⊢Δ₁≡Δ₂ = SbConv (sbErase Γ⊢γ⇒Δ₁) (ctxEqErase ⊢Δ₁≡Δ₂)
 
-ctxEqErase P.CEqEmp = CEqRefl CEmp
-ctxEqErase (P.CEqExt p q r s _ _ _) = CEqExt (ctxEqErase p) (tyErase q) (tyErase r) (tyEqErase s)
+ctxEqErase ctxEq with ctxEq
+...| P.CEqEmp = CEqRefl CEmp
+...| P.CEqExt ⊢Γ≡Δ Γ⊢A Γ⊢B Γ⊢A≡B _ _ _ =
+  CEqExt (ctxEqErase ⊢Γ≡Δ) (tyErase Γ⊢A) (tyErase Γ⊢B) (tyEqErase Γ⊢A≡B)
 
-tmEqErase (P.TmEqSym p) = TmEqSym (tmEqErase p)
-tmEqErase (P.TmEqTrans p q) = TmEqTrans (tmEqErase p) (tmEqErase q)
-tmEqErase (P.TmEqLam _ q) = TmEqLam (tmEqErase q)
-tmEqErase (P.TmEqPi _ q r) = TmEqPi (tmEqErase q) (tmEqErase r)
-tmEqErase (P.TmEqApp p q r) = TmEqApp (tyErase p) (tmEqErase q) (tmEqErase r)
-tmEqErase (P.TmEqSucc p) = TmEqSucc (tmEqErase p)
-tmEqErase (P.TmEqNatElim _ q r s t) = TmEqNatElim (tyEqErase q) (tmEqErase r) (tmEqErase s) (tmEqErase t)
-tmEqErase (P.TmEqSubst p q) = TmEqSubst (tmEqErase p) (sbEqErase q)
-tmEqErase (P.TmEqCum p) = TmEqCum (tmEqErase p)
-tmEqErase (P.TmEqConv p q) = TmEqConv (tmEqErase p) (tyEqErase q)
-tmEqErase (P.TmEqSubstId p) = TmEqSubstId (tmErase p)
-tmEqErase (P.TmEqSubstVarExt p q) = TmEqSubstVarExt (tmErase p) (sbErase q)
-tmEqErase (P.TmEqSubstVarDrop p q) = TmEqSubstVarDrop (tmErase p) (sbErase q)
-tmEqErase (P.TmEqLamSubst p q) = TmEqLamSubst (tmErase p) (sbErase q)
-tmEqErase (P.TmEqPiSubst p q) = TmEqPiSubst (tmErase p) (sbErase q)
-tmEqErase (P.TmEqAppSubst p q) = TmEqAppSubst (tmErase p) (sbErase q)
-tmEqErase (P.TmEqNatSubst p) = TmEqNatSubst (sbErase p)
-tmEqErase (P.TmEqZeroSubst p) = TmEqZeroSubst (sbErase p)
-tmEqErase (P.TmEqSuccSubst p q) = TmEqSuccSubst (tmErase p) (sbErase q)
-tmEqErase (P.TmEqNatElimSubst p q) = TmEqNatElimSubst (tmErase p) (sbErase q)
-tmEqErase (P.TmEqSubstSubst p q r) = TmEqSubstSubst (tmErase p) (sbErase q) (sbErase r)
-tmEqErase (P.TmEqUSubst p) = TmEqUSubst (sbErase p)
-tmEqErase (P.TmEqPiBeta p q r) = TmEqPiBeta (tyErase p) (tmErase q) (tmErase r)
-tmEqErase (P.TmEqNatElimZero p q r) = TmEqNatElimZero (tyErase p) (tmErase q) (tmErase r)
-tmEqErase (P.TmEqNatElimSucc p q r s) = TmEqNatElimSucc (tyErase p) (tmErase q) (tmErase r) (tmErase s)
-tmEqErase (P.TmEqPiEta p) = TmEqPiEta (tmErase p)
-tmEqErase (P.TmEqNatEta p) = TmEqNatEta (tmErase p)
+tmEqErase tmEq with tmEq
+...| P.TmEqSym Γ⊢b≡a∷A = TmEqSym (tmEqErase Γ⊢b≡a∷A)
+...| P.TmEqTrans Γ⊢a≡b∷A Γ⊢b≡c∷A = TmEqTrans (tmEqErase Γ⊢a≡b∷A) (tmEqErase Γ⊢b≡c∷A)
+-- Congruence
+...| P.TmEqLam _ Γ◁A⊢a≡b∷B = TmEqLam (tmEqErase Γ◁A⊢a≡b∷B)
+...| P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂ = TmEqPi (tmEqErase Γ⊢A≡B∈u₁) (tmEqErase Γ◁A⊢C≡D∈u₂)
+...| P.TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A =
+  TmEqApp (tyErase Γ⊢PiAB) (tmEqErase Γ⊢f≡g∷PiAB) (tmEqErase Γ⊢a≡b∷A)
+...| P.TmEqSucc Γ⊢a≡b∷Nat = TmEqSucc (tmEqErase Γ⊢a≡b∷Nat)
+...| P.TmEqNatElim _ Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat =
+  TmEqNatElim
+    (tyEqErase Γ◁ℕ⊢A₁≡A₂)
+    (tmEqErase Γ⊢a₁≡a₂∷A₁[id◀Z])
+    (tmEqErase Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1])
+    (tmEqErase Γ⊢c₁≡c₂∷Nat)
+...| P.TmEqSubst Δ⊢a≡b∷A Γ⊢γ₁≡γ₂⇒Δ = TmEqSubst (tmEqErase Δ⊢a≡b∷A) (sbEqErase Γ⊢γ₁≡γ₂⇒Δ)
+...| P.TmEqCum Γ⊢A≡B∈u = TmEqCum (tmEqErase Γ⊢A≡B∈u)
+...| P.TmEqConv Γ⊢a≡b∷A Γ⊢A≡B = TmEqConv (tmEqErase Γ⊢a≡b∷A) (tyEqErase Γ⊢A≡B)
+-- Substitution computation
+...| P.TmEqSubstId Γ⊢a∷A = TmEqSubstId (tmErase Γ⊢a∷A)
+...| P.TmEqSubstVarExt Δ⊢Var0∷A Γ⊢γ◀a⇒Δ = TmEqSubstVarExt (tmErase Δ⊢Var0∷A) (sbErase Γ⊢γ◀a⇒Δ)
+...| P.TmEqSubstVarDrop Δ⊢VarX∷A Γ⊢dropY⇒Δ =
+  TmEqSubstVarDrop (tmErase Δ⊢VarX∷A) (sbErase Γ⊢dropY⇒Δ)
+...| P.TmEqLamSubst Δ⊢λa∷PiAB Γ⊢γ⇒Δ = TmEqLamSubst (tmErase Δ⊢λa∷PiAB) (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ = TmEqPiSubst (tmErase Δ⊢PiAB∈u) (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqAppSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ = TmEqAppSubst (tmErase Δ⊢f∙a∷A) (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqNatSubst Γ⊢γ⇒Δ = TmEqNatSubst (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqZeroSubst Γ⊢γ⇒Δ = TmEqZeroSubst (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqSuccSubst Δ⊢Sa∷Nat Γ⊢γ⇒Δ = TmEqSuccSubst (tmErase Δ⊢Sa∷Nat) (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqNatElimSubst Δ⊢elim∷Ac Γ⊢γ⇒Δ = TmEqNatElimSubst (tmErase Δ⊢elim∷Ac) (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqSubstSubst Ξ⊢a∷A Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
+  TmEqSubstSubst (tmErase Ξ⊢a∷A) (sbErase Δ⊢δ⇒Ξ) (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqUSubst Γ⊢γ⇒Δ = TmEqUSubst (sbErase Γ⊢γ⇒Δ)
+-- β rules
+...| P.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = TmEqPiBeta (tyErase Γ⊢A) (tmErase Γ◁A⊢b∷B) (tmErase Γ⊢a∷A)
+...| P.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] =
+  TmEqNatElimZero (tyErase Γ◁ℕ⊢A) (tmErase Γ⊢a∷A[id◀Z]) (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+...| P.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =
+  TmEqNatElimSucc
+    (tyErase Γ◁ℕ⊢A)
+    (tmErase Γ⊢a∷A[id◀Z])
+    (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+    (tmErase Γ⊢c∷Nat)
+-- η rules
+...| P.TmEqPiEta Γ⊢f∷PiAB = TmEqPiEta (tmErase Γ⊢f∷PiAB)
+...| P.TmEqNatEta Γ⊢c∷Nat = TmEqNatEta (tmErase Γ⊢c∷Nat)
 
-sbEqErase (P.SbEqSym p) = SbEqSym (sbEqErase p)
-sbEqErase (P.SbEqTrans p q) = SbEqTrans (sbEqErase p) (sbEqErase q)
-sbEqErase (P.SbEqExt p q r) = SbEqExt (sbEqErase p) (tyErase q) (tmEqErase r)
-sbEqErase (P.SbEqComp p q) = SbEqComp (sbEqErase p) (sbEqErase q)
-sbEqErase (P.SbEqConv p q) = SbEqConv (sbEqErase p) (ctxEqErase q)
-sbEqErase (P.SbEqCompAssoc p q r) = SbEqCompAssoc (sbErase p) (sbErase q) (sbErase r)
-sbEqErase (P.SbEqIdₗ p q) = SbEqIdₗ (sbErase p) (sbErase q)
-sbEqErase (P.SbEqIdᵣ p q) = SbEqIdᵣ (sbErase p) (sbErase q)
-sbEqErase (P.SbEqExtVar p) = SbEqExtVar (tmErase p)
-sbEqErase (P.SbEqDropExt p q) = SbEqDropExt (sbErase p) (sbErase q)
-sbEqErase (P.SbEqDropComp p q) = SbEqDropComp (sbErase p) (sbErase q)
-sbEqErase (P.SbEqExtComp p q) = SbEqExtComp (sbErase p) (sbErase q)
+sbEqErase sbEq with sbEq
+...| P.SbEqSym Γ⊢γ₂≡γ₁⇒Δ = SbEqSym (sbEqErase Γ⊢γ₂≡γ₁⇒Δ)
+...| P.SbEqTrans Γ⊢γ₁≡γ₂⇒Δ Γ⊢γ₂≡γ₃⇒Δ = SbEqTrans (sbEqErase Γ⊢γ₁≡γ₂⇒Δ) (sbEqErase Γ⊢γ₂≡γ₃⇒Δ)
+...| P.SbEqExt Γ⊢γ₁≡γ₂⇒Δ Δ⊢A Γ⊢a≡b∷Aγ₁ =
+  SbEqExt (sbEqErase Γ⊢γ₁≡γ₂⇒Δ) (tyErase Δ⊢A) (tmEqErase Γ⊢a≡b∷Aγ₁)
+...| P.SbEqComp Δ⊢δ₁≡δ₂⇒Ξ Γ⊢γ₁≡γ₂⇒Δ = SbEqComp (sbEqErase Δ⊢δ₁≡δ₂⇒Ξ) (sbEqErase Γ⊢γ₁≡γ₂⇒Δ)
+...| P.SbEqConv Γ⊢γ₁≡γ₂⇒Δ₁ ⊢Δ₁≡Δ₂ = SbEqConv (sbEqErase Γ⊢γ₁≡γ₂⇒Δ₁) (ctxEqErase ⊢Δ₁≡Δ₂)
+...| P.SbEqCompAssoc Ξ⊢ξ⇒Θ Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
+  SbEqCompAssoc (sbErase Ξ⊢ξ⇒Θ) (sbErase Δ⊢δ⇒Ξ) (sbErase Γ⊢γ⇒Δ)
+...| P.SbEqIdₗ Δ⊢id⇒Ξ Γ⊢γ⇒Δ = SbEqIdₗ (sbErase Δ⊢id⇒Ξ) (sbErase Γ⊢γ⇒Δ)
+...| P.SbEqIdᵣ Δ⊢γ⇒Ξ Γ⊢id⇒Δ = SbEqIdᵣ (sbErase Δ⊢γ⇒Ξ) (sbErase Γ⊢id⇒Δ)
+...| P.SbEqExtVar Γ⊢Var0∷A = SbEqExtVar (tmErase Γ⊢Var0∷A)
+...| P.SbEqDropExt Δ⊢drop1⇒Ξ Γ⊢γ◀a⇒Δ = SbEqDropExt (sbErase Δ⊢drop1⇒Ξ) (sbErase Γ⊢γ◀a⇒Δ)
+...| P.SbEqDropComp Δ⊢dropX⇒Ξ Γ⊢drop1⇒Δ = SbEqDropComp (sbErase Δ⊢dropX⇒Ξ) (sbErase Γ⊢drop1⇒Δ)
+...| P.SbEqExtComp Δ⊢δ◀a⇒Ξ Γ⊢γ⇒Δ = SbEqExtComp (sbErase Δ⊢δ◀a⇒Ξ) (sbErase Γ⊢γ⇒Δ)

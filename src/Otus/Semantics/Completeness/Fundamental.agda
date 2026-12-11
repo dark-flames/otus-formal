@@ -24,8 +24,8 @@ private
     u : Universe
 
   validCum : Γ ⊨ A ≡ B ∷ Univ u → Γ ⊨ A ≡ B ∷ Univ (lsuc u)
-  validCum {u = u} (_ , p) = lsuc (lsuc u) , λ env →
-    asTerms (raiseAt (⊆-lsucᵣ ⊆-refl) (asTypes (p env)))
+  validCum {u = u} (_ , Γ⊨A≡B∈u) = lsuc (lsuc u) , λ ρ~θ →
+    asTerms (raiseAt (⊆-lsucᵣ ⊆-refl) (asTypes (Γ⊨A≡B∈u ρ~θ)))
 
 validCtx : P.⊢ Γ → ⊨ Γ
 validType : Γ P.⊢ A → Γ ⊨ A ≡ A
@@ -42,83 +42,121 @@ private
     Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)
       ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
 
-validCtx P.CEmp = ctxValid [] zero ECEmpty ESEmpty PEREnvEmpty
-validCtx (P.CExt p q) = validCtxExt (validCtx p) (validType q)
-validType (P.tyJdg u q) = u , λ env → asTypes (proj₂ (validTerm q) env)
-validTypeEq (P.tyEqJdg u q) = u , λ env → asTypes (proj₂ (validTermEq q) env)
+validCtx ctx with ctx
+...| P.CEmp = ctxValid [] zero ECEmpty ESEmpty PEREnvEmpty
+...| P.CExt ⊢Γ Γ⊢A = validCtxExt (validCtx ⊢Γ) (validType Γ⊢A)
 
-validTerm (P.TmVarᶻ p) = validVarZero (validType p)
-validTerm (P.TmVarˢ p _) = validVarSuc (validTerm p)
-validTerm (P.TmPi p q) = validPi (validTerm p) (validTerm q)
-validTerm (P.TmLam p q) = validLam (validType p) (validTerm q)
-validTerm (P.TmApp p q) = validApp (validTerm p) (validTerm q)
-validTerm (P.TmNat _) = lsuc univ₀ , λ env → asTerms natTypes
-validTerm (P.TmZero _) = validZero
-validTerm (P.TmSucc p) = validSucc (validTerm p)
-validTerm (P.TmNatElim p z s n) = validNatElim (validType p) (validTerm z) (validTerm s) (validTerm n)
-validTerm (P.TmSubst p g) = tmSubst (validTerm p) (validSub g)
-validTerm (P.TmUniv {u = u} _) = lsuc (lsuc u) , λ env → asTerms (univTypes u)
-validTerm (P.TmCum p) = validCum (validTerm p)
-validTerm (P.TmTyConv p q) = validConv (validTerm p) (validTypeEq q)
+validType (P.tyJdg u Γ⊢A∈u) = u , λ env → asTypes (proj₂ (validTerm Γ⊢A∈u) env)
+validTypeEq (P.tyEqJdg u Γ⊢A≡B∈u) = u , λ env → asTypes (proj₂ (validTermEq Γ⊢A≡B∈u) env)
 
-validSub (P.SbId _) = sbId
-validSub (P.SbDropˢ p _) = sbDrop (validSub p)
-validSub (P.SbExt g p q) = sbExt (validSub g) (validType p) (validTerm q)
-validSub (P.SbComp d g) = sbComp (validSub d) (validSub g)
-validSub (P.SbConv g q) = sbConv (validSub g) (validCtxEq q)
+validTerm tm with tm
+...| P.TmVarᶻ Γ⊢A = validVarZero (validType Γ⊢A)
+...| P.TmVarˢ Γ⊢VarX∷A _ = validVarSuc (validTerm Γ⊢VarX∷A)
+...| P.TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₂ = validPi (validTerm Γ⊢A∈u₁) (validTerm Γ◁A⊢B∈u₂)
+...| P.TmLam Γ⊢A Γ◁A⊢b∷B = validLam (validType Γ⊢A) (validTerm Γ◁A⊢b∷B)
+...| P.TmApp Γ⊢f∷PiAB Γ⊢a∷A = validApp (validTerm Γ⊢f∷PiAB) (validTerm Γ⊢a∷A)
+...| P.TmNat _ = lsuc univ₀ , λ _ → asTerms natTypes
+...| P.TmZero _ = validZero
+...| P.TmSucc Γ⊢a∷Nat = validSucc (validTerm Γ⊢a∷Nat)
+...| P.TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =
+  validNatElim
+    (validType Γ◁ℕ⊢A)
+    (validTerm Γ⊢a∷A[id◀Z])
+    (validTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+    (validTerm Γ⊢c∷Nat)
+...| P.TmSubst Δ⊢a∷A Γ⊢γ⇒Δ = tmSubst (validTerm Δ⊢a∷A) (validSub Γ⊢γ⇒Δ)
+...| P.TmUniv {u = u} _ = lsuc (lsuc u) , λ _ → asTerms (univTypes u)
+...| P.TmCum Γ⊢A∈u = validCum (validTerm Γ⊢A∈u)
+...| P.TmTyConv Γ⊢a∷A Γ⊢A≡B = validConv (validTerm Γ⊢a∷A) (validTypeEq Γ⊢A≡B)
 
-validCtxEq P.CEqEmp = (λ env → env) , (λ env → env)
-validCtxEq (P.CEqExt p _ _ q _ _ r) = let u , eq = validTypeEq r
-  in ctxExt (validCtxEq p) (validTypeEq q) (u , λ env → symTypes (eq (envSym env)))
+validSub sb with sb
+...| P.SbId _ = sbId
+...| P.SbDropˢ Γ⊢dropX⇒Δ _ = sbDrop (validSub Γ⊢dropX⇒Δ)
+...| P.SbExt Γ⊢γ⇒Δ Δ⊢A Γ⊢a∷Aγ = sbExt (validSub Γ⊢γ⇒Δ) (validType Δ⊢A) (validTerm Γ⊢a∷Aγ)
+...| P.SbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = sbComp (validSub Δ⊢δ⇒Ξ) (validSub Γ⊢γ⇒Δ)
+...| P.SbConv Γ⊢γ⇒Δ₁ ⊢Δ₁≡Δ₂ = sbConv (validSub Γ⊢γ⇒Δ₁) (validCtxEq ⊢Δ₁≡Δ₂)
 
-validTermEq (P.TmEqSym p) = validSym (validTermEq p)
-validTermEq (P.TmEqTrans p q) = validTrans (validTermEq p) (validTermEq q)
-validTermEq (P.TmEqLam p q) = validLam (validType p) (validTermEq q)
-validTermEq (P.TmEqPi _ p q) = validPi (validTermEq p) (validTermEq q)
-validTermEq (P.TmEqApp _ p q) = validApp (validTermEq p) (validTermEq q)
-validTermEq (P.TmEqSucc p) = validSucc (validTermEq p)
-validTermEq (P.TmEqNatElim _ p z s n) = validNatElim (validTypeEq p) (validTermEq z) (validTermEq s) (validTermEq n)
-validTermEq (P.TmEqSubst p g) = tmSubst (validTermEq p) (validSubEq g)
-validTermEq (P.TmEqCum p) = validCum (validTermEq p)
-validTermEq (P.TmEqConv p q) = validConv (validTermEq p) (validTypeEq q)
-validTermEq (P.TmEqSubstId p) = tmSubstId (validTerm p)
-validTermEq (P.TmEqSubstVarExt p g) =
-  mapRight (λ { (ETmSubst (ESbExt _ a) ETmVarᶻ) → a }) (tmSubst (validTerm p) (validSub g))
-validTermEq (P.TmEqSubstVarDrop p g) =
-  mapRight (λ { (ETmSubst g t) → varDrop g t }) (tmSubst (validTerm p) (validSub g))
-validTermEq (P.TmEqLamSubst p g) = lamSubst (validTerm p) (validSub g)
-validTermEq (P.TmEqPiSubst p g) = piSubst (validTerm p) (validSub g)
-validTermEq (P.TmEqAppSubst p g) =
-  mapRight (λ { (ETmSubst g (ETmApp f a r)) → ETmApp (ETmSubst g f) (ETmSubst g a) r })
-           (tmSubst (validTerm p) (validSub g))
-validTermEq (P.TmEqNatSubst g) = lsuc univ₀ , λ env → let s = validSub g env
-  in asTerms (related (ETmSubst (runₗ s) ETmNat) ETmNat Layer.PERUnivNat)
-validTermEq (P.TmEqZeroSubst g) = univ₀ , λ env → let s = validSub g env
-  in atType natTypes (related (ETmSubst (runₗ s) ETmZero) ETmZero PERZero)
-validTermEq (P.TmEqSuccSubst p g) = succSubst (validTerm p) (validSub g)
-validTermEq (P.TmEqNatElimSubst p g) = elimSub p (validSub g)
-validTermEq (P.TmEqSubstSubst p d g) = tmSubstSubst (validTerm p) (validSub d) (validSub g)
-validTermEq (P.TmEqUSubst {u = univ i} g) = lsuc (lsuc (univ i)) , λ env → let s = validSub g env
-  in asTerms (related (ETmSubst (runₗ s) ETmUniv) ETmUniv (U-in-U i))
-validTermEq (P.TmEqPiBeta p q a) = piBeta (validType p) (validTerm q) (validTerm a)
-validTermEq (P.TmEqNatElimZero p z s) = natBetaZero (validType p) (validTerm z) (validTerm s)
-validTermEq (P.TmEqNatElimSucc p z s n) = natBetaSucc (validType p) (validTerm z) (validTerm s) (validTerm n)
-validTermEq (P.TmEqPiEta p) = piEta (validTerm p)
-validTermEq (P.TmEqNatEta p) = validNatEta (validTerm p)
+validCtxEq ctxEq with ctxEq
+...| P.CEqEmp = (λ env → env) , (λ env → env)
+...| P.CEqExt ⊢Γ≡Δ _ _ Γ⊢A≡B _ _ Δ⊢A≡B = let
+    u , Δ⊨A≡B = validTypeEq Δ⊢A≡B
+  in ctxExt (validCtxEq ⊢Γ≡Δ) (validTypeEq Γ⊢A≡B)
+       (u , λ ρ~θ → symTypes (Δ⊨A≡B (envSym ρ~θ)))
 
-elimSub (P.TmNatElim p z s n) g = natElimSubst (validType p) (validTerm z) (validTerm s) (validTerm n) g
-elimSub (P.TmCum p) = elimSub p
-elimSub (P.TmTyConv p _) = elimSub p
+validTermEq tmEq with tmEq
+...| P.TmEqSym Γ⊢b≡a∷A = validSym (validTermEq Γ⊢b≡a∷A)
+...| P.TmEqTrans Γ⊢a≡b∷A Γ⊢b≡c∷A = validTrans (validTermEq Γ⊢a≡b∷A) (validTermEq Γ⊢b≡c∷A)
+-- Congruence
+...| P.TmEqLam Γ⊢A Γ◁A⊢a≡b∷B = validLam (validType Γ⊢A) (validTermEq Γ◁A⊢a≡b∷B)
+...| P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂ = validPi (validTermEq Γ⊢A≡B∈u₁) (validTermEq Γ◁A⊢C≡D∈u₂)
+...| P.TmEqApp _ Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = validApp (validTermEq Γ⊢f≡g∷PiAB) (validTermEq Γ⊢a≡b∷A)
+...| P.TmEqSucc Γ⊢a≡b∷Nat = validSucc (validTermEq Γ⊢a≡b∷Nat)
+...| P.TmEqNatElim _ Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat =
+  validNatElim
+    (validTypeEq Γ◁ℕ⊢A₁≡A₂)
+    (validTermEq Γ⊢a₁≡a₂∷A₁[id◀Z])
+    (validTermEq Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1])
+    (validTermEq Γ⊢c₁≡c₂∷Nat)
+...| P.TmEqSubst Δ⊢a≡b∷A Γ⊢γ₁≡γ₂⇒Δ = tmSubst (validTermEq Δ⊢a≡b∷A) (validSubEq Γ⊢γ₁≡γ₂⇒Δ)
+...| P.TmEqCum Γ⊢A≡B∈u = validCum (validTermEq Γ⊢A≡B∈u)
+...| P.TmEqConv Γ⊢a≡b∷A Γ⊢A≡B = validConv (validTermEq Γ⊢a≡b∷A) (validTypeEq Γ⊢A≡B)
+-- Substitution computation
+...| P.TmEqSubstId Γ⊢a∷A = tmSubstId (validTerm Γ⊢a∷A)
+...| P.TmEqSubstVarExt Δ⊢Var0∷A Γ⊢γ◀a⇒Δ =
+  mapRight (λ { (ETmSubst (ESbExt _ a) ETmVarᶻ) → a }) (tmSubst (validTerm Δ⊢Var0∷A) (validSub Γ⊢γ◀a⇒Δ))
+...| P.TmEqSubstVarDrop Δ⊢VarX∷A Γ⊢dropY⇒Δ =
+  mapRight (λ { (ETmSubst ⟦drop⟧ ⟦Var⟧) → varDrop ⟦drop⟧ ⟦Var⟧ }) (tmSubst (validTerm Δ⊢VarX∷A) (validSub Γ⊢dropY⇒Δ))
+...| P.TmEqLamSubst Δ⊢λa∷PiAB Γ⊢γ⇒Δ = lamSubst (validTerm Δ⊢λa∷PiAB) (validSub Γ⊢γ⇒Δ)
+...| P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ = piSubst (validTerm Δ⊢PiAB∈u) (validSub Γ⊢γ⇒Δ)
+...| P.TmEqAppSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ =
+  mapRight (λ { (ETmSubst ⟦γ⟧ (ETmApp ⟦f⟧ ⟦a⟧ app)) → ETmApp (ETmSubst ⟦γ⟧ ⟦f⟧) (ETmSubst ⟦γ⟧ ⟦a⟧) app })
+           (tmSubst (validTerm Δ⊢f∙a∷A) (validSub Γ⊢γ⇒Δ))
+...| P.TmEqNatSubst Γ⊢γ⇒Δ = lsuc univ₀ , λ ρ~θ → let γ~γ = validSub Γ⊢γ⇒Δ ρ~θ
+  in asTerms (related (ETmSubst (runₗ γ~γ) ETmNat) ETmNat Layer.PERUnivNat)
+...| P.TmEqZeroSubst Γ⊢γ⇒Δ = univ₀ , λ ρ~θ → let γ~γ = validSub Γ⊢γ⇒Δ ρ~θ
+  in atType natTypes (related (ETmSubst (runₗ γ~γ) ETmZero) ETmZero PERZero)
+...| P.TmEqSuccSubst Δ⊢Sa∷Nat Γ⊢γ⇒Δ = succSubst (validTerm Δ⊢Sa∷Nat) (validSub Γ⊢γ⇒Δ)
+...| P.TmEqNatElimSubst Δ⊢elim∷Ac Γ⊢γ⇒Δ = elimSub Δ⊢elim∷Ac (validSub Γ⊢γ⇒Δ)
+...| P.TmEqSubstSubst Ξ⊢a∷A Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
+  tmSubstSubst (validTerm Ξ⊢a∷A) (validSub Δ⊢δ⇒Ξ) (validSub Γ⊢γ⇒Δ)
+...| P.TmEqUSubst {u = univ i} Γ⊢γ⇒Δ = lsuc (lsuc (univ i)) , λ ρ~θ → let γ~γ = validSub Γ⊢γ⇒Δ ρ~θ
+  in asTerms (related (ETmSubst (runₗ γ~γ) ETmUniv) ETmUniv (U-in-U i))
+-- β rules
+...| P.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = piBeta (validType Γ⊢A) (validTerm Γ◁A⊢b∷B) (validTerm Γ⊢a∷A)
+...| P.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] =
+  natBetaZero (validType Γ◁ℕ⊢A) (validTerm Γ⊢a∷A[id◀Z]) (validTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+...| P.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =
+  natBetaSucc
+    (validType Γ◁ℕ⊢A)
+    (validTerm Γ⊢a∷A[id◀Z])
+    (validTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+    (validTerm Γ⊢c∷Nat)
+-- η rules
+...| P.TmEqPiEta Γ⊢f∷PiAB = piEta (validTerm Γ⊢f∷PiAB)
+...| P.TmEqNatEta Γ⊢c∷Nat = validNatEta (validTerm Γ⊢c∷Nat)
 
-validSubEq (P.SbEqSym p) = sbSym (validSubEq p)
-validSubEq (P.SbEqTrans p q) = sbTrans (validSubEq p) (validSubEq q)
-validSubEq (P.SbEqExt g p q) = sbExt (validSubEq g) (validType p) (validTermEq q)
-validSubEq (P.SbEqComp d g) = sbComp (validSubEq d) (validSubEq g)
-validSubEq (P.SbEqConv g q) = sbConv (validSubEq g) (validCtxEq q)
-validSubEq (P.SbEqCompAssoc x d g) = sbAssoc (validSub x) (validSub d) (validSub g)
-validSubEq (P.SbEqIdₗ d g) = sbIdₗ (validSub d) (validSub g)
-validSubEq (P.SbEqIdᵣ d g) = sbIdᵣ (validSub d) (validSub g)
-validSubEq (P.SbEqExtVar p) = sbExtVar (validTerm p)
-validSubEq (P.SbEqDropExt d g) = sbDropExt (validSub d) (validSub g)
-validSubEq (P.SbEqDropComp d g) = sbDropComp (validSub d) (validSub g)
-validSubEq (P.SbEqExtComp d g) = sbExtComp (validSub d) (validSub g)
+elimSub (P.TmNatElim Δ◁ℕ⊢A Δ⊢a∷A[id◀Z] Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] Δ⊢c∷Nat) Γ⊨γ⇒Δ =
+  natElimSubst
+    (validType Δ◁ℕ⊢A)
+    (validTerm Δ⊢a∷A[id◀Z])
+    (validTerm Δ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+    (validTerm Δ⊢c∷Nat)
+    Γ⊨γ⇒Δ
+elimSub (P.TmCum Δ⊢elim∈u) = elimSub Δ⊢elim∈u
+elimSub (P.TmTyConv Δ⊢elim∷T _) = elimSub Δ⊢elim∷T
+
+validSubEq sbEq with sbEq
+...| P.SbEqSym Γ⊢γ₂≡γ₁⇒Δ = sbSym (validSubEq Γ⊢γ₂≡γ₁⇒Δ)
+...| P.SbEqTrans Γ⊢γ₁≡γ₂⇒Δ Γ⊢γ₂≡γ₃⇒Δ = sbTrans (validSubEq Γ⊢γ₁≡γ₂⇒Δ) (validSubEq Γ⊢γ₂≡γ₃⇒Δ)
+...| P.SbEqExt Γ⊢γ₁≡γ₂⇒Δ Δ⊢A Γ⊢a≡b∷Aγ₁ =
+  sbExt (validSubEq Γ⊢γ₁≡γ₂⇒Δ) (validType Δ⊢A) (validTermEq Γ⊢a≡b∷Aγ₁)
+...| P.SbEqComp Δ⊢δ₁≡δ₂⇒Ξ Γ⊢γ₁≡γ₂⇒Δ = sbComp (validSubEq Δ⊢δ₁≡δ₂⇒Ξ) (validSubEq Γ⊢γ₁≡γ₂⇒Δ)
+...| P.SbEqConv Γ⊢γ₁≡γ₂⇒Δ₁ ⊢Δ₁≡Δ₂ = sbConv (validSubEq Γ⊢γ₁≡γ₂⇒Δ₁) (validCtxEq ⊢Δ₁≡Δ₂)
+...| P.SbEqCompAssoc Ξ⊢ξ⇒Θ Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
+  sbAssoc (validSub Ξ⊢ξ⇒Θ) (validSub Δ⊢δ⇒Ξ) (validSub Γ⊢γ⇒Δ)
+...| P.SbEqIdₗ Δ⊢id⇒Ξ Γ⊢γ⇒Δ = sbIdₗ (validSub Δ⊢id⇒Ξ) (validSub Γ⊢γ⇒Δ)
+...| P.SbEqIdᵣ Δ⊢γ⇒Ξ Γ⊢id⇒Δ = sbIdᵣ (validSub Δ⊢γ⇒Ξ) (validSub Γ⊢id⇒Δ)
+...| P.SbEqExtVar Γ⊢Var0∷A = sbExtVar (validTerm Γ⊢Var0∷A)
+...| P.SbEqDropExt Δ⊢drop1⇒Ξ Γ⊢γ◀a⇒Δ = sbDropExt (validSub Δ⊢drop1⇒Ξ) (validSub Γ⊢γ◀a⇒Δ)
+...| P.SbEqDropComp Δ⊢dropX⇒Ξ Γ⊢drop1⇒Δ = sbDropComp (validSub Δ⊢dropX⇒Ξ) (validSub Γ⊢drop1⇒Δ)
+...| P.SbEqExtComp Δ⊢δ◀a⇒Ξ Γ⊢γ⇒Δ = sbExtComp (validSub Δ⊢δ◀a⇒Ξ) (validSub Γ⊢γ⇒Δ)

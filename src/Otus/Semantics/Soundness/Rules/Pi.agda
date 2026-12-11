@@ -53,8 +53,8 @@ liftEnv {Δ} env A (instanceTy {level = u} ty p t) = let
 
 module PiInstance {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A B : Term} {T : Value} {u : Universe}
   (env : GluedEnv Δ Γ σ ρ) (Aty : Γ ⊢ A) (Bty : Γ ◁ A ⊢ B) (va : ValidType Γ A) (vb : ValidType (Γ ◁ A) B)
-  (runA : ⟦ A ⟧ ρ ⇝ T) (dom : PERUniv u T T)
-  (cod : ∀ {v w} → At.El u dom v w →
+  (runA : ⟦ A ⟧ ρ ⇝ T) (dom : T ~ T ∈ ⟦Univ⟧ u)
+  (cod : ∀ {v w} → v ~ w ∈ᵣ At.El u dom →
     Related (⟦ ⟨ B ⟩ ρ ⟧⇐ [ v ]ₐ ⇝_) (⟦ ⟨ B ⟩ ρ ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u)) where
 
   private
@@ -205,7 +205,8 @@ appTerm f a vb vf va env with vf env | va env
     coe = appFiberEq s A B a
     y , ap , b = termData ft id r view fnEq w X′ coe
     vp = h r
-    align : ∀ {u T U x y z} {p : PERUniv u T U} → x ≡ z → y ≡ z → At.El u p x y → At.El u p z z
+    align : ∀ {u T U x y z} {p : T ~ U ∈ ⟦Univ⟧ u} → x ≡ z → y ≡ z → x ~ y ∈ᵣ At.El u p →
+      z ~ z ∈ᵣ At.El u p
     align = λ { refl refl r → r }
     yy = align {p = result fibers} (appCong refl refl (runₗ vp) ap) (appCong refl refl (runᵣ vp) ap) (result vp)
     val = realizesAt (result fibers) yy b

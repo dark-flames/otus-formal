@@ -53,12 +53,12 @@ appNeutral f a ne val r = let
     eq = TmEqApp (proj₂ (tyEqWf view)) (TmEqConv eqf view) eqa
   in f′ ∙ a′ , RbNApp rf ra , TmEqTrans (TmEqAppSubst (TmApp f a) g) (TmEqConv eq (appFiberEq g D C a))
 
-Reflects : (p : PERUniv u T U) → Set
+Reflects : ∀ {u T U} → (p : T ~ U ∈ ⟦Univ⟧ u) → Set
 Reflects {T = T} p = ∀ {Γ A a e} → e ~ e ∈ Ne → Γ ⊢ a ∷ A → RealTy p Γ A → NeutralAt Γ a A e →
   RealTm p Γ a A (↑ e ∷ T)
 
-module FunctionReadback {u : Universe} {T U : Value} {E F : Closure} (dom : PERUniv u T U)
-  (cod : ∀ {v w} → At.El u dom v w → Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u))
+module FunctionReadback {u : Universe} {T U : Value} {E F : Closure} (dom : T ~ U ∈ ⟦Univ⟧ u)
+  (cod : ∀ {v w} → v ~ w ∈ᵣ At.El u dom → Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u))
   (reflectDom : Reflects dom) where
 
   private
@@ -96,7 +96,7 @@ module FunctionReadback {u : Universe} {T U : Value} {E F : Closure} (dom : PERU
       eta = TmEqPiEta (TmTyConv (TmSubst f (wkSub r)) view)
     in Lam n , RbLam ap (runₗ fibers) rb , tmEqConv' (TmEqTrans eta (TmEqLam eq)) view
 
-reflect : (p : PERUniv u T U) → Reflects p
+reflect : ∀ {u T U} → (p : T ~ U ∈ ⟦Univ⟧ u) → Reflects p
 reflect PERUnivNat ne a A n = let
     conv = readTyAt (formed A) (quoteType A) RbNat
     g = realNeutral (TmTyConv a conv) (neutralEq (tmEqRefl a) conv n)

@@ -95,7 +95,7 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
       {value} : Value
       {u} : Universe
       run : ⟦ A ⟧ ρ ++ w ⇝ value
-      p : PERUniv u value value
+      p : value ~ value ∈ ⟦Univ⟧ u
       real : RealTy p Ξ X
 
   open Fiber
@@ -103,7 +103,7 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
   fiberChange : ∀ {X Y} → Ξ ⊢ X ≡ⱼ Y → Fiber Ξ X w → Fiber Ξ Y w
   fiberChange eq (fiber ty p t) = fiber ty p (typeChange p eq t)
 
-  natArg : Ξ ⊢ δ ⇒ Δ → GluedEnv Ξ Γ (σ ∘ δ) ρ → NatReal Ξ a w → PERNat w w →
+  natArg : Ξ ⊢ δ ⇒ Δ → GluedEnv Ξ Γ (σ ∘ δ) ρ → NatReal Ξ a w → w ~ w ∈ ⟦Nat⟧ →
     GluedEnv Ξ (Γ ◁ Nat) (lift σ ∘ δ ◀ a) (ρ ++ w)
   natArg d tail n h = through s N d tail ETmNat (atNat (tyEqTrans (tyEqSubst₁ (tyEqNatSubst s) d) (tyEqNatSubst d)) n h)
 
@@ -114,7 +114,8 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
   natPair : Ξ ⊢ δ ⇒ Δ → Ξ ⊢ a ∷ Nat → Ξ ⊢ δ ◀ a ⇒ Δ ◁ (Nat [ σ ]ₑ)
   natPair d a = SbExt d (tySubst N s) (tmTyConv' a (tyEqTrans (tyEqSubst₁ (tyEqNatSubst s) d) (tyEqNatSubst d)))
 
-  applyFiber : Ξ ⊢ δ ⇒ Δ → GluedEnv Ξ Γ (σ ∘ δ) ρ → NatReal Ξ a w → PERNat w w → Fiber Ξ (D [ δ ◀ a ]ₑ) w
+  applyFiber : Ξ ⊢ δ ⇒ Δ → GluedEnv Ξ Γ (σ ∘ δ) ρ → NatReal Ξ a w → w ~ w ∈ ⟦Nat⟧ →
+    Fiber Ξ (D [ δ ◀ a ]ₑ) w
   applyFiber d tail n h = getFiber (natPair d (natTyped n)) (natArg d tail n h)
 
   base = baseCase env
@@ -251,7 +252,7 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
   congruenceTy : ∀ {a c} → Δ ⊢ a ≡ⱼ c ∷ Nat → Δ ⊢ D [ idₛ ◀ a ]ₑ ≡ⱼ D [ idₛ ◀ c ]ₑ
   congruenceTy eq = tyEqSubst₂ Dty (section (tyNat (sbWfCtx s)) (proj₁ (tmEqWf eq))) (sectionEq (tyNat (sbWfCtx s)) eq)
 
-  eliminate : ∀ {a w} → NatReal Δ a w → PERNat w w → (X : Fiber Δ (D [ idₛ ◀ a ]ₑ) w) →
+  eliminate : ∀ {a w} → NatReal Δ a w → w ~ w ∈ ⟦Nat⟧ → (X : Fiber Δ (D [ idₛ ◀ a ]ₑ) w) →
     Σ[ y ∈ Value ] NatElim⟨ ⟨ A ⟩ ρ ∣ zval ∣ ⟨ b ⟩ ρ ∣ w ⟩⇝ y × Realizer Δ (NatElim D z′ b′ a) (D [ idₛ ◀ a ]ₑ) y (value X)
   eliminate (realZero Δ⊢a≡Z) PERZero X = let
       real-z = baseAt id tailId X

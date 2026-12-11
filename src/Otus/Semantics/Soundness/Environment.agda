@@ -4,6 +4,7 @@ module Otus.Semantics.Soundness.Environment where
 open import Otus.Utils
 open import Otus.Syntax
 open import Otus.Semantics.Normal
+open import Otus.Semantics.Completeness.Relation.PER
 open import Otus.Semantics.Completeness.Relation.Univ
 open import Otus.Semantics.Completeness.Relation.Env
 open import Otus.Semantics.Completeness.Relation.Evaluation
@@ -34,8 +35,8 @@ record Realizer (Γ : Context) (a A : Term) (v T : Value) : Set where
   constructor realizes
   field
     {level} : Universe
-    code : PERUniv level T T
-    member : At.El level code v v
+    code : T ~ T ∈ ⟦Univ⟧ level
+    member : v ~ v ∈ᵣ At.El level code
     glued : RealTm code Γ a A v
 
 open Realizer
@@ -46,7 +47,7 @@ changeReal eq ab (realizes p h t) = realizes p h (termChange p eq ab t)
 weakenReal : Realizer Γ a A v T → (r : Wk Δ k Γ) → Realizer Δ (a [ drop k ]ₑ) (A [ drop k ]ₑ) v T
 weakenReal (realizes p h t) r = realizes p h (termWeak p t r)
 
-atCode : (p : PERUniv u T T) → Realizer Γ a A v T → RealTm p Γ a A v
+atCode : ∀ {u T Γ a A v} → (p : T ~ T ∈ ⟦Univ⟧ u) → Realizer Γ a A v T → RealTm p Γ a A v
 atCode p (realizes {u} q h t) = Coherent.tm u q q p h t
 
 data GluedEnv (Δ : Context) : Context → Substitution → Env → Set where
@@ -58,7 +59,7 @@ envTyped : GluedEnv Δ Γ σ ρ → Δ ⊢ σ ⇒ Γ
 envTyped (emptyEnv s) = s
 envTyped (extendEnv s _ _ _) = s
 
-envMember : GluedEnv Δ Γ σ ρ → PEREnv Γ ρ ρ
+envMember : GluedEnv Δ Γ σ ρ → ρ ~ ρ ∈ ⟦Ctx⟧ Γ
 envMember (emptyEnv _) = PEREnvEmpty
 envMember (extendEnv _ tail ty (realizes {u} p r _)) =
   PEREnvExt (envMember tail) (related ty ty (typeEq u p)) r
@@ -110,7 +111,7 @@ record TypeInstance (Δ : Context) (σ : Substitution) (ρ : Env) (A : Type) : S
     {tyValue} : Value
     {level} : Universe
     evalType : ⟦ A ⟧ ρ ⇝ tyValue
-    code : PERUniv level tyValue tyValue
+    code : tyValue ~ tyValue ∈ ⟦Univ⟧ level
     realType : RealTy code Δ (A [ σ ]ₑ)
 
 ValidTerm : Context → Term → Type → Set
@@ -126,8 +127,8 @@ ValidSub Γ γ Δ = ∀ {Ξ σ ρ} → GluedEnv Ξ Γ σ ρ →
 typeOf : ValidTerm Γ a A → ValidType Γ A
 typeOf f env = let instanceTm ty _ (realizes p _ t) = f env in instanceTy ty p (gluedType t)
 
-universeData : ∀ {l} (p : PERUniv l (VUniv u) U) → RealTm p Γ a A v →
-  Σ[ q ∈ PERUniv u v v ] RealTy q Γ a
+universeData : ∀ {l} (p : VUniv u ~ U ∈ ⟦Univ⟧ l) → RealTm p Γ a A v →
+  Σ[ q ∈ v ~ v ∈ ⟦Univ⟧ u ] RealTy q Γ a
 universeData (Layer.PERUnivUniv lt) t = let q , real = termData t in q , fromLower lt q real
 
 decode : ValidTerm Γ A (Univ u) → ValidType Γ A
@@ -137,7 +138,6 @@ decode f env with f env
 open import Otus.Semantics.Soundness.Reflection
 open import Otus.Semantics.Completeness.Relation.Interpretation
 open import Otus.Semantics.Completeness.Relation.Neutral
-open import Otus.Semantics.Completeness.Relation.PER
 
 ValidCtx : Context → Set
 ValidCtx Γ = Σ[ ρ ∈ Env ] ↑ Γ ⇝ ρ × ∥ ρ ∥≡ ctxLength Γ × GluedEnv Γ Γ idₛ ρ
@@ -182,16 +182,19 @@ readTypeInstance {B = B} Γ⊢A (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ i
     ⌈T⌉≡B = subst₂ (λ T k → ⌈ T ⌉ᵗʸ k ≡ᵣ B) U≡T x≡∥Γ∥ ⌈U⌉≡B
   in readTyId Γ⊢A (readTyAt (formed realA) (quoteType realA) ⌈T⌉≡B)
 
-instanceTypeAt : TypeInstance Δ σ ρ A → ⟦ A ⟧ ρ ⇝ T → (p : PERUniv u T U) → RealTy p Δ (A [ σ ]ₑ)
+instanceTypeAt : ∀ {Δ σ ρ A T u U} → TypeInstance Δ σ ρ A → ⟦ A ⟧ ρ ⇝ T →
+  (p : T ~ U ∈ ⟦Univ⟧ u) → RealTy p Δ (A [ σ ]ₑ)
 instanceTypeAt (instanceTy {level = l} run q t) run′ p with evalCong refl refl run run′
 ... | refl = Coherent.ty l q q p t
 
-instanceRealAt : TermInstance Δ σ ρ a A → ⟦ a ⟧ ρ ⇝ v → ⟦ A ⟧ ρ ⇝ T → (p : PERUniv u T U) →
+instanceRealAt : ∀ {Δ σ ρ a A v T u U} → TermInstance Δ σ ρ a A → ⟦ a ⟧ ρ ⇝ v →
+  ⟦ A ⟧ ρ ⇝ T → (p : T ~ U ∈ ⟦Univ⟧ u) →
   RealTm p Δ (a [ σ ]ₑ) (A [ σ ]ₑ) v
 instanceRealAt (instanceTm ty tm (realizes {l} q h t)) tm′ ty′ p with evalCong refl refl tm tm′ | evalCong refl refl ty ty′
 ... | refl | refl = Coherent.tm l q q p h t
 
-realizesAt : (p : PERUniv u T U) → At.El u p v v → RealTm p Γ a A v → Realizer Γ a A v T
+realizesAt : ∀ {u T U v Γ a A} → (p : T ~ U ∈ ⟦Univ⟧ u) → v ~ v ∈ᵣ At.El u p →
+  RealTm p Γ a A v → Realizer Γ a A v T
 realizesAt {u} p h t = let q = UnivProperties.transTy u p (UnivProperties.symTy u p)
                            self = coherentₗ p q h
   in realizes q self (Coherent.tm u p q q self t)

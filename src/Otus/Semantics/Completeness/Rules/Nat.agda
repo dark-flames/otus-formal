@@ -21,13 +21,13 @@ private
     t s v w : Value
     u : Universe
 
-natTypes : TypesAt univ₀ ρ θ Nat Nat
+natTypes : ρ ∣ θ ⊨[ univ₀ ] Nat ≡ Nat
 natTypes = related ETmNat ETmNat Layer.PERUnivNat
 
-natEnv : PEREnv Γ ρ θ → PERNat v w → PEREnv (Γ ◁ Nat) (ρ ++ v) (θ ++ w)
+natEnv : ∀ {Γ ρ θ v w} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → v ~ w ∈ ⟦Nat⟧ → (ρ ++ v) ~ (θ ++ w) ∈ ⟦Ctx⟧ (Γ ◁ Nat)
 natEnv env = PEREnvExt env (pack natTypes)
 
-atNat : TermsAt u ρ θ a b Nat → Related (⟦ a ⟧ ρ ⇝_) (⟦ b ⟧ θ ⇝_) PERNat
+atNat : ∀ {u ρ θ a b} → ρ ∣ θ ⊨[ u ] a ≡ b ∷ Nat → Related (⟦ a ⟧ ρ ⇝_) (⟦ b ⟧ θ ⇝_) PERNat
 atNat {θ = θ} (atType ty tm) = related (runₗ tm) (runᵣ tm) (retypeₗ ty (natTypes {θ = θ}) (result tm))
 
 validZero : Γ ⊨ Zero ≡ Zero ∷ Nat
@@ -45,9 +45,9 @@ validNatEta (_ , p) = univ₀ , λ env → let
 
 -- Work with evaluated closures so the same induction covers substituted motives.
 module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closure)
-  (motive : ∀ {v w} → PERNat v w → Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u))
-  (base : At.El u (result (motive PERZero)) z z′)
-  (step : ∀ {v w i j} (p : PERNat v w) → At.El u (result (motive p)) i j →
+  (motive : ∀ {v w} → v ~ w ∈ ⟦Nat⟧ → Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u))
+  (base : z ~ z′ ∈ᵣ At.El u (result (motive PERZero)))
+  (step : ∀ {v w i j} (p : v ~ w ∈ ⟦Nat⟧) → i ~ j ∈ᵣ At.El u (result (motive p)) →
     Related (⟦ e ⟧⇐ [ v ,, i ]ₐ ⇝_) (⟦ f ⟧⇐ [ w ,, j ]ₐ ⇝_) (At.El u (result (motive (PERSuc p))))) where
 
   elimNe : ∀ {n m} → n ~ m ∈ Ne → NNatElim E z e n ~ NNatElim F z′ f m ∈ Ne
@@ -66,7 +66,7 @@ module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closur
         RbNNatElim (runₗ U) Aₗ (runₗ V) aₗ (runₗ W) (runₗ s) bₗ cₗ ,
         RbNNatElim (runᵣ U) Aᵣ (runᵣ V) aᵣ (runᵣ W) (runᵣ s) bᵣ cᵣ
 
-  elim : (p : PERNat v w) → Related (NatElim⟨ E ∣ z ∣ e ∣ v ⟩⇝_) (NatElim⟨ F ∣ z′ ∣ f ∣ w ⟩⇝_)
+  elim : (p : v ~ w ∈ ⟦Nat⟧) → Related (NatElim⟨ E ∣ z ∣ e ∣ v ⟩⇝_) (NatElim⟨ F ∣ z′ ∣ f ∣ w ⟩⇝_)
     (At.El u (result (motive p)))
   elim PERZero = related ENatElimZero ENatElimZero base
   elim (PERSuc v~w) = let
@@ -78,21 +78,21 @@ module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closur
     in related (ENatElimN ⟦E⟧⇝T) (ENatElimN ⟦F⟧⇝U) (Readback.reflectNe u T~U (elimNe n~m))
 
 module Cases {Γ : Context} {u k l : Universe} {A A′ a a′ b b′ : Term} {ρ θ : Env}
-  (dom : ∀ {ρ θ} → PEREnv (Γ ◁ Nat) ρ θ → TypesAt u ρ θ A A′)
-  (z : TermsAt k ρ θ a a′ (A [ idₛ ◀ Zero ]ₑ))
-  (s : ∀ {ρ θ} → PEREnv (Γ ◁ Nat ◁ A) ρ θ → TermsAt l ρ θ b b′ (A [ drop 2 ◀ Succ (Var 1) ]ₑ))
-  (env : PEREnv Γ ρ θ) where
+  (dom : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ (Γ ◁ Nat) → ρ ∣ θ ⊨[ u ] A ≡ A′)
+  (z : ρ ∣ θ ⊨[ k ] a ≡ a′ ∷ A [ idₛ ◀ Zero ]ₑ)
+  (s : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ (Γ ◁ Nat ◁ A) → ρ ∣ θ ⊨[ l ] b ≡ b′ ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ)
+  (env : ρ ~ θ ∈ ⟦Ctx⟧ Γ) where
 
-  family : PERNat v w → TypesAt u (ρ ++ v) (θ ++ w) A A′
+  family : v ~ w ∈ ⟦Nat⟧ → ρ ++ v ∣ θ ++ w ⊨[ u ] A ≡ A′
   family p = dom (natEnv env p)
 
-  motive : PERNat v w → Related (⟦ ⟨ A ⟩ ρ ⟧⇐ [ v ]ₐ ⇝_) (⟦ ⟨ A′ ⟩ θ ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u)
+  motive : v ~ w ∈ ⟦Nat⟧ → Related (⟦ ⟨ A ⟩ ρ ⟧⇐ [ v ]ₐ ⇝_) (⟦ ⟨ A′ ⟩ θ ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u)
   motive p = let m = family p in related (EClosure₁ (runₗ m)) (EClosure₁ (runᵣ m)) (result m)
 
-  base : At.El u (result (motive PERZero)) (left (terms z)) (right (terms z))
+  base : left (terms z) ~ right (terms z) ∈ᵣ At.El u (result (motive PERZero))
   base = retypeₗ (types z) (underSb (ESbExt ESbId ETmZero) (ESbExt ESbId ETmZero) (family PERZero)) (result (terms z))
 
-  step : ∀ {v w i j} (p : PERNat v w) → At.El u (result (motive p)) i j →
+  step : ∀ {v w i j} (p : v ~ w ∈ ⟦Nat⟧) → i ~ j ∈ᵣ At.El u (result (motive p)) →
     Related (⟦ ⟨ b ⟩ ρ ⟧⇐ [ v ,, i ]ₐ ⇝_) (⟦ ⟨ b′ ⟩ θ ⟧⇐ [ w ,, j ]ₐ ⇝_)
             (At.El u (result (motive (PERSuc p))))
   step {v} {w} {i} {j} p q = let

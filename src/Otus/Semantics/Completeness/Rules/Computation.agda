@@ -80,7 +80,8 @@ lamSubst : Δ ⊨ Lam a ≡ Lam a ∷ Pi A B → Γ ⊨ γ ≡ γ ⇒ Δ →
   Γ ⊨ Lam a [ γ ]ₑ ≡ Lam (a [ lift γ ]ₑ) ∷ Pi A B [ γ ]ₑ
 lamSubst {Δ} {a} {A} {B} {Γ} {γ} (u , p) g = u , proof
   where
-    proof : ∀ {ρ θ} → PEREnv Γ ρ θ → TermsAt u ρ θ (Lam a [ γ ]ₑ) (Lam (a [ lift γ ]ₑ)) (Pi A B [ γ ]ₑ)
+    proof : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ →
+      ρ ∣ θ ⊨[ u ] Lam a [ γ ]ₑ ≡ Lam (a [ lift γ ]ₑ) ∷ Pi A B [ γ ]ₑ
     proof env with g env
     ... | related l r e with p e
     ... | atType ty@(related (ETmPi _ _) (ETmPi _ _) (Layer.PERUnivPi dom cod)) (related ETmLam ETmLam fn) =
@@ -95,7 +96,8 @@ piSubst : Δ ⊨ Pi A B ≡ Pi A B ∷ Univ u → Γ ⊨ γ ≡ γ ⇒ Δ →
   Γ ⊨ Pi A B [ γ ]ₑ ≡ Pi (A [ γ ]ₑ) (B [ lift γ ]ₑ) ∷ Univ u
 piSubst {Δ} {A} {B} {u} {Γ} {γ} (_ , p) g = lsuc u , proof
   where
-    proof : ∀ {ρ θ} → PEREnv Γ ρ θ → TermsAt (lsuc u) ρ θ (Pi A B [ γ ]ₑ) (Pi (A [ γ ]ₑ) (B [ lift γ ]ₑ)) (Univ u)
+    proof : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ →
+      ρ ∣ θ ⊨[ lsuc u ] Pi A B [ γ ]ₑ ≡ Pi (A [ γ ]ₑ) (B [ lift γ ]ₑ) ∷ Univ u
     proof env with g env
     ... | related l r e with asTypes (p e)
     ... | related (ETmPi a _) (ETmPi a′ _) (Layer.PERUnivPi dom cod) =
@@ -112,8 +114,10 @@ natElimSubst : Δ ◁ Nat ⊨ A ≡ A → Δ ⊨ a ≡ a ∷ A [ idₛ ◀ Zero 
     ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
 natElimSubst {Δ} {A} {a} {b} {c} {Γ} {γ} (u , dom) (_ , z) (_ , s) (_ , n) g = u , proof
   where
-    proof : ∀ {ρ θ} → PEREnv Γ ρ θ → TermsAt u ρ θ (NatElim A a b c [ γ ]ₑ)
-      (NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)) (A [ idₛ ◀ c ]ₑ [ γ ]ₑ)
+    proof : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ →
+      ρ ∣ θ ⊨[ u ] NatElim A a b c [ γ ]ₑ ≡
+        NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)
+        ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
     proof {ρ} {θ} env with g env
     ... | related {ρ′} {θ′} l r e = let
         module C = Cases dom (z e) s e

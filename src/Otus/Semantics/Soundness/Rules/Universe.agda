@@ -3,6 +3,7 @@ module Otus.Semantics.Soundness.Rules.Universe where
 
 open import Otus.Utils
 open import Otus.Syntax
+open import Otus.Semantics.Completeness.Relation.PER using (_~_∈_; _~_∈ᵣ_)
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.Univ
 open import Otus.Semantics.Soundness.Weakening
@@ -31,7 +32,7 @@ universeType : ∀ u → Γ ⊢ A ≡ⱼ Univ u → RealTy (U-in-U (Universe.lev
 universeType (univ i) eq = glueTy (proj₁ (tyEqWf eq))
   (λ r → Univ (univ i) , RbUniv , tyEqTrans (tyEqSubst₁ eq (wkSub r)) (tyEqUSubst (wkSub r))) tt
 
-inUniverse : (p : PERUniv u T T) → RealTy p Γ a → Γ ⊢ a ∷ A → Γ ⊢ A ≡ⱼ Univ u →
+inUniverse : ∀ {u T Γ a A} → (p : T ~ T ∈ ⟦Univ⟧ u) → RealTy p Γ a → Γ ⊢ a ∷ A → Γ ⊢ A ≡ⱼ Univ u →
   NormalAt Γ a A (↓ T ∷ VUniv u) → Realizer Γ a A T (VUniv u)
 inUniverse {u = univ i} p real a eq norm = realizes (U-in-U i) p
   (glueTm a (universeType (univ i) eq) norm (p , real))
@@ -72,7 +73,7 @@ cumTerm {A = A} {u = u} f {Δ} {σ} env with f env
     up : ∀ {T k b} → ⌈ ↓ T ∷ VUniv u ⌉ k ≡ᵣ b → ⌈ ↓ T ∷ VUniv (lsuc u) ⌉ k ≡ᵣ b
     up (RbTy r) = RbTy r
 
-atNat : Γ ⊢ A ≡ⱼ Nat → NatReal Γ a v → At.El univ₀ Layer.PERUnivNat v v → Realizer Γ a A v VNat
+atNat : Γ ⊢ A ≡ⱼ Nat → NatReal Γ a v → v ~ v ∈ᵣ At.El univ₀ Layer.PERUnivNat → Realizer Γ a A v VNat
 atNat eq n h = let
     t = natTyped n
     norm = normalEq (tmEqRefl t) (tyEqSym eq) (natRealNormal n)

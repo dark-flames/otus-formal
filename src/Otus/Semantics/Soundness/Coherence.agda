@@ -3,6 +3,7 @@ module Otus.Semantics.Soundness.Coherence where
 
 open import Otus.Utils
 open import Otus.Syntax
+open import Otus.Semantics.Completeness.Relation.PER using (_~_∈ᵣ_)
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.Univ
 open import Otus.Semantics.Completeness.Relation.Interpretation
@@ -30,10 +31,10 @@ private
   Code : ℕ → Value → Value → Set
   Code i = PERUniv (univ i)
 
-  El : Code i T U → Value → Value → Set
+  El : ∀ {i T U} → T ~ U ∈ᵣ Code i → Value → Value → Set
   El {i} = At.El (univ i)
 
-  moveType : (e : Code i T U) → TypeAt Γ A T → TypeAt Γ A U
+  moveType : ∀ {i T U Γ A} → (e : T ~ U ∈ᵣ Code i) → TypeAt Γ A T → TypeAt Γ A U
   moveType {i} e p {Δ} r = let
       B , l , eq = p r
       C , l′ , h = Readback.readType (univ i) e (ctxLength Δ)
@@ -41,7 +42,8 @@ private
       conv = λ { refl p → p }
     in B , conv (quoteTyCong refl refl l′ l) h , eq
 
-  moveTerm : (e : Code i T U) → El e v w → NormalAt Γ a A (↓ v ∷ T) → NormalAt Γ a A (↓ w ∷ U)
+  moveTerm : ∀ {i T U v w Γ a A} → (e : T ~ U ∈ᵣ Code i) → v ~ w ∈ᵣ El e →
+    NormalAt Γ a A (↓ v ∷ T) → NormalAt Γ a A (↓ w ∷ U)
   moveTerm {i} e vw p {Δ} r = let
       b , l , eq = p r
       c , l′ , h = Readback.readTerm (univ i) e vw (ctxLength Δ)
@@ -49,19 +51,22 @@ private
 
 TypeRespect : ℕ → Set
 TypeRespect m = ∀ {i j T T′ U U′ Γ A} →
-  (p : Code i T U) (e : Code m T T′) (q : Code j T′ U′) → RealTy p Γ A → RealTy q Γ A
+  (p : T ~ U ∈ᵣ Code i) (e : T ~ T′ ∈ᵣ Code m) (q : T′ ~ U′ ∈ᵣ Code j) → RealTy p Γ A → RealTy q Γ A
 
 module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) where
 
   ty : TypeRespect m
-  tm : (p : Code i T U) (e : Code m T T′) (q : Code j T′ U′) →
-    El e v w → RealTm p Γ a A v → RealTm q Γ a A w
+  tm : ∀ {i T U T′ j U′ v w Γ a A} →
+    (p : T ~ U ∈ᵣ Code i) (e : T ~ T′ ∈ᵣ Code m) (q : T′ ~ U′ ∈ᵣ Code j) →
+    v ~ w ∈ᵣ El e → RealTm p Γ a A v → RealTm q Γ a A w
 
-  ty′ : T ≡ S → S′ ≡ T′ → (p : Code i T U) (e : Code m S S′) (q : Code j T′ U′) → RealTy p Γ A → RealTy q Γ A
+  ty′ : ∀ {T S S′ T′ i U j U′ Γ A} → T ≡ S → S′ ≡ T′ →
+    (p : T ~ U ∈ᵣ Code i) (e : S ~ S′ ∈ᵣ Code m) (q : T′ ~ U′ ∈ᵣ Code j) → RealTy p Γ A → RealTy q Γ A
   ty′ refl refl = ty
 
-  tm′ : T ≡ S → S′ ≡ T′ → v ≡ x → (p : Code i T U) (e : Code m S S′) (q : Code j T′ U′) →
-    El e x w → RealTm p Γ a A v → RealTm q Γ a A w
+  tm′ : ∀ {T S S′ T′ v x i U j U′ w Γ a A} → T ≡ S → S′ ≡ T′ → v ≡ x →
+    (p : T ~ U ∈ᵣ Code i) (e : S ~ S′ ∈ᵣ Code m) (q : T′ ~ U′ ∈ᵣ Code j) →
+    x ~ w ∈ᵣ El e → RealTm p Γ a A v → RealTm q Γ a A w
   tm′ refl refl refl = tm
 
   ty PERUnivNat PERUnivNat PERUnivNat t = t

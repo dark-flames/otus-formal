@@ -49,8 +49,8 @@ sbComp d g env = let r = g env
                      s = d (result r)
   in related (ESbComp (runₗ r) (runₗ s)) (ESbComp (runᵣ r) (runᵣ s)) (result s)
 
-underSb : ⟦ γ ⟧ˢ ρ ⇝ ρ′ → ⟦ δ ⟧ˢ θ ⇝ θ′ → TypesAt u ρ′ θ′ A B →
-  TypesAt u ρ θ (A [ γ ]ₑ) (B [ δ ]ₑ)
+underSb : ⟦ γ ⟧ˢ ρ ⇝ ρ′ → ⟦ δ ⟧ˢ θ ⇝ θ′ → ρ′ ∣ θ′ ⊨[ u ] A ≡ B →
+  ρ ∣ θ ⊨[ u ] A [ γ ]ₑ ≡ B [ δ ]ₑ
 underSb l r p = related (ETmSubst l (runₗ p)) (ETmSubst r (runᵣ p)) (result p)
 
 tmSubst : Δ ⊨ a ≡ b ∷ A → Γ ⊨ γ₁ ≡ γ₂ ⇒ Δ → Γ ⊨ a [ γ₁ ]ₑ ≡ b [ γ₂ ]ₑ ∷ A [ γ₁ ]ₑ
@@ -89,9 +89,9 @@ validVarSuc (u , p) = u , λ where
 ctxExt : ⊨ Γ ≡ Δ → Γ ⊨ A ≡ B → Δ ⊨ B ≡ A → ⊨ Γ ◁ A ≡ Δ ◁ B
 ctxExt (to , from) (u , ab) (v , ba) = ext to ab , ext from ba
   where
-    ext : ∀ {Γ Δ A B u} → (∀ {ρ θ} → PEREnv Γ ρ θ → PEREnv Δ ρ θ) →
-      (∀ {ρ θ} → PEREnv Γ ρ θ → TypesAt u ρ θ A B) →
-      ∀ {ρ θ} → PEREnv (Γ ◁ A) ρ θ → PEREnv (Δ ◁ B) ρ θ
+    ext : ∀ {Γ Δ A B u} → (∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ~ θ ∈ ⟦Ctx⟧ Δ) →
+      (∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ∣ θ ⊨[ u ] A ≡ B) →
+      ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ (Γ ◁ A) → ρ ~ θ ∈ ⟦Ctx⟧ (Δ ◁ B)
     ext f eq (PEREnvExt env ty r) = let
         AB = pack (eq env)
         BB = interpTrans (interpSym (pack (eq (envTrans env (envSym env))))) AB

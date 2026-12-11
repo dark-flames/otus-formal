@@ -20,9 +20,9 @@ private
     u v : Universe
     ρ θ : Env
 
-introPi : (∀ {ρ θ} → PEREnv Γ ρ θ → TypesAt u ρ θ A A′) →
-  (∀ {ρ θ} → PEREnv (Γ ◁ A) ρ θ → TypesAt v ρ θ B B′) →
-  ∀ {ρ θ} → PEREnv Γ ρ θ → TypesAt (u ⊔ᵤ v) ρ θ (Pi A B) (Pi A′ B′)
+introPi : (∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ∣ θ ⊨[ u ] A ≡ A′) →
+  (∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ (Γ ◁ A) → ρ ∣ θ ⊨[ v ] B ≡ B′) →
+  ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ∣ θ ⊨[ u ⊔ᵤ v ] Pi A B ≡ Pi A′ B′
 introPi {u = u} {v = v} dom cod env = let
     ab = raiseAt (u₁⊆u₁⊔u₂ {u₁ = u} {u₂ = v}) (dom env)
     aa = leftTypes dom env
@@ -50,7 +50,8 @@ validLam (u , dom) (v , body) = (u ⊔ᵤ v) , λ env → let
 validApp : Γ ⊨ f ≡ g ∷ Pi A B → Γ ⊨ a ≡ b ∷ A → Γ ⊨ f ∙ a ≡ g ∙ b ∷ B [ idₛ ◀ a ]ₑ
 validApp {Γ} {f} {g} {A} {B} {a} {b} (u , Γ⊨f≡g) arg@(_ , Γ⊨a≡b) = u , proof
   where
-    proof : ∀ {ρ θ} → PEREnv Γ ρ θ → TermsAt u ρ θ (f ∙ a) (g ∙ b) (B [ idₛ ◀ a ]ₑ)
+    proof : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ →
+      ρ ∣ θ ⊨[ u ] f ∙ a ≡ g ∙ b ∷ B [ idₛ ◀ a ]ₑ
     proof ρ~θ with Γ⊨f≡g ρ~θ | Γ⊨a≡b ρ~θ | proj₂ (validTrans arg (validSym arg)) ρ~θ
     ...| atType (related (ETmPi ⟦A⟧ρ _) (ETmPi ⟦A⟧θ _) (Layer.PERUnivPi dom cod))
                 (related ⟦f⟧ρ ⟦g⟧θ f~g)
@@ -79,7 +80,8 @@ piBeta Γ⊨A Γ◁A⊨b∷B Γ⊨a∷A = mapRight beta (validApp (validLam Γ�
 piEta : Γ ⊨ f ≡ f ∷ Pi A B → Γ ⊨ f ≡ Lam ((f [ drop 1 ]ₑ) ∙ Var 0) ∷ Pi A B
 piEta {Γ} {f} {A} {B} (u , fn) = u , proof
   where
-    proof : ∀ {ρ θ} → PEREnv Γ ρ θ → TermsAt u ρ θ f (Lam ((f [ drop 1 ]ₑ) ∙ Var 0)) (Pi A B)
+    proof : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ →
+      ρ ∣ θ ⊨[ u ] f ≡ Lam ((f [ drop 1 ]ₑ) ∙ Var 0) ∷ Pi A B
     proof env with fn env
     ... | atType ty@(related (ETmPi _ _) (ETmPi _ _) (Layer.PERUnivPi dom cod)) tm =
       atType ty (related (runₗ tm) ETmLam λ r → let app = result tm r

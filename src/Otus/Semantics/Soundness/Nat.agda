@@ -4,6 +4,7 @@ module Otus.Semantics.Soundness.Nat where
 open import Otus.Utils
 open import Otus.Syntax
 open import Otus.Syntax.Typed.Cumulativity
+open import Otus.Semantics.Completeness.Relation.PER using (_~_∈_)
 open import Otus.Semantics.Normal.Quote
 
 open Product
@@ -74,7 +75,7 @@ natRealNormal : NatReal Γ a v → NormalAt Γ a Nat (↓ v ∷ VNat)
 natRealNormal real-a wk with natRealRead (natRealWk real-a wk)
 ...| b , ⌈v⌉≡b , Δ⊢a[drop]≡b = b , ⌈v⌉≡b , tmEqConv' Δ⊢a[drop]≡b (tyEqNatSubst (wkSub wk))
 
-natRealRespect : PERNat v w → NatReal Γ a v → NatReal Γ a w
+natRealRespect : v ~ w ∈ ⟦Nat⟧ → NatReal Γ a v → NatReal Γ a w
 natRealRespect PERZero (realZero eq) = realZero eq
 natRealRespect (PERSuc p) (realSucc eq v) = realSucc eq (natRealRespect p v)
 natRealRespect (PERNatRefl eq) (realNeutral a p) = realNeutral a λ {Δ} r → let

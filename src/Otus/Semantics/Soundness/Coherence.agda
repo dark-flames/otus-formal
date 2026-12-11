@@ -1,0 +1,118 @@
+{-# OPTIONS --without-K --safe #-}
+module Otus.Semantics.Soundness.Coherence where
+
+open import Otus.Utils
+open import Otus.Syntax
+open import Otus.Semantics.Normal
+open import Otus.Semantics.Completeness.Relation.Univ
+open import Otus.Semantics.Completeness.Relation.Interpretation
+open import Otus.Semantics.Completeness.Relation.Evaluation
+open import Otus.Semantics.Soundness.Relation
+open import Otus.Semantics.Soundness.Weakening
+open import Otus.Semantics.Soundness.Nat
+open import Data.Nat.Base using (_<′_; <′-base; <′-step)
+
+open Related
+open GluedTy
+open GluedTm
+open Layer using (PERUnivNat; PERUnivNe; PERUnivUniv; PERUnivPi)
+open Unit
+open Product
+open PropositionalEq
+
+private
+  variable
+    Γ : Context
+    a A : Term
+    i j m : ℕ
+    T T′ U U′ V V′ S S′ v w x y : Value
+
+  Code : ℕ → Value → Value → Set
+  Code i = PERUniv (univ i)
+
+  El : Code i T U → Value → Value → Set
+  El {i} = At.El (univ i)
+
+  moveType : (e : Code i T U) → TypeAt Γ A T → TypeAt Γ A U
+  moveType {i} e p {Δ} r = let
+      B , l , eq = p r
+      C , l′ , h = Readback.readType (univ i) e (ctxLength Δ)
+      conv : ∀ {T k A B} → A ≡ B → ⌈ T ⌉ᵗʸ k ≡ᵣ A → ⌈ T ⌉ᵗʸ k ≡ᵣ B
+      conv = λ { refl p → p }
+    in B , conv (quoteTyCong refl refl l′ l) h , eq
+
+  moveTerm : (e : Code i T U) → El e v w → NormalAt Γ a A (↓ v ∷ T) → NormalAt Γ a A (↓ w ∷ U)
+  moveTerm {i} e vw p {Δ} r = let
+      b , l , eq = p r
+      c , l′ , h = Readback.readTerm (univ i) e vw (ctxLength Δ)
+    in b , quoteNfConv (quoteCong refl refl l′ l) h , eq
+
+TypeRespect : ℕ → Set
+TypeRespect m = ∀ {i j T T′ U U′ Γ A} →
+  (p : Code i T U) (e : Code m T T′) (q : Code j T′ U′) → RealTy p Γ A → RealTy q Γ A
+
+module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) where
+
+  ty : TypeRespect m
+  tm : (p : Code i T U) (e : Code m T T′) (q : Code j T′ U′) →
+    El e v w → RealTm p Γ a A v → RealTm q Γ a A w
+
+  ty′ : T ≡ S → S′ ≡ T′ → (p : Code i T U) (e : Code m S S′) (q : Code j T′ U′) → RealTy p Γ A → RealTy q Γ A
+  ty′ refl refl = ty
+
+  tm′ : T ≡ S → S′ ≡ T′ → v ≡ x → (p : Code i T U) (e : Code m S S′) (q : Code j T′ U′) →
+    El e x w → RealTm p Γ a A v → RealTm q Γ a A w
+  tm′ refl refl refl = tm
+
+  ty PERUnivNat PERUnivNat PERUnivNat t = t
+  ty (PERUnivNe p) e@(PERUnivNe _) (PERUnivNe q) t = glueTy (formed t) (moveType e (quoteType t)) tt
+  ty (PERUnivUniv p) (PERUnivUniv e) (PERUnivUniv q) t = glueTy (formed t) (quoteType t) tt
+  ty (PERUnivPi p f) e₀@(PERUnivPi e g) (PERUnivPi q h) t =
+    glueTy (formed t) (moveType e₀ (quoteType t)) λ r → let
+        D , C , view , d , c = typeData t r
+      in D , C , view , ty p e q d , λ s arg a → let
+        rev = UnivProperties.symTy (univ m) e
+        rr = coherentₗ q rev arg
+        ee = UnivProperties.unflipEl (univ m) e rr
+        pp = coherentₗ e p ee
+        l = f pp
+        mid = g ee
+        h′ = h arg
+        a′ = tm q rev p rr a
+      in ty′ (evalClosureCong refl refl (runₗ l) (runₗ mid)) (evalClosureCong refl refl (runᵣ mid) (runₗ h′))
+             (result l) (result mid) (result h′) (c s pp a′)
+
+  tm PERUnivNat PERUnivNat PERUnivNat vw t = glueTm (typed t) (gluedType t)
+    (moveTerm {i = m} PERUnivNat vw (termReadback t)) (natRealRespect vw (termData t))
+  tm p@(PERUnivNe _) e@(PERUnivNe _) q@(PERUnivNe _) vw t = glueTm (typed t) (ty p e q (gluedType t))
+    (moveTerm e vw (termReadback t)) tt
+  tm p@(PERUnivUniv lt) e@(PERUnivUniv lt′) q@(PERUnivUniv lt″) vw t = let
+      cp , real = termData t
+      mid = decodeUniv e vw
+      right = UnivProperties.transTy _ (UnivProperties.symTy _ mid) mid
+    in glueTm (typed t) (ty p e q (gluedType t)) (moveTerm e vw (termReadback t))
+              (right , toLower lt″ right (smaller lt′ cp mid right (fromLower lt cp real)))
+  tm p₀@(PERUnivPi p f) e₀@(PERUnivPi e g) q₀@(PERUnivPi q h) vw t =
+    glueTm (typed t) (ty p₀ e₀ q₀ (gluedType t)) (moveTerm e₀ vw (termReadback t)) λ r arg view fn a B conv → let
+        rev = UnivProperties.symTy (univ m) e
+        rr = coherentₗ q rev arg
+        ee = UnivProperties.unflipEl (univ m) e rr
+        pp = coherentₗ e p ee
+        l = f pp
+        mid = g ee
+        h′ = h arg
+        eqₗ = evalClosureCong refl refl (runₗ l) (runₗ mid)
+        eqᵣ = evalClosureCong refl refl (runᵣ mid) (runₗ h′)
+        B′ = ty′ (≡-sym eqᵣ) (≡-sym eqₗ) (result h′) (UnivProperties.symTy _ (result mid)) (result l) B
+        b , app , real = termData t r pp view fn (tm q rev p rr a) B′ conv
+        apps = vw ee
+      in right apps , runᵣ apps , tm′ eqₗ eqᵣ (appCong refl refl app (runₗ apps))
+         (result l) (result mid) (result h′) (result apps) real
+
+private
+  lowerRespect : ∀ i {j} → j <′ i → TypeRespect j
+  lowerRespect zero ()
+  lowerRespect (suc i) <′-base = Respect.ty i (lowerRespect i)
+  lowerRespect (suc i) (<′-step lt) = lowerRespect i lt
+
+module Coherent (u : Universe) = Respect (Universe.level u) (lowerRespect (Universe.level u))

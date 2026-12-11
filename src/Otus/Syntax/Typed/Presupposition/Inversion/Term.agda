@@ -45,31 +45,39 @@ piTmInversion tm with tm
 varTmInversion : Γ ⊢ Var x ∷ T
   → Σ[ inv ∈ VarExistence Γ x ]
     Conversion (_⊢_≡ⱼ_ Γ) (VarExistence.A inv [ drop (suc x) ]ₑ) T
-varTmInversion (TmVarᶻ wfA) = varExist _ _ wfA (display wfA) (SbId (ctxExt wfA)) , same
-varTmInversion (TmVarˢ {Γ} {x} varD wfB) = let
-    varExist Γ' A wfA dropSX dropX , steps = varTmInversion varD
-    wk = display wfB
-    comp = tyEqSubstSubst wfA dropSX wk
-    dropEq = tyEqSubst₂ wfA (SbComp dropSX wk) (SbEqDropComp dropSX wk)
-    weakened = mapConversion (λ X → X [ drop 1 ]ₑ) (λ eq → equal (tyEqSubst₁ eq wk))
-      (λ u → equal (tyEqUSubst wk) then raise then equal (tyEqSym (tyEqUSubst wk))) steps
-  in varExist Γ' A wfA (SbDropˢ dropSX wfB) (SbDropˢ dropX wfB) ,
-     equal (tyEqSym (tyEqTrans comp dropEq)) then weakened
-varTmInversion (TmCum p) = let inv , steps = varTmInversion p in inv , steps then raise
-varTmInversion (TmTyConv p eq) = let inv , steps = varTmInversion p in inv , steps then equal eq
+varTmInversion tm with tm
+...| TmVarᶻ Γ⊢A = varExist _ _ Γ⊢A (display Γ⊢A) (SbId (ctxExt Γ⊢A)) , same
+...| TmVarˢ Γ⊢VarX∷T Γ⊢B = let
+    varExist Δ A Δ⊢A Γ⊢dropSX⇒Δ Γ⊢dropX⇒Δ◁A , A[dropSX]⇒T = varTmInversion Γ⊢VarX∷T
+    Γ◁B⊢drop1⇒Γ = display Γ⊢B
+    Γ◁B⊢drops⇒Δ = SbComp Γ⊢dropSX⇒Δ Γ◁B⊢drop1⇒Γ
+    flatten = tyEqSubstSubst Δ⊢A Γ⊢dropSX⇒Δ Γ◁B⊢drop1⇒Γ
+    compose = tyEqSubst₂ Δ⊢A Γ◁B⊢drops⇒Δ (SbEqDropComp Γ⊢dropSX⇒Δ Γ◁B⊢drop1⇒Γ)
+    weakened = mapConversion (λ X → X [ drop 1 ]ₑ) (λ eq → equal (tyEqSubst₁ eq Γ◁B⊢drop1⇒Γ))
+      (λ u → equal (tyEqUSubst Γ◁B⊢drop1⇒Γ) then raise then equal (tyEqSym (tyEqUSubst Γ◁B⊢drop1⇒Γ))) A[dropSX]⇒T
+  in varExist Δ A Δ⊢A (SbDropˢ Γ⊢dropSX⇒Δ Γ⊢B) (SbDropˢ Γ⊢dropX⇒Δ◁A Γ⊢B) ,
+     equal (tyEqSym (tyEqTrans flatten compose)) then weakened
+...| TmCum Γ⊢VarX∈u = let inv , steps = varTmInversion Γ⊢VarX∈u in inv , steps then raise
+...| TmTyConv Γ⊢VarX∷G Γ⊢G≡T = let inv , steps = varTmInversion Γ⊢VarX∷G in inv , steps then equal Γ⊢G≡T
 
 succTmInversion : Γ ⊢ Succ a ∷ T → Γ ⊢ a ∷ Nat × Conversion (_⊢_≡ⱼ_ Γ) Nat T
-succTmInversion (TmSucc p) = p , same
-succTmInversion (TmCum p) = let a , steps = succTmInversion p in a , steps then raise
-succTmInversion (TmTyConv p eq) = let a , steps = succTmInversion p in a , steps then equal eq
+succTmInversion tm with tm
+...| TmSucc Γ⊢a∷Nat = Γ⊢a∷Nat , same
+...| TmCum Γ⊢Sa∈u = let Γ⊢a∷Nat , Nat⇒U = succTmInversion Γ⊢Sa∈u in Γ⊢a∷Nat , Nat⇒U then raise
+...| TmTyConv Γ⊢Sa∷G Γ⊢G≡T = let
+    Γ⊢a∷Nat , Nat⇒G = succTmInversion Γ⊢Sa∷G
+  in Γ⊢a∷Nat , Nat⇒G then equal Γ⊢G≡T
 
 natElimTmInversion : Γ ⊢ NatElim A a b c ∷ T
     → (Γ ◁ Nat ⊢ A) ×
       (Γ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ) ×
       (Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ) ×
       (Γ ⊢ c ∷ Nat) × Conversion (_⊢_≡ⱼ_ Γ) (A [ idₛ ◀ c ]ₑ) T
-natElimTmInversion (TmNatElim wfA z s n) = wfA , z , s , n , same
-natElimTmInversion (TmCum p) = let wfA , z , s , n , steps = natElimTmInversion p
-  in wfA , z , s , n , steps then raise
-natElimTmInversion (TmTyConv p eq) = let wfA , z , s , n , steps = natElimTmInversion p
-  in wfA , z , s , n , steps then equal eq
+natElimTmInversion tm with tm
+...| TmNatElim Γ◁ℕ⊢A Γ⊢z Γ◁ℕ◁A⊢step Γ⊢c∷Nat = Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , same
+...| TmCum Γ⊢elim∈u = let
+    Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , Ac⇒U = natElimTmInversion Γ⊢elim∈u
+  in Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , Ac⇒U then raise
+...| TmTyConv Γ⊢elim∷G Γ⊢G≡T = let
+    Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , Ac⇒G = natElimTmInversion Γ⊢elim∷G
+  in Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , Ac⇒G then equal Γ⊢G≡T

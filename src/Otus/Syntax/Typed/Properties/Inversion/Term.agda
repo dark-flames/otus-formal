@@ -36,22 +36,25 @@ private
   eraseConversion = mapConversion (λ X → X) (λ eq → equal (tyEqErase eq)) (λ u → raise)
 
 piTmInversion : Γ ⊢ Pi A B ∷ T → Γ ⊢ A × Γ ◁ A ⊢ B
-piTmInversion p = let wfA , wfB = P.piTmInversion (tmFund p) in tyErase wfA , tyErase wfB
+piTmInversion Γ⊢PiAB∷T with P.piTmInversion (tmFund Γ⊢PiAB∷T)
+...| Γ⊢A , Γ◁A⊢B = tyErase Γ⊢A , tyErase Γ◁A⊢B
 
 varTmInversion : Γ ⊢ Var x ∷ T
   → Σ[ inv ∈ VarExistence Γ x ]
     Conversion (_⊢_≡ⱼ_ Γ) (VarExistence.A inv [ drop (suc x) ]ₑ) T
-varTmInversion p = let
-    P.varExist Δ A wfA dropSX dropX , steps = P.varTmInversion (tmFund p)
-  in varExist Δ A (tyErase wfA) (sbErase dropSX) (sbErase dropX) , eraseConversion steps
+varTmInversion Γ⊢VarX∷T with P.varTmInversion (tmFund Γ⊢VarX∷T)
+...| P.varExist Δ A Δ⊢A Γ⊢dropSX⇒Δ Γ⊢dropX⇒Δ◁A , A[dropSX]⇒T =
+  varExist Δ A (tyErase Δ⊢A) (sbErase Γ⊢dropSX⇒Δ) (sbErase Γ⊢dropX⇒Δ◁A) , eraseConversion A[dropSX]⇒T
 
 succTmInversion : Γ ⊢ Succ a ∷ T → Γ ⊢ a ∷ Nat × Conversion (_⊢_≡ⱼ_ Γ) Nat T
-succTmInversion p = let a , steps = P.succTmInversion (tmFund p) in tmErase a , eraseConversion steps
+succTmInversion Γ⊢Sa∷T with P.succTmInversion (tmFund Γ⊢Sa∷T)
+...| Γ⊢a∷Nat , Nat⇒T = tmErase Γ⊢a∷Nat , eraseConversion Nat⇒T
 
 natElimTmInversion : Γ ⊢ NatElim A a b c ∷ T
     → (Γ ◁ Nat ⊢ A) ×
       (Γ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ) ×
       (Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ) ×
       (Γ ⊢ c ∷ Nat) × Conversion (_⊢_≡ⱼ_ Γ) (A [ idₛ ◀ c ]ₑ) T
-natElimTmInversion p = let wfA , z , s , n , steps = P.natElimTmInversion (tmFund p)
-  in tyErase wfA , tmErase z , tmErase s , tmErase n , eraseConversion steps
+natElimTmInversion Γ⊢elim∷T with P.natElimTmInversion (tmFund Γ⊢elim∷T)
+...| Γ◁ℕ⊢A , Γ⊢a∷A[id◀Z] , Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] , Γ⊢c∷Nat , Ac⇒T =
+  tyErase Γ◁ℕ⊢A , tmErase Γ⊢a∷A[id◀Z] , tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] , tmErase Γ⊢c∷Nat , eraseConversion Ac⇒T

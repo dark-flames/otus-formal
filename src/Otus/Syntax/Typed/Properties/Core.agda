@@ -34,13 +34,16 @@ private
 
   piSubstTyping : Δ ⊢ Pi A B ∷ T → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Pi (A [ γ ]ₑ) (B [ lift γ ]ₑ) ∷ T [ γ ]ₑ
-  piSubstTyping (TmPi dom cod) sb = let
-      lift-sb = liftSb sb (tyRussel dom)
-      dom' = TmTyConv (TmSubst dom sb) (tyEqUSubst sb)
-      cod' = TmTyConv (TmSubst cod lift-sb) (tyEqUSubst lift-sb)
-    in tmTyConv' (TmPi dom' cod') (tyEqUSubst sb)
-  piSubstTyping (TmCum p) sb = tmTyConv' (TmCum (TmTyConv (piSubstTyping p sb) (tyEqUSubst sb))) (tyEqUSubst sb)
-  piSubstTyping (TmTyConv p eq) sb = TmTyConv (piSubstTyping p sb) (tyEqSubst₁ eq sb)
+  piSubstTyping (TmPi Δ⊢A∈u₁ Δ◁A⊢B∈u₂) Γ⊢γ⇒Δ = let
+      Γ◁Aγ⊢liftγ⇒Δ◁A = liftSb Γ⊢γ⇒Δ (tyRussel Δ⊢A∈u₁)
+      Γ⊢Aγ∈u₁ = TmTyConv (TmSubst Δ⊢A∈u₁ Γ⊢γ⇒Δ) (tyEqUSubst Γ⊢γ⇒Δ)
+      Γ◁Aγ⊢B[liftγ]∈u₂ = TmTyConv (TmSubst Δ◁A⊢B∈u₂ Γ◁Aγ⊢liftγ⇒Δ◁A) (tyEqUSubst Γ◁Aγ⊢liftγ⇒Δ◁A)
+    in tmTyConv' (TmPi Γ⊢Aγ∈u₁ Γ◁Aγ⊢B[liftγ]∈u₂) (tyEqUSubst Γ⊢γ⇒Δ)
+  piSubstTyping (TmCum Δ⊢PiAB∈u) Γ⊢γ⇒Δ = let
+      Γ⊢Pi∈u = TmTyConv (piSubstTyping Δ⊢PiAB∈u Γ⊢γ⇒Δ) (tyEqUSubst Γ⊢γ⇒Δ)
+    in tmTyConv' (TmCum Γ⊢Pi∈u) (tyEqUSubst Γ⊢γ⇒Δ)
+  piSubstTyping (TmTyConv Δ⊢PiAB∷T Δ⊢T≡U) Γ⊢γ⇒Δ =
+    TmTyConv (piSubstTyping Δ⊢PiAB∷T Γ⊢γ⇒Δ) (tyEqSubst₁ Δ⊢T≡U Γ⊢γ⇒Δ)
 
 tmWfTy : Γ ⊢ a ∷ A → Γ ⊢ A
 tmEqWfTy : Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ A
@@ -49,19 +52,26 @@ tyEqWf : Γ ⊢ A ≡ⱼ B → Γ ⊢ A × Γ ⊢ B
 tmEqWf : Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A × Γ ⊢ b ∷ A
 sbEqWf : Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ⇒ Δ × Γ ⊢ γ₂ ⇒ Δ
 
+private
+  pattern lamInv A B Γ⊢A Γ◁A⊢B PiAB⇒T Γ◁A⊢a∷B = A , B , Γ⊢A , Γ◁A⊢B , PiAB⇒T , Γ◁A⊢a∷B
+  pattern appInv A B Γ⊢PiAB Γ⊢f∷PiAB Γ⊢a∷A Ba⇒T = A , B , Γ⊢PiAB , Γ⊢f∷PiAB , Γ⊢a∷A , Ba⇒T
+
 lamTmInversion : Γ ⊢ Lam a ∷ T
   → Σ[ A ∈ Term ] Σ[ B ∈ Term ]
     (Γ ⊢ A) ×
     (Γ ◁ A ⊢ B) ×
     Conversion (_⊢_≡ⱼ_ Γ) (Pi A B) T ×
     (Γ ◁ A ⊢ a ∷ B)
-lamTmInversion (TmLam body) = let
-    _ , wfA = ctxExtInversion (tmWfCtx body)
-  in _ , _ , wfA , tmWfTy body , same , body
-lamTmInversion (TmCum p) = let A , B , wfA , wfB , steps , body = lamTmInversion p
-  in A , B , wfA , wfB , (steps then raise) , body
-lamTmInversion (TmTyConv p eq) = let A , B , wfA , wfB , steps , body = lamTmInversion p
-  in A , B , wfA , wfB , (steps then equal eq) , body
+lamTmInversion tm with tm
+...| TmLam Γ◁A⊢a∷B = let
+    _ , Γ⊢A = ctxExtInversion (tmWfCtx Γ◁A⊢a∷B)
+  in lamInv _ _ Γ⊢A (tmWfTy Γ◁A⊢a∷B) same Γ◁A⊢a∷B
+...| TmCum Γ⊢λa∈u = let
+    lamInv A B Γ⊢A Γ◁A⊢B PiAB⇒U Γ◁A⊢a∷B = lamTmInversion Γ⊢λa∈u
+  in lamInv A B Γ⊢A Γ◁A⊢B (PiAB⇒U then raise) Γ◁A⊢a∷B
+...| TmTyConv Γ⊢λa∷G Γ⊢G≡T = let
+    lamInv A B Γ⊢A Γ◁A⊢B PiAB⇒G Γ◁A⊢a∷B = lamTmInversion Γ⊢λa∷G
+  in lamInv A B Γ⊢A Γ◁A⊢B (PiAB⇒G then equal Γ⊢G≡T) Γ◁A⊢a∷B
 
 appTmInversion : Γ ⊢ f ∙ a ∷ T
   → Σ[ A ∈ Term ] Σ[ B ∈ Term ]
@@ -69,11 +79,14 @@ appTmInversion : Γ ⊢ f ∙ a ∷ T
     (Γ ⊢ f ∷ Pi A B) ×
     (Γ ⊢ a ∷ A) ×
     Conversion (_⊢_≡ⱼ_ Γ) (B [ idₛ ◀ a ]ₑ) T
-appTmInversion (TmApp f a) = _ , _ , tmWfTy f , f , a , same
-appTmInversion (TmCum p) = let A , B , piAB , f , a , steps = appTmInversion p
-  in A , B , piAB , f , a , steps then raise
-appTmInversion (TmTyConv p eq) = let A , B , piAB , f , a , steps = appTmInversion p
-  in A , B , piAB , f , a , steps then equal eq
+appTmInversion tm with tm
+...| TmApp Γ⊢f∷PiAB Γ⊢a∷A = appInv _ _ (tmWfTy Γ⊢f∷PiAB) Γ⊢f∷PiAB Γ⊢a∷A same
+...| TmCum Γ⊢f∙a∈u = let
+    appInv A B Γ⊢PiAB Γ⊢f∷PiAB Γ⊢a∷A Ba⇒U = appTmInversion Γ⊢f∙a∈u
+  in appInv A B Γ⊢PiAB Γ⊢f∷PiAB Γ⊢a∷A (Ba⇒U then raise)
+...| TmTyConv Γ⊢f∙a∷G Γ⊢G≡T = let
+    appInv A B Γ⊢PiAB Γ⊢f∷PiAB Γ⊢a∷A Ba⇒G = appTmInversion Γ⊢f∙a∷G
+  in appInv A B Γ⊢PiAB Γ⊢f∷PiAB Γ⊢a∷A (Ba⇒G then equal Γ⊢G≡T)
 
 -- tmWfTy : Γ ⊢ a ∷ A → Γ ⊢ A
 tmWfTy tm with tm
@@ -109,7 +122,9 @@ tmWfTy tm with tm
 
 
 -- tyEqWf : Γ ⊢ A ≡ⱼ B → Γ ⊢ A × Γ ⊢ B
-tyEqWf (tyEqJdg u eq) = let p , q = tmEqWf eq in tyJdg u p , tyJdg u q
+tyEqWf (tyEqJdg u Γ⊢A≡B∈u) = let
+    Γ⊢A∈u , Γ⊢B∈u = tmEqWf Γ⊢A≡B∈u
+  in tyJdg u Γ⊢A∈u , tyJdg u Γ⊢B∈u
 
 -- tmEqWfTy : Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ A
 tmEqWfTy tm with tm
@@ -307,7 +322,7 @@ tmEqWf eq with eq
     Γ⊢VarX+Y∷A[dropY] = liftVar Δ⊢A Δ⊢VarX∷A Γ⊢dropY⇒Δ
   in TmSubst Δ⊢VarX∷A Γ⊢dropY⇒Δ , Γ⊢VarX+Y∷A[dropY]
 ...| TmEqLamSubst {Δ} {a} {A} {B} {Γ} {γ} Δ⊢Lam-a∷PiAB Γ⊢γ⇒Δ = let
-    C , D , Δ⊢C , Δ◁C⊢D , steps , Δ◁C⊢a∷D = lamTmInversion Δ⊢Lam-a∷PiAB
+    lamInv C D Δ⊢C Δ◁C⊢D steps Δ◁C⊢a∷D = lamTmInversion Δ⊢Lam-a∷PiAB
     Γ⊢C[γ] = tySubst Δ⊢C Γ⊢γ⇒Δ
     Δ⊢PiCD = tyPi Δ⊢C Δ◁C⊢D
     Γ◁C[γ]⊢drop1⇒Γ = display Γ⊢C[γ]
@@ -319,7 +334,7 @@ tmEqWf eq with eq
 ...| TmEqPiSubst p sb = let eq = tyEqUSubst sb
   in TmTyConv (TmSubst p sb) eq , TmTyConv (piSubstTyping p sb) eq
 ...| TmEqAppSubst {Δ} {f} {a} {T} {Γ} {γ} Δ⊢f∙a∷T Γ⊢γ⇒Δ = let
-    A , B , Δ⊢PiAB , Δ⊢f∷PiAB , Δ⊢a∷A , steps = appTmInversion Δ⊢f∙a∷T
+    appInv A B Δ⊢PiAB Δ⊢f∷PiAB Δ⊢a∷A steps = appTmInversion Δ⊢f∙a∷T
     Δ⊢A , Δ◁A⊢B = piTyInversion Δ⊢PiAB
     ⊢Δ = tyWfCtx Δ⊢A
     ⊢Γ = sbWfCtx Γ⊢γ⇒Δ

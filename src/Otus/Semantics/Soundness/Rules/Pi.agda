@@ -38,9 +38,6 @@ private
     ρ : Env
     u u₁ u₂ : Universe
 
-  unclose : ⟦ ⟨ B ⟩ ρ ⟧⇐ [ v ]ₐ ⇝ U → ⟦ B ⟧ ρ ++ v ⇝ U
-  unclose (EClosure₁ p) = p
-
 liftEnv : (env : GluedEnv Δ Γ σ ρ) → Γ ⊢ A → (t : TypeInstance Δ σ ρ A) →
   GluedEnv (Δ ◁ (A [ σ ]ₑ)) (Γ ◁ A) (lift σ) (ρ ++ (↑ NVar (ctxLength Δ) ∷ TypeInstance.tyValue t))
 liftEnv {Δ} env A (instanceTy {level = u} ty p t) = let
@@ -76,7 +73,7 @@ module PiInstance {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A B : Term} 
         arg = changeReal (tmEqRefl (typed a)) (tyEqSubstSubst Aty sg d) (realizes dom h a)
         e = envExtend (envWeak tail t) Aty runA arg
         fibers = cod h
-        X = instanceTypeAt (vb e) (unclose (runₗ fibers)) (result fibers)
+        X = instanceTypeAt (vb e) (closure₁Inversion (runₗ fibers)) (result fibers)
       in typeChange (result fibers) (tyEqSym (familySubst sg Aty Bty d (typed a))) X
 
   type : RealTy p Δ (Pi A B [ σ ]ₑ)
@@ -129,7 +126,7 @@ piTerm {Γ} {A} {u₁} {B} {u₂} Γ⊢A∈u₁ Γ◁A⊢B∈u₂ Γ⊨A∈u₁ 
         var~var : NVar (ctxLength Ξ) ~ NVar (ctxLength Ξ) ∈ Ne
         var~var = λ k → _ , RbNVar , RbNVar
         fibers = cod (Readback.reflectNe u dom var~var)
-        ⟦B⟧⇝V = unclose (runₗ fibers)
+        ⟦B⟧⇝V = closure₁Inversion (runₗ fibers)
         M , ⌈V⌉≡M , Ξ◁Aδ⊢B↑δ≡M = readUniverse env↑δ (Γ◁A⊨B∈u₂ env↑δ) ⟦B⟧⇝V
         Ξ⊢Pi≡PiNM = Ξ ⊢begin-tm
             Pi A B [ σ ]ₑ [ drop k ]ₑ
@@ -168,7 +165,7 @@ lamTerm {Γ} {A} {b} {B} Aty body va vb {Δ} {σ} {ρ} env
         fibers = cod arg
         bodyInst = vb ext
         instanceTm ty run val = bodyInst
-        raw = instanceRealAt bodyInst run (unclose (runₗ fibers)) (result fibers)
+        raw = instanceRealAt bodyInst run (closure₁Inversion (runₗ fibers)) (result fibers)
         eqType = sameType (formed (gluedType raw)) (formed X) (quoteType (gluedType raw)) (quoteType X)
         assoc = tyEqSubstSubst Pty s g
         view = tyEqPiSubst Pty sg
@@ -198,7 +195,7 @@ appTerm f a vb vf va env with vf env | va env
     r = coherentₗ (code v) dom (member v)
     fibers = cod r
     tail = envExtend env A l v
-    X = instanceTypeAt (vb tail) (unclose (runₗ fibers)) (result fibers)
+    X = instanceTypeAt (vb tail) (closure₁Inversion (runₗ fibers)) (result fibers)
     eq = sectionSubst s A B a
     X′ = typeChange (result fibers) (tyEqSym eq) X
     As = tmWfTy (typed ft)
@@ -213,5 +210,5 @@ appTerm f a vb vf va env with vf env | va env
     yy = align {p = result fibers} (appCong refl refl (runₗ vp) ap) (appCong refl refl (runᵣ vp) ap) (result vp)
     val = realizesAt (result fibers) yy b
     appEq = TmEqAppSubst (TmApp f a) s
-  in instanceTm (ETmSubst (ESbExt ESbId arg) (unclose (runₗ fibers))) (ETmApp fn arg ap)
+  in instanceTm (ETmSubst (ESbExt ESbId arg) (closure₁Inversion (runₗ fibers))) (ETmApp fn arg ap)
        (changeReal (TmEqSym appEq) (tyEqRefl (tmEqWfTy appEq)) val)

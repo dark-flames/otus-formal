@@ -48,37 +48,33 @@ validLam (u , dom) (v , body) = (u ⊔ᵤ v) , λ env → let
                  (coherentₗ (result ty) (result (raiseAt (u₂⊆u₁⊔u₂ {u₁ = u} {u₂ = v}) ty)) (result b)))
 
 validApp : Γ ⊨ f ≡ g ∷ Pi A B → Γ ⊨ a ≡ b ∷ A → Γ ⊨ f ∙ a ≡ g ∙ b ∷ B [ idₛ ◀ a ]ₑ
-validApp {Γ} {f} {g} {A} {B} {a} {b} (u , fn) argEq@(_ , arg) = u , proof
+validApp {Γ} {f} {g} {A} {B} {a} {b} (u , Γ⊨f≡g) arg@(_ , Γ⊨a≡b) = u , proof
   where
     proof : ∀ {ρ θ} → PEREnv Γ ρ θ → TermsAt u ρ θ (f ∙ a) (g ∙ b) (B [ idₛ ◀ a ]ₑ)
-    proof env with fn env | arg env | proj₂ (validTrans argEq (validSym argEq)) env
-    ... | atType (related (ETmPi domₗ _) (ETmPi domᵣ _) (Layer.PERUnivPi dom cod)) f
-        | atType argTy a | atType argTy′ a′ = let
-        domain = related domₗ domᵣ dom
-        r = retypeₗ argTy domain (result a)
-        r′ = retypeₗ argTy′ domain (result a′)
-        app = result f r
-        fibers = cod r
-        fibers′ = cod r′
-        unclose : ∀ {t ρ v T} → ⟦ ⟨ t ⟩ ρ ⟧⇐ [ v ]ₐ ⇝ T → ⟦ t ⟧ ρ ++ v ⇝ T
-        unclose = λ { (EClosure₁ p) → p }
-        tyₗ = ETmSubst (ESbExt ESbId (runₗ a)) (unclose (runₗ fibers))
-        tyᵣ = ETmSubst (ESbExt ESbId (runᵣ a′)) (unclose (runᵣ fibers′))
-        tyₗ′ = ETmSubst (ESbExt ESbId (runₗ a′)) (unclose (runₗ fibers′))
-        eq = evalCong refl refl tyₗ tyₗ′
-      in atType (related tyₗ′ tyᵣ (result fibers′))
-         (related (ETmApp (runₗ f) (runₗ a) (runₗ app))
-                  (ETmApp (runᵣ f) (runᵣ a) (runᵣ app))
-                  (coherentₗ′ eq (result fibers) (result fibers′) (result app)))
+    proof ρ~θ with Γ⊨f≡g ρ~θ | Γ⊨a≡b ρ~θ | proj₂ (validTrans arg (validSym arg)) ρ~θ
+    ...| atType (related (ETmPi ⟦A⟧ρ _) (ETmPi ⟦A⟧θ _) (Layer.PERUnivPi dom cod))
+                (related ⟦f⟧ρ ⟦g⟧θ f~g)
+       | atType argTy (related ⟦a⟧ρ ⟦b⟧θ a~b)
+       | atType argTy′ (related ⟦a⟧ρ′ ⟦a⟧θ a~a) = let
+        Aρ~Aθ = related ⟦A⟧ρ ⟦A⟧θ dom
+        v~w = retypeₗ argTy Aρ~Aθ a~b
+        v′~w′ = retypeₗ argTy′ Aρ~Aθ a~a
+        related appₗ appᵣ fa~gb = f~g v~w
+        related codₗ _ Ba~Bb = cod v~w
+        related codₗ′ codᵣ′ Ba~Ba = cod v′~w′
+        ⟦Ba⟧ρ = ETmSubst (ESbExt ESbId ⟦a⟧ρ) (closure₁Inversion codₗ)
+        ⟦Ba⟧ρ′ = ETmSubst (ESbExt ESbId ⟦a⟧ρ′) (closure₁Inversion codₗ′)
+        ⟦Ba⟧θ = ETmSubst (ESbExt ESbId ⟦a⟧θ) (closure₁Inversion codᵣ′)
+        Baρ≡Baρ′ = evalCong refl refl ⟦Ba⟧ρ ⟦Ba⟧ρ′
+      in atType (related ⟦Ba⟧ρ′ ⟦Ba⟧θ Ba~Ba)
+           (related (ETmApp ⟦f⟧ρ ⟦a⟧ρ appₗ) (ETmApp ⟦g⟧θ ⟦b⟧θ appᵣ) (coherentₗ′ Baρ≡Baρ′ Ba~Bb Ba~Ba fa~gb))
 
 piBeta : Γ ⊨ A ≡ A → Γ ◁ A ⊨ b ≡ b ∷ B → Γ ⊨ a ≡ a ∷ A →
   Γ ⊨ Lam b ∙ a ≡ b [ idₛ ◀ a ]ₑ ∷ B [ idₛ ◀ a ]ₑ
-piBeta dom body arg with validApp (validLam dom body) arg
-... | u , app = u , λ env → let atType ty t = app env
-  in atType ty (related (runₗ t) (beta (runᵣ t)) (result t))
+piBeta Γ⊨A Γ◁A⊨b∷B Γ⊨a∷A = mapRight beta (validApp (validLam Γ⊨A Γ◁A⊨b∷B) Γ⊨a∷A)
   where
     beta : ∀ {a b ρ v} → ⟦ Lam b ∙ a ⟧ ρ ⇝ v → ⟦ b [ idₛ ◀ a ]ₑ ⟧ ρ ⇝ v
-    beta (ETmApp ETmLam a (EAppBeta (EClosure₁ b))) = ETmSubst (ESbExt ESbId a) b
+    beta (ETmApp ETmLam ⟦a⟧ (EAppBeta (EClosure₁ ⟦b⟧))) = ETmSubst (ESbExt ESbId ⟦a⟧) ⟦b⟧
 
 piEta : Γ ⊨ f ≡ f ∷ Pi A B → Γ ⊨ f ≡ Lam ((f [ drop 1 ]ₑ) ∙ Var 0) ∷ Pi A B
 piEta {Γ} {f} {A} {B} (u , fn) = u , proof

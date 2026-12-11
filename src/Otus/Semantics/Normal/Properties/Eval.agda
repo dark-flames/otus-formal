@@ -21,6 +21,9 @@ private
     p₁ p₂ : Arguments
     ρ₁ ρ₂ θ₁ θ₂ : Env
 
+closure₁Inversion : ⟦ ⟨ a₁ ⟩ ρ₁ ⟧⇐ [ v₁ ]ₐ ⇝ v₂ → ⟦ a₁ ⟧ ρ₁ ++ v₁ ⇝ v₂
+closure₁Inversion (EClosure₁ ⟦a⟧⇝v) = ⟦a⟧⇝v
+
 envLenCong : ρ₁ ≡ ρ₂ 
     → ∥ ρ₁ ∥≡ x → ∥ ρ₂ ∥≡ y 
     → x ≡ y

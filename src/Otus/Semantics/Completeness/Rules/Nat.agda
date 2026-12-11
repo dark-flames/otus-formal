@@ -69,11 +69,13 @@ module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closur
   elim : (p : PERNat v w) → Related (NatElim⟨ E ∣ z ∣ e ∣ v ⟩⇝_) (NatElim⟨ F ∣ z′ ∣ f ∣ w ⟩⇝_)
     (At.El u (result (motive p)))
   elim PERZero = related ENatElimZero ENatElimZero base
-  elim (PERSuc p) = let ih = elim p
-                        s = step p (result ih)
-    in related (ENatElimSucc (runₗ ih) (runₗ s)) (ENatElimSucc (runᵣ ih) (runᵣ s)) (result s)
-  elim (PERNatRefl n) = let ty = motive (PERNatRefl n)
-    in related (ENatElimN (runₗ ty)) (ENatElimN (runᵣ ty)) (Readback.reflectNe u (result ty) (elimNe n))
+  elim (PERSuc v~w) = let
+      related recₗ recᵣ ih~ih′ = elim v~w
+      related stepₗ stepᵣ succ~succ′ = step v~w ih~ih′
+    in related (ENatElimSucc recₗ stepₗ) (ENatElimSucc recᵣ stepᵣ) succ~succ′
+  elim (PERNatRefl n~m) = let
+      related ⟦E⟧⇝T ⟦F⟧⇝U T~U = motive (PERNatRefl n~m)
+    in related (ENatElimN ⟦E⟧⇝T) (ENatElimN ⟦F⟧⇝U) (Readback.reflectNe u T~U (elimNe n~m))
 
 module Cases {Γ : Context} {u k l : Universe} {A A′ a a′ b b′ : Term} {ρ θ : Env}
   (dom : ∀ {ρ θ} → PEREnv (Γ ◁ Nat) ρ θ → TypesAt u ρ θ A A′)
@@ -109,16 +111,17 @@ validNatElim : ∀ {A′ a′ b′ c′} → Γ ◁ Nat ⊨ A ≡ A′ →
   Γ ⊨ a ≡ a′ ∷ A [ idₛ ◀ Zero ]ₑ →
   Γ ◁ Nat ◁ A ⊨ b ≡ b′ ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ → Γ ⊨ c ≡ c′ ∷ Nat →
   Γ ⊨ NatElim A a b c ≡ NatElim A′ a′ b′ c′ ∷ A [ idₛ ◀ c ]ₑ
-validNatElim (u , dom) (_ , z) (_ , s) arg@(_ , n) = u , λ env → let
-    module C = Cases dom (z env) s env
-    c = atNat (n env)
-    c′ = atNat (proj₂ (validTrans arg (validSym arg)) env)
-    ty = underSb (ESbExt ESbId (runₗ c)) (ESbExt ESbId (runᵣ c)) (C.family (result c))
-    ty′ = underSb (ESbExt ESbId (runₗ c′)) (ESbExt ESbId (runᵣ c′)) (leftTypes dom (natEnv env (result c′)))
-    r = C.elim (result c)
-  in atType ty′ (related (ETmNatElim (runₗ (terms (z env))) (runₗ c) (runₗ r))
-                         (ETmNatElim (runᵣ (terms (z env))) (runᵣ c) (runᵣ r))
-                         (retypeₗ ty ty′ (result r)))
+validNatElim (u , Γ◁ℕ⊨A≡A′) (_ , Γ⊨base) (_ , Γ◁ℕ◁A⊨step) arg@(_ , Γ⊨c≡c′∷Nat) = u , λ ρ~θ → let
+    base = Γ⊨base ρ~θ
+    module C = Cases Γ◁ℕ⊨A≡A′ base Γ◁ℕ◁A⊨step ρ~θ
+    related ⟦c⟧ρ⇝v ⟦c′⟧θ⇝w v~w = atNat (Γ⊨c≡c′∷Nat ρ~θ)
+    related ⟦c⟧ρ⇝v′ ⟦c⟧θ⇝w′ v′~w′ = atNat (proj₂ (validTrans arg (validSym arg)) ρ~θ)
+    Ac~A′c′ = underSb (ESbExt ESbId ⟦c⟧ρ⇝v) (ESbExt ESbId ⟦c′⟧θ⇝w) (C.family v~w)
+    Ac~Ac = underSb (ESbExt ESbId ⟦c⟧ρ⇝v′) (ESbExt ESbId ⟦c⟧θ⇝w′) (leftTypes Γ◁ℕ⊨A≡A′ (natEnv ρ~θ v′~w′))
+    related elimₗ elimᵣ resultₗ~resultᵣ = C.elim v~w
+  in atType Ac~Ac (related (ETmNatElim (runₗ (terms base)) ⟦c⟧ρ⇝v elimₗ)
+                           (ETmNatElim (runᵣ (terms base)) ⟦c′⟧θ⇝w elimᵣ)
+                           (retypeₗ Ac~A′c′ Ac~Ac resultₗ~resultᵣ))
 
 natBetaZero : Γ ◁ Nat ⊨ A ≡ A → Γ ⊨ a ≡ a ∷ A [ idₛ ◀ Zero ]ₑ →
   Γ ◁ Nat ◁ A ⊨ b ≡ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ →

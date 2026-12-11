@@ -32,13 +32,13 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
   El : Types A B → Rel Value 0ℓ
 
   data Types where
-    PERUnivNat : Types VNat VNat
-    PERUnivNe : ∀ {u u′} → n ~ m ∈ Ne → Types (↑ n ∷ VUniv u) (↑ m ∷ VUniv u′)
-    PERUnivUniv : (p : j <′ i) → Types (VUniv (univ j)) (VUniv (univ j))
-    PERUnivPi : (dom : Types A B)
-      → (cod : ∀ {v w} → El dom v w →
+    PERUnivNat : VNat ~ VNat ∈ᵣ Types
+    PERUnivNe : ∀ {u u′} → n ~ m ∈ Ne → (↑ n ∷ VUniv u) ~ (↑ m ∷ VUniv u′) ∈ᵣ Types
+    PERUnivUniv : j <′ i → VUniv (univ j) ~ VUniv (univ j) ∈ᵣ Types
+    PERUnivPi : (dom : A ~ B ∈ᵣ Types)
+      → (cod : ∀ {v w} → v ~ w ∈ᵣ El dom →
           Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) Types)
-      → Types (VPi A E) (VPi B F)
+      → VPi A E ~ VPi B F ∈ᵣ Types
 
   El PERUnivNat = PERNat
   El (PERUnivNe eq) = PERNeutral
@@ -82,20 +82,24 @@ coherentᵣ′ : ∀ {T U T′ U′} → U ≡ U′ → (p : Ty i T U) (q : Ty j
 coherentₗ PERUnivNat PERUnivNat r = r
 coherentₗ (PERUnivNe _) (PERUnivNe _) r = r
 coherentₗ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
-coherentₗ (PERUnivPi dom cod) (PERUnivPi dom′ cod′) f arg = let
-    arg′ = coherentₗ dom′ dom arg
-    app = f arg′
-    eq = evalClosureCong refl refl (runₗ (cod arg′)) (runₗ (cod′ arg))
-  in related (runₗ app) (runᵣ app) (coherentₗ′ eq (result (cod arg′)) (result (cod′ arg)) (result app))
+coherentₗ (PERUnivPi dom cod) (PERUnivPi dom′ cod′) f~g v~w′ = let
+    v~w = coherentₗ dom′ dom v~w′
+    related f∙v⇝a g∙w⇝b a~b = f~g v~w
+    fibers = cod v~w
+    fibers′ = cod′ v~w′
+    E[v]≡E[v]′ = evalClosureCong refl refl (runₗ fibers) (runₗ fibers′)
+  in related f∙v⇝a g∙w⇝b (coherentₗ′ E[v]≡E[v]′ (result fibers) (result fibers′) a~b)
 
 coherentᵣ PERUnivNat PERUnivNat r = r
 coherentᵣ (PERUnivNe _) (PERUnivNe _) r = r
 coherentᵣ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
-coherentᵣ (PERUnivPi dom cod) (PERUnivPi dom′ cod′) f arg = let
-    arg′ = coherentᵣ dom′ dom arg
-    app = f arg′
-    eq = evalClosureCong refl refl (runᵣ (cod arg′)) (runᵣ (cod′ arg))
-  in related (runₗ app) (runᵣ app) (coherentᵣ′ eq (result (cod arg′)) (result (cod′ arg)) (result app))
+coherentᵣ (PERUnivPi dom cod) (PERUnivPi dom′ cod′) f~g v~w′ = let
+    v~w = coherentᵣ dom′ dom v~w′
+    related f∙v⇝a g∙w⇝b a~b = f~g v~w
+    fibers = cod v~w
+    fibers′ = cod′ v~w′
+    F[w]≡F[w]′ = evalClosureCong refl refl (runᵣ fibers) (runᵣ fibers′)
+  in related f∙v⇝a g∙w⇝b (coherentᵣ′ F[w]≡F[w]′ (result fibers) (result fibers′) a~b)
 
 coherentₗ′ refl = coherentₗ
 
@@ -119,30 +123,33 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
     variable
       x y z : Value
 
-  symEl : (p : Ty i A B) → El p x y → El p y x
-  transEl : (p : Ty i A B) → El p x y → El p y z → El p x z
+  symEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ x ∈ᵣ El A~B
+  transEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ z ∈ᵣ El A~B → x ~ z ∈ᵣ El A~B
 
   symEl PERUnivNat = ~-sym ⟦Nat⟧
   symEl (PERUnivNe _) (reflected eq) = reflected (~-sym Ne eq)
   symEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
-  symEl (PERUnivPi dom cod) f r = let
-      s = symEl dom r
-      rr = transEl dom r s
-      app = f s
-      rel = symEl (result (cod s)) (result app)
-    in related (runᵣ app) (runₗ app) (codₗ (cod rr) (cod r) (codᵣ (cod s) (cod rr) rel))
+  symEl (PERUnivPi dom cod) f~g v~w = let
+      w~v = symEl dom v~w
+      v~v = transEl dom v~w w~v
+      related f∙w⇝a g∙v⇝b a~b = f~g w~v
+      b~a = symEl (result (cod w~v)) a~b
+      b~a′ = codᵣ (cod w~v) (cod v~v) b~a
+    in related g∙v⇝b f∙w⇝a (codₗ (cod v~v) (cod v~w) b~a′)
 
   transEl PERUnivNat = ~-trans ⟦Nat⟧
   transEl (PERUnivNe _) (reflected p) (reflected q) = reflected (~-trans Ne p q)
   transEl (PERUnivUniv p) = IsPartialEquivalence.trans (lowerPER _ p)
-  transEl (PERUnivPi dom cod) f g r = let
-      rr = transEl dom r (symEl dom r)
-      l = f rr
-      h = g r
-      p = codₗ (cod rr) (cod r) (result l)
-      align : ∀ {a b c d} → b ≡ c → El (result (cod r)) a b → El (result (cod r)) c d → El (result (cod r)) a d
-      align = λ { refl → transEl (result (cod r)) }
-    in related (runₗ l) (runᵣ h) (align (appCong refl refl (runᵣ l) (runₗ h)) p (result h))
+  transEl (PERUnivPi dom cod) f~g g~h v~w = let
+      v~v = transEl dom v~w (symEl dom v~w)
+      related f∙v⇝a g∙v⇝b a~b = f~g v~v
+      related g∙v⇝b′ h∙w⇝c b′~c = g~h v~w
+      b≡b′ = appCong refl refl g∙v⇝b g∙v⇝b′
+      a~b-in-cod = codₗ (cod v~v) (cod v~w) a~b
+      join : ∀ {a b b′ c} → b ≡ b′ → El (result (cod v~w)) a b
+        → El (result (cod v~w)) b′ c → El (result (cod v~w)) a c
+      join = λ { refl → transEl (result (cod v~w)) }
+    in related f∙v⇝a h∙w⇝c (join b≡b′ a~b-in-cod b′~c)
 
   symTy : Ty i A B → Ty i B A
   flipEl : (p : Ty i A B) → El p x y → El (symTy p) y x

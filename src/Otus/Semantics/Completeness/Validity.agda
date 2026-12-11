@@ -81,26 +81,29 @@ leftTypes : (∀ {ρ θ} → PEREnv Γ ρ θ → TypesAt u ρ θ A B) →
 leftTypes eq env = transTypes (eq env) (symTypes (eq (envTrans (envSym env) env)))
 
 validSym : Γ ⊨ a ≡ b ∷ A → Γ ⊨ b ≡ a ∷ A
-validSym (u , proof) = u , λ env → let
-    atType p tm = proof (envSym env)
-  in atType (symTypes p) (related (runᵣ tm) (runₗ tm) (UnivProperties.flipEl u (result p) (result tm)))
+validSym (u , Γ⊨a≡b∷A) = u , λ ρ~θ → let
+    atType Aθ~Aρ (related ⟦a⟧θ⇝v ⟦b⟧ρ⇝w v~w) = Γ⊨a≡b∷A (envSym ρ~θ)
+    w~v = UnivProperties.flipEl u (result Aθ~Aρ) v~w
+  in atType (symTypes Aθ~Aρ) (related ⟦b⟧ρ⇝w ⟦a⟧θ⇝v w~v)
 
 validTrans : Γ ⊨ a ≡ b ∷ A → Γ ⊨ b ≡ c ∷ A → Γ ⊨ a ≡ c ∷ A
-validTrans (u , p) (u′ , q) = u′ , λ env → let
-    atType A₁ l = p (envTrans env (envSym env))
-    atType A₂ r = q env
-    mid = evalCong refl refl (runᵣ l) (runₗ r)
-    mid-rel = ~-convₗ (⟦El⟧ (result A₂)) mid (result r)
-  in atType A₂ (related (runₗ l) (runᵣ r)
-       (UnivProperties.transEl u′ (result A₂) (retypeₗ A₁ A₂ (result l)) mid-rel))
+validTrans (u , Γ⊨a≡b∷A) (u′ , Γ⊨b≡c∷A) = u′ , λ ρ~θ → let
+    ρ~ρ = envTrans ρ~θ (envSym ρ~θ)
+    atType Aρ~Aρ (related ⟦a⟧ρ⇝v ⟦b⟧ρ⇝w v~w) = Γ⊨a≡b∷A ρ~ρ
+    atType Aρ~Aθ (related ⟦b⟧ρ⇝w′ ⟦c⟧θ⇝z w′~z) = Γ⊨b≡c∷A ρ~θ
+    w≡w′ = evalCong refl refl ⟦b⟧ρ⇝w ⟦b⟧ρ⇝w′
+    w~z = ~-convₗ (⟦El⟧ (result Aρ~Aθ)) w≡w′ w′~z
+    v~z = UnivProperties.transEl u′ (result Aρ~Aθ) (retypeₗ Aρ~Aρ Aρ~Aθ v~w) w~z
+  in atType Aρ~Aθ (related ⟦a⟧ρ⇝v ⟦c⟧θ⇝z v~z)
 
 validConv : Γ ⊨ a ≡ b ∷ A → Γ ⊨ A ≡ B → Γ ⊨ a ≡ b ∷ B
-validConv (u , p) (u′ , q) = u′ , λ env → let
-    atType ty tm = p env
-    tyAB = q env
-    tyBA = symTypes (q (envTrans env (envSym env)))
-    tyBB = transTypes tyBA tyAB
-  in atType tyBB (related (runₗ tm) (runᵣ tm) (retypeᵣ tyAB tyBB (retypeₗ ty tyAB (result tm))))
+validConv (u , Γ⊨a≡b∷A) (u′ , Γ⊨A≡B) = u′ , λ ρ~θ → let
+    atType Aρ~Aθ (related ⟦a⟧ρ⇝v ⟦b⟧θ⇝w v~w) = Γ⊨a≡b∷A ρ~θ
+    Aρ~Bθ = Γ⊨A≡B ρ~θ
+    Bρ~Aρ = symTypes (Γ⊨A≡B (envTrans ρ~θ (envSym ρ~θ)))
+    Bρ~Bθ = transTypes Bρ~Aρ Aρ~Bθ
+    v~w∈B = retypeᵣ Aρ~Bθ Bρ~Bθ (retypeₗ Aρ~Aθ Aρ~Bθ v~w)
+  in atType Bρ~Bθ (related ⟦a⟧ρ⇝v ⟦b⟧θ⇝w v~w∈B)
 
 univTypes : ∀ u → TypesAt (lsuc u) ρ θ (Univ u) (Univ u)
 univTypes (univ i) = related ETmUniv ETmUniv (U-in-U i)

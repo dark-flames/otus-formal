@@ -253,37 +253,41 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
 
   eliminate : ∀ {a w} → NatReal Δ a w → PERNat w w → (X : Fiber Δ (D [ idₛ ◀ a ]ₑ) w) →
     Σ[ y ∈ Value ] NatElim⟨ ⟨ A ⟩ ρ ∣ zval ∣ ⟨ b ⟩ ρ ∣ w ⟩⇝ y × Realizer Δ (NatElim D z′ b′ a) (D [ idₛ ◀ a ]ₑ) y (value X)
-  eliminate (realZero eq) PERZero X = let
-      zr = baseAt id tailId X
-      beta = TmEqNatElimZero Dty zty bty
-      comp = tmEqConv' (TmEqTrans beta (TmEqSym (TmEqSubstId zty))) (congruenceTy eq)
-      all = TmEqTrans (congruence eq) comp
-    in _ , ENatElimZero , changeReal (TmEqSym all) (tyEqRefl (formed (real X))) zr
-  eliminate (realSucc eq n) (PERSuc h) X = let
-      pred = applyFiber id tailId n h
-      y , rec , ih = eliminate n h pred
-      ext = natPair id (natTyped n)
-      y′ , body , sr = stepAt ext (natArg id tailId n h) (run pred) ih X
-      beta = TmEqNatElimSucc Dty zty bty (natTyped n)
-      all = TmEqTrans (congruence eq) (tmEqConv' beta (congruenceTy eq))
-    in y′ , ENatElimSucc rec (EClosure₂ body) , changeReal (TmEqSym all) (tyEqRefl (formed (real X))) sr
-  eliminate (realNeutral a n) (PERNatRefl ne) X = let
-      eq = neutralSelf ne
-      t = reflect (p X) eq (TmNatElim Dty zty bty a) (real X) (neutralRead a n)
-    in _ , ENatElimN (EClosure₁ (run X)) , realizes (p X) (Readback.reflectNe (u X) (p X) eq) t
+  eliminate (realZero Δ⊢a≡Z) PERZero X = let
+      real-z = baseAt id tailId X
+      Δ⊢elimZ≡z = TmEqNatElimZero Dty zty bty
+      Δ⊢elimZ≡z[id] = tmEqConv' (TmEqTrans Δ⊢elimZ≡z (TmEqSym (TmEqSubstId zty))) (congruenceTy Δ⊢a≡Z)
+      Δ⊢elim≡z[id] = TmEqTrans (congruence Δ⊢a≡Z) Δ⊢elimZ≡z[id]
+    in _ , ENatElimZero , changeReal (TmEqSym Δ⊢elim≡z[id]) (tyEqRefl (formed (real X))) real-z
+  eliminate (realSucc Δ⊢a≡Sc real-c) (PERSuc v~v) X = let
+      fiber-c = applyFiber id tailId real-c v~v
+      y , elim-c⇝y , ih = eliminate real-c v~v fiber-c
+      Δ⊢c∷Nat = natTyped real-c
+      y′ , ⟦b⟧⇝y′ , real-step =
+        stepAt (natPair id Δ⊢c∷Nat) (natArg id tailId real-c v~v) (run fiber-c) ih X
+      Δ⊢elimSc≡step = TmEqNatElimSucc Dty zty bty Δ⊢c∷Nat
+      Δ⊢elim≡step = TmEqTrans (congruence Δ⊢a≡Sc) (tmEqConv' Δ⊢elimSc≡step (congruenceTy Δ⊢a≡Sc))
+    in y′ , ENatElimSucc elim-c⇝y (EClosure₂ ⟦b⟧⇝y′) ,
+       changeReal (TmEqSym Δ⊢elim≡step) (tyEqRefl (formed (real X))) real-step
+  eliminate (realNeutral Δ⊢a∷Nat neutral-a) (PERNatRefl n~n) X = let
+      elim~elim = neutralSelf n~n
+      Δ⊢elim = TmNatElim Dty zty bty Δ⊢a∷Nat
+      real-elim = reflect (p X) elim~elim Δ⊢elim (real X) (neutralRead Δ⊢a∷Nat neutral-a)
+    in _ , ENatElimN (EClosure₁ (run X)) , realizes (p X) (Readback.reflectNe (u X) (p X) elim~elim) real-elim
 
 natElimTerm : Γ ◁ Nat ⊢ A → Γ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ → Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ →
   Γ ⊢ c ∷ Nat → ValidType (Γ ◁ Nat) A → ValidTerm Γ a (A [ idₛ ◀ Zero ]ₑ) →
   ValidTerm (Γ ◁ Nat ◁ A) b (A [ drop 2 ◀ Succ (Var 1) ]ₑ) → ValidTerm Γ c Nat →
   ValidTerm Γ (NatElim A a b c) (A [ idₛ ◀ c ]ₑ)
-natElimTerm A z b c m vz vb vc env with vc env
-... | instanceTm ETmNat arg val = let
-    module R = Elim A z b m vz vb env
-    n = termData (atCode (Layer.PERUnivNat {i = 0}) val)
-    h = coherentₗ (code val) (Layer.PERUnivNat {i = 0}) (member val)
-    X = R.applyFiber R.id R.tailId n h
-    y , rec , real = R.eliminate n h X
-    conv = appFiberEq (envTyped env) R.N A c
-    eq = TmEqNatElimSubst (TmNatElim A z b c) (envTyped env)
-  in instanceTm (ETmSubst (ESbExt ESbId arg) (R.Fiber.run X)) (ETmNatElim R.evalZ arg rec)
-       (changeReal (tmEqConv' (TmEqSym eq) conv) conv real)
+natElimTerm Γ◁ℕ⊢A Γ⊢base Γ◁ℕ◁A⊢step Γ⊢c∷Nat Γ◁ℕ⊨A Γ⊨base Γ◁ℕ◁A⊨step Γ⊨c∷Nat env with Γ⊨c∷Nat env
+...| instanceTm ETmNat ⟦c⟧⇝w arg = let
+    module R = Elim Γ◁ℕ⊢A Γ⊢base Γ◁ℕ◁A⊢step Γ◁ℕ⊨A Γ⊨base Γ◁ℕ◁A⊨step env
+    real-c = termData (atCode (Layer.PERUnivNat {i = 0}) arg)
+    w~w = coherentₗ (code arg) (Layer.PERUnivNat {i = 0}) (member arg)
+    fiber-c = R.applyFiber R.id R.tailId real-c w~w
+    y , elim-c⇝y , real-elim = R.eliminate real-c w~w fiber-c
+    Δ⊢σ⇒Γ = envTyped env
+    fiberEq = appFiberEq Δ⊢σ⇒Γ R.N Γ◁ℕ⊢A Γ⊢c∷Nat
+    elimSubst = TmEqNatElimSubst (TmNatElim Γ◁ℕ⊢A Γ⊢base Γ◁ℕ◁A⊢step Γ⊢c∷Nat) Δ⊢σ⇒Γ
+  in instanceTm (ETmSubst (ESbExt ESbId ⟦c⟧⇝w) (R.Fiber.run fiber-c)) (ETmNatElim R.evalZ ⟦c⟧⇝w elim-c⇝y)
+       (changeReal (tmEqConv' (TmEqSym elimSubst) fiberEq) fiberEq real-elim)

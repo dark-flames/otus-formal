@@ -3,6 +3,7 @@ module Otus.Semantics.Soundness.Rules.Pi where
 
 open import Otus.Utils
 open import Otus.Syntax
+import Otus.Syntax.Typed.Properties.Reason as Reason
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.Univ
 open import Otus.Semantics.Completeness.Relation.PER
@@ -104,33 +105,44 @@ module PiInstance {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A B : Term} 
 
 piTerm : Γ ⊢ A ∷ Univ u₁ → Γ ◁ A ⊢ B ∷ Univ u₂ → ValidTerm Γ A (Univ u₁) → ValidTerm (Γ ◁ A) B (Univ u₂) →
   ValidTerm Γ (Pi A B) (Univ (u₁ ⊔ᵤ u₂))
-piTerm {Γ} {A} {u₁} {B} {u₂} a b va vb {Δ} {σ} {ρ} env
-  with asTypes (proj₂ (Model.validTerm (P.tmFund (TmPi a b))) (envMember env))
-... | related (ETmPi l _) (ETmPi r _) (PERUnivPi dom cod) with evalCong refl refl l r
-... | refl = let
+piTerm {Γ} {A} {u₁} {B} {u₂} Γ⊢A∈u₁ Γ◁A⊢B∈u₂ Γ⊨A∈u₁ Γ◁A⊨B∈u₂ {Δ} {σ} {ρ} env
+  with asTypes (proj₂ (Model.validTerm (P.tmFund (TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₂))) (envMember env))
+...| related (ETmPi ⟦A⟧⇝T _) (ETmPi ⟦A⟧⇝U _) (PERUnivPi dom cod) with evalCong refl refl ⟦A⟧⇝T ⟦A⟧⇝U
+...  | refl = let
     u = u₁ ⊔ᵤ u₂
-    Aty = tyRussel a
-    Bty = tyRussel b
-    module I = PiInstance env Aty Bty (decode va) (decode vb) l dom cod
-    s = envTyped env
-    pi = TmPi a b
+    Γ⊢A = tyRussel Γ⊢A∈u₁
+    Γ◁A⊢B = tyRussel Γ◁A⊢B∈u₂
+    Γ⊢PiAB∈u = TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₂
+    Δ⊢σ⇒Γ = envTyped env
+    module I = PiInstance env Γ⊢A Γ◁A⊢B (decode Γ⊨A∈u₁) (decode Γ◁A⊨B∈u₂) ⟦A⟧⇝T dom cod
+
     norm : NormalAt Δ (Pi A B [ σ ]ₑ) (Univ u [ σ ]ₑ) (↓ VPi _ (⟨ B ⟩ ρ) ∷ VUniv u)
-    norm = λ {Ξ} wk → let
-        g = wkSub wk
-        tail = envWeak env wk
-        sg = envTyped tail
-        d = instanceTy l dom (instanceTypeAt (decode va tail) l dom)
-        N , rb , eqA = readUniverse tail (va tail) l
-        ext = liftEnv tail Aty d
-        n : NVar (ctxLength Ξ) ~ NVar (ctxLength Ξ) ∈ Ne
-        n = λ k → _ , RbNVar , RbNVar
-        fibers = cod (Readback.reflectNe u dom n)
-        M , rb′ , eqB = readUniverse ext (vb ext) (unclose (runₗ fibers))
-        assoc = TmEqConv (TmEqSubstSubst pi s g) (tyEqUSubst sg)
-        eq = TmEqTrans assoc (TmEqTrans (TmEqPiSubst pi sg) (TmEqPi eqA eqB))
-        types = tyEqTrans (tyEqSubst₁ (tyEqUSubst s) g) (tyEqUSubst g)
-      in Pi N M , RbTy (RbPi rb (runₗ fibers) rb′) , tmEqConv' eq types
-  in instanceTm ETmUniv (ETmPi l _) (inUniverse (PERUnivPi dom cod) I.type (TmSubst pi s) (tyEqUSubst s) norm)
+    norm = λ {Ξ} {k} wk → let
+        open Reason.TmEqReason
+        δ = σ ∘ drop k
+        Ξ⊢dropK⇒Δ = wkSub wk
+        envδ = envWeak env wk
+        Ξ⊢δ⇒Γ = envTyped envδ
+        domδ = instanceTy ⟦A⟧⇝T dom (instanceTypeAt (decode Γ⊨A∈u₁ envδ) ⟦A⟧⇝T dom)
+        N , ⌈T⌉≡N , Ξ⊢Aδ≡N = readUniverse envδ (Γ⊨A∈u₁ envδ) ⟦A⟧⇝T
+        env↑δ = liftEnv envδ Γ⊢A domδ
+        var~var : NVar (ctxLength Ξ) ~ NVar (ctxLength Ξ) ∈ Ne
+        var~var = λ k → _ , RbNVar , RbNVar
+        fibers = cod (Readback.reflectNe u dom var~var)
+        ⟦B⟧⇝V = unclose (runₗ fibers)
+        M , ⌈V⌉≡M , Ξ◁Aδ⊢B↑δ≡M = readUniverse env↑δ (Γ◁A⊨B∈u₂ env↑δ) ⟦B⟧⇝V
+        Ξ⊢Pi≡PiNM = Ξ ⊢begin-tm
+            Pi A B [ σ ]ₑ [ drop k ]ₑ
+          tm-≡⟨ TmEqConv (TmEqSubstSubst Γ⊢PiAB∈u Δ⊢σ⇒Γ Ξ⊢dropK⇒Δ) (tyEqUSubst Ξ⊢δ⇒Γ) ⟩
+            Pi A B [ δ ]ₑ
+          tm-≡⟨ TmEqPiSubst Γ⊢PiAB∈u Ξ⊢δ⇒Γ ⟩
+            Pi (A [ δ ]ₑ) (B [ lift δ ]ₑ)
+          tm-≡⟨ TmEqPi Ξ⊢Aδ≡N Ξ◁Aδ⊢B↑δ≡M ⟩∣
+            Pi N M ∎∷ Univ u
+        Ξ⊢Uσ[dropK]≡U = tyEqTrans (tyEqSubst₁ (tyEqUSubst Δ⊢σ⇒Γ) Ξ⊢dropK⇒Δ) (tyEqUSubst Ξ⊢dropK⇒Δ)
+      in Pi N M , RbTy (RbPi ⌈T⌉≡N (runₗ fibers) ⌈V⌉≡M) , tmEqConv' Ξ⊢Pi≡PiNM Ξ⊢Uσ[dropK]≡U
+  in instanceTm ETmUniv (ETmPi ⟦A⟧⇝T _)
+       (inUniverse (PERUnivPi dom cod) I.type (TmSubst Γ⊢PiAB∈u Δ⊢σ⇒Γ) (tyEqUSubst Δ⊢σ⇒Γ) norm)
 
 lamTerm : Γ ⊢ A → Γ ◁ A ⊢ b ∷ B → ValidType Γ A → ValidTerm (Γ ◁ A) b B → ValidTerm Γ (Lam b) (Pi A B)
 lamTerm {Γ} {A} {b} {B} Aty body va vb {Δ} {σ} {ρ} env

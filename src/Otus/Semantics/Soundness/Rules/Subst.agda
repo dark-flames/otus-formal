@@ -3,6 +3,7 @@ module Otus.Semantics.Soundness.Rules.Subst where
 
 open import Otus.Utils
 open import Otus.Syntax
+import Otus.Syntax.Typed.Properties.Reason as Reason
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Rules.Subst using (weakenDrop)
 open import Otus.Semantics.Soundness.Relation
@@ -88,15 +89,30 @@ liftPair s A d a = let
 
 familySubst : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Γ ◁ A ⊢ B → Ξ ⊢ δ ⇒ Δ → Ξ ⊢ a ∷ A [ σ ]ₑ [ δ ]ₑ →
   Ξ ⊢ B [ lift σ ]ₑ [ δ ◀ a ]ₑ ≡ⱼ B [ (σ ∘ δ) ◀ a ]ₑ
-familySubst s A B d a = let
-    liftS = liftSb s A
-    ext = SbExt d (tySubst A s) a
-  in tyEqTrans (tyEqSubstSubst B liftS ext) (tyEqSubst₂ B (SbComp liftS ext) (liftPair s A d a))
+familySubst {σ = σ} {B = B} {Ξ = Ξ} {δ = δ} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Ξ⊢δ⇒Δ Ξ⊢a∷Aσδ = let
+    open Reason.TyEqReason
+    liftσ = liftSb Δ⊢σ⇒Γ Γ⊢A
+    δ◀a = SbExt Ξ⊢δ⇒Δ (tySubst Γ⊢A Δ⊢σ⇒Γ) Ξ⊢a∷Aσδ
+    liftσ∘δ◀a≡σ∘δ◀a = liftPair Δ⊢σ⇒Γ Γ⊢A Ξ⊢δ⇒Δ Ξ⊢a∷Aσδ
+  in Ξ ⊢begin-ty
+       B [ lift σ ]ₑ [ δ ◀ a ]ₑ
+     ty-≡⟨ tyEqSubstSubst Γ◁A⊢B liftσ δ◀a ⟩
+       B [ lift σ ∘ (δ ◀ a) ]ₑ
+     ty-≡⟨ tyEqSubst₂ Γ◁A⊢B (SbComp liftσ δ◀a) liftσ∘δ◀a≡σ∘δ◀a ⟩∣
+       B [ (σ ∘ δ) ◀ a ]ₑ ∎
 
 sectionSubst : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a ∷ A →
   Δ ⊢ B [ idₛ ◀ a ]ₑ [ σ ]ₑ ≡ⱼ B [ σ ◀ a [ σ ]ₑ ]ₑ
-sectionSubst s A B a = tyEqTrans (tyEqSubstSubst B (section A a) s)
-  (tyEqSubst₂ B (SbComp (section A a) s) (sectionComp s A a))
+sectionSubst {Δ} {σ} {B = B} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Γ⊢a∷A = let
+    open Reason.TyEqReason
+    Γ⊢id◀a⇒Γ◁A = section Γ⊢A Γ⊢a∷A
+    Δ⊢section∘σ = SbComp Γ⊢id◀a⇒Γ◁A Δ⊢σ⇒Γ
+  in Δ ⊢begin-ty
+       B [ idₛ ◀ a ]ₑ [ σ ]ₑ
+     ty-≡⟨ tyEqSubstSubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A Δ⊢σ⇒Γ ⟩
+       B [ (idₛ ◀ a) ∘ σ ]ₑ
+     ty-≡⟨ tyEqSubst₂ Γ◁A⊢B Δ⊢section∘σ (sectionComp Δ⊢σ⇒Γ Γ⊢A Γ⊢a∷A) ⟩∣
+       B [ σ ◀ a [ σ ]ₑ ]ₑ ∎
 
 instantiateLift : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Δ ⊢ a ∷ A [ σ ]ₑ → Δ ⊢ lift σ ∘ idₛ ◀ a ≡ⱼ σ ◀ a ⇒ Γ ◁ A
 instantiateLift s A a = let
@@ -109,9 +125,17 @@ instantiateLift s A a = let
 
 instantiateFamily : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Γ ◁ A ⊢ B → Δ ⊢ a ∷ A [ σ ]ₑ →
   Δ ⊢ B [ lift σ ]ₑ [ idₛ ◀ a ]ₑ ≡ⱼ B [ σ ◀ a ]ₑ
-instantiateFamily s A B a = let liftS = liftSb s A
-                                sec = section (tySubst A s) a
-  in tyEqTrans (tyEqSubstSubst B liftS sec) (tyEqSubst₂ B (SbComp liftS sec) (instantiateLift s A a))
+instantiateFamily {Δ} {σ} {B = B} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Δ⊢a∷Aσ = let
+    open Reason.TyEqReason
+    liftσ = liftSb Δ⊢σ⇒Γ Γ⊢A
+    Δ⊢id◀a⇒Δ◁Aσ = section (tySubst Γ⊢A Δ⊢σ⇒Γ) Δ⊢a∷Aσ
+    Δ⊢liftσ∘section = SbComp liftσ Δ⊢id◀a⇒Δ◁Aσ
+  in Δ ⊢begin-ty
+       B [ lift σ ]ₑ [ idₛ ◀ a ]ₑ
+     ty-≡⟨ tyEqSubstSubst Γ◁A⊢B liftσ Δ⊢id◀a⇒Δ◁Aσ ⟩
+       B [ lift σ ∘ (idₛ ◀ a) ]ₑ
+     ty-≡⟨ tyEqSubst₂ Γ◁A⊢B Δ⊢liftσ∘section (instantiateLift Δ⊢σ⇒Γ Γ⊢A Δ⊢a∷Aσ) ⟩∣
+       B [ σ ◀ a ]ₑ ∎
 
 typeSub : Δ ⊢ A → Γ ⊢ γ ⇒ Δ → ValidType Δ A → ValidSub Γ γ Δ → ValidType Γ (A [ γ ]ₑ)
 typeSub A g va vg env = let

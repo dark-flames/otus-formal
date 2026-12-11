@@ -12,6 +12,8 @@ open import Otus.Semantics.Soundness.Relation
 open import Otus.Semantics.Soundness.Stability
 open import Otus.Semantics.Soundness.Coherence
 
+open import Relation.Binary.PropositionalEquality using (subst₂)
+
 open Product
 open PropositionalEq
 open GluedTy
@@ -140,40 +142,45 @@ open import Otus.Semantics.Completeness.Relation.PER
 ValidCtx : Context → Set
 ValidCtx Γ = Σ[ ρ ∈ Env ] ↑ Γ ⇝ ρ × ∥ ρ ∥≡ ctxLength Γ × GluedEnv Γ Γ idₛ ρ
 
+pattern ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ id~ρ = ρ , ↑Γ⇝ρ , ∥ρ∥≡∥Γ∥ , id~ρ
+
 empty : ValidCtx ε
-empty = [] , ECEmpty , ESEmpty , emptyEnv (SbId CEmp)
+empty = ctxInstance [] ECEmpty ESEmpty (emptyEnv (SbId CEmp))
 
 extend : ValidCtx Γ → Γ ⊢ A → ValidType Γ A → ValidCtx (Γ ◁ A)
-extend {Γ} (ρ , ctx , len , env) A tp = let
-    wk₁ = wkExt (wkId (tyWfCtx A)) A
-    tail = envChange (SbEqIdₗ (SbId (tyWfCtx A)) (display A)) (envWeak env wk₁)
-    instanceTy {T} {u} ty p t = tp tail
-    var = TmVarᶻ A
-    fresh : NVar (ctxLength Γ) ~ NVar (ctxLength Γ) ∈ Ne
-    fresh = λ k → _ , RbNVar , RbNVar
-    h = Readback.reflectNe u p fresh
-    value = realizes p h (reflect p fresh var t (freshNeutral A))
-  in _ , ECExt ctx ty len , ESExt len , envChange (SbEqExtVar var) (envExtend tail A ty value)
+extend {Γ} (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ id~ρ) Γ⊢A Γ⊨A = let
+    ⊢Γ = tyWfCtx Γ⊢A
+    wk₁ = wkExt (wkId ⊢Γ) Γ⊢A
+    drop1~ρ = envChange (SbEqIdₗ (SbId ⊢Γ) (display Γ⊢A)) (envWeak id~ρ wk₁)
+    instanceTy {T} {u} ⟦A⟧⇝T T~T realA = Γ⊨A drop1~ρ
+    Γ◁A⊢Var0 = TmVarᶻ Γ⊢A
+    var~var : NVar (ctxLength Γ) ~ NVar (ctxLength Γ) ∈ Ne
+    var~var = λ k → _ , RbNVar , RbNVar
+    realVar = realizes T~T (Readback.reflectNe u T~T var~var)
+      (reflect T~T var~var Γ◁A⊢Var0 realA (freshNeutral Γ⊢A))
+    id~ρ′ = envChange (SbEqExtVar Γ◁A⊢Var0) (envExtend drop1~ρ Γ⊢A ⟦A⟧⇝T realVar)
+  in ctxInstance _ (ECExt ↑Γ⇝ρ ⟦A⟧⇝T ∥ρ∥≡∥Γ∥) (ESExt ∥ρ∥≡∥Γ∥) id~ρ′
 
-readInstance : Γ ⊢ a ∷ A → ValidCtx Γ → ValidTerm Γ a A → Nbe Γ A a b → Γ ⊢ a ≡ⱼ b ∷ A
-readInstance a (_ , ctx , len , env) p (nbe ctx′ len′ ty′ tm′ rb) with p env
-... | instanceTm ty tm (realizes _ _ t) = let
-    envEq = evalCtxCong refl ctx′ ctx
-    vEq = evalCong refl envEq tm′ tm
-    TEq = evalCong refl envEq ty′ ty
-    align : ∀ {q q′ k k′ b} → q ≡ q′ → k ≡ k′ → ⌈ q ⌉ k ≡ᵣ b → ⌈ q′ ⌉ k′ ≡ᵣ b
-    align = λ { refl refl r → r }
-    eq = readAt (typed t) (termReadback t) (align (cong₂ ↓_∷_ vEq TEq) (envLenCong envEq len′ len) rb)
-  in TmEqTrans (TmEqSym (TmEqSubstId a)) (TmEqConv eq (tyEqSubstId (tmWfTy a)))
+readInstance : Γ ⊢ a ∷ A → ValidCtx Γ → ValidTerm Γ a A → Γ ⊢ a ∷ A ⇓ b → Γ ⊢ a ≡ⱼ b ∷ A
+readInstance {b = b} Γ⊢a∷A (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ id~ρ) Γ⊨a∷A
+             (nbe ↑Γ⇝θ ∥θ∥≡x ⟦A⟧θ⇝U ⟦a⟧θ⇝w ⌈w⌉≡b) with Γ⊨a∷A id~ρ
+...| instanceTm ⟦A⟧ρ⇝T ⟦a⟧ρ⇝v (realizes _ _ real-a) = let
+    θ≡ρ = evalCtxCong refl ↑Γ⇝θ ↑Γ⇝ρ
+    x≡∥Γ∥ = envLenCong θ≡ρ ∥θ∥≡x ∥ρ∥≡∥Γ∥
+    w≡v = evalCong refl θ≡ρ ⟦a⟧θ⇝w ⟦a⟧ρ⇝v
+    U≡T = evalCong refl θ≡ρ ⟦A⟧θ⇝U ⟦A⟧ρ⇝T
+    ⌈v⌉≡b = subst₂ (λ q k → ⌈ q ⌉ k ≡ᵣ b) (cong₂ ↓_∷_ w≡v U≡T) x≡∥Γ∥ ⌈w⌉≡b
+  in readTmId Γ⊢a∷A (readAt (typed real-a) (termReadback real-a) ⌈v⌉≡b)
 
-readTypeInstance : Γ ⊢ A → ValidCtx Γ → ValidType Γ A → NbeTy Γ A B → Γ ⊢ A ≡ⱼ B
-readTypeInstance A (_ , ctx , len , env) p (nbeTy ctx′ len′ ty′ rb) with p env
-... | instanceTy ty _ t = let
-    envEq = evalCtxCong refl ctx′ ctx
-    align : ∀ {v w k k′ b} → v ≡ w → k ≡ k′ → ⌈ v ⌉ᵗʸ k ≡ᵣ b → ⌈ w ⌉ᵗʸ k′ ≡ᵣ b
-    align = λ { refl refl r → r }
-    eq = readTyAt (formed t) (quoteType t) (align (evalCong refl envEq ty′ ty) (envLenCong envEq len′ len) rb)
-  in tyEqTrans (tyEqSym (tyEqSubstId A)) eq
+readTypeInstance : Γ ⊢ A → ValidCtx Γ → ValidType Γ A → Γ ⊢ A ⇓ᵗʸ B → Γ ⊢ A ≡ⱼ B
+readTypeInstance {B = B} Γ⊢A (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ id~ρ) Γ⊨A
+                 (nbeTy ↑Γ⇝θ ∥θ∥≡x ⟦A⟧θ⇝U ⌈U⌉≡B) with Γ⊨A id~ρ
+...| instanceTy ⟦A⟧ρ⇝T _ realA = let
+    θ≡ρ = evalCtxCong refl ↑Γ⇝θ ↑Γ⇝ρ
+    x≡∥Γ∥ = envLenCong θ≡ρ ∥θ∥≡x ∥ρ∥≡∥Γ∥
+    U≡T = evalCong refl θ≡ρ ⟦A⟧θ⇝U ⟦A⟧ρ⇝T
+    ⌈T⌉≡B = subst₂ (λ T k → ⌈ T ⌉ᵗʸ k ≡ᵣ B) U≡T x≡∥Γ∥ ⌈U⌉≡B
+  in readTyId Γ⊢A (readTyAt (formed realA) (quoteType realA) ⌈T⌉≡B)
 
 instanceTypeAt : TypeInstance Δ σ ρ A → ⟦ A ⟧ ρ ⇝ T → (p : PERUniv u T U) → RealTy p Δ (A [ σ ]ₑ)
 instanceTypeAt (instanceTy {level = l} run q t) run′ p with evalCong refl refl run run′

@@ -3,6 +3,7 @@ module Otus.Semantics.Soundness.Weakening where
 
 open import Otus.Utils
 open import Otus.Syntax
+import Otus.Syntax.Typed.Properties.Reason as Reason
 open import Otus.Semantics.Normal
 open import Data.Nat.Properties using (m+n∸n≡m; +-identityʳ)
 open import Relation.Binary.PropositionalEquality using (subst)
@@ -55,9 +56,18 @@ wkTmComp a r s = let
 
 wkTyComp : Δ ⊢ A → Wk Γ n Δ → Wk Ξ k Γ →
   Ξ ⊢ A [ drop n ]ₑ [ drop k ]ₑ ≡ⱼ A [ drop (k + n) ]ₑ
-wkTyComp A r s = let d = wkSub r
-                     g = wkSub s
-  in tyEqTrans (tyEqSubstSubst A d g) (tyEqSubst₂ A (SbComp d g) (proj₂ (dropCompEq d g)))
+wkTyComp {A = A} {n = n} {Ξ = Ξ} {k = k} Δ⊢A Γ≥Δ Ξ≥Γ = let
+    open Reason.TyEqReason
+    Γ⊢dropN⇒Δ = wkSub Γ≥Δ
+    Ξ⊢dropK⇒Γ = wkSub Ξ≥Γ
+    Ξ⊢drops⇒Δ = SbComp Γ⊢dropN⇒Δ Ξ⊢dropK⇒Γ
+    _ , Ξ⊢drops≡dropK+N = dropCompEq Γ⊢dropN⇒Δ Ξ⊢dropK⇒Γ
+  in Ξ ⊢begin-ty
+       A [ drop n ]ₑ [ drop k ]ₑ
+     ty-≡⟨ tyEqSubstSubst Δ⊢A Γ⊢dropN⇒Δ Ξ⊢dropK⇒Γ ⟩
+       A [ drop n ∘ drop k ]ₑ
+     ty-≡⟨ tyEqSubst₂ Δ⊢A Ξ⊢drops⇒Δ Ξ⊢drops≡dropK+N ⟩∣
+       A [ drop (k + n) ]ₑ ∎
 
 -- The syntax and semantics of a neutral agree after every weakening.
 NeutralAt : Context → Term → Type → Neutral → Set
@@ -105,17 +115,45 @@ normalEq eq conv h r = let c , rb , q = h r
 typeEqAt : Γ ⊢ A ≡ⱼ B → TypeAt Γ A T → TypeAt Γ B T
 typeEqAt eq h r = let C , rb , q = h r in C , rb , tyEqTrans (tyEqSym (tyEqSubst₁ eq (wkSub r))) q
 
+-- Readback in the identity environment produces an equality at A [ idₛ ]ₑ.
+readTmId : Γ ⊢ a ∷ A → Γ ⊢ a [ idₛ ]ₑ ≡ⱼ b ∷ A [ idₛ ]ₑ → Γ ⊢ a ≡ⱼ b ∷ A
+readTmId {Γ} {a} {A} {b} Γ⊢a∷A Γ⊢a[id]≡b = let
+    open Reason.TmEqReason
+    Γ⊢A[id]≡A = tyEqSubstId (tmWfTy Γ⊢a∷A)
+  in Γ ⊢begin-tm
+       a
+     tm-≡⟨ TmEqSubstId Γ⊢a∷A ⟨
+       a [ idₛ ]ₑ
+     tm-≡⟨ TmEqConv Γ⊢a[id]≡b Γ⊢A[id]≡A ⟩∣
+       b ∎∷ A
+
+readTyId : Γ ⊢ A → Γ ⊢ A [ idₛ ]ₑ ≡ⱼ B → Γ ⊢ A ≡ⱼ B
+readTyId {Γ} {A} {B} Γ⊢A Γ⊢A[id]≡B = let open Reason.TyEqReason
+  in Γ ⊢begin-ty
+       A
+     ty-≡⟨ tyEqSubstId Γ⊢A ⟨
+       A [ idₛ ]ₑ
+     ty-≡⟨ Γ⊢A[id]≡B ⟩∣
+       B ∎
+
 readAt : Γ ⊢ a ∷ A → NormalAt Γ a A (↓ v ∷ T) → ⌈ ↓ v ∷ T ⌉ (ctxLength Γ) ≡ᵣ b → Γ ⊢ a ≡ⱼ b ∷ A
-readAt a h rb with h (wkId (tmWfCtx a))
-... | _ , rb′ , eq with quoteCong refl refl rb′ rb
-... | refl = TmEqTrans (TmEqSym (TmEqSubstId a)) (TmEqConv eq (tyEqSubstId (tmWfTy a)))
+readAt Γ⊢a∷A normal ⌈v⌉≡b with normal (wkId (tmWfCtx Γ⊢a∷A))
+...| c , ⌈v⌉≡c , Γ⊢a[id]≡c with quoteCong refl refl ⌈v⌉≡c ⌈v⌉≡b
+...  | refl = readTmId Γ⊢a∷A Γ⊢a[id]≡c
 
 readTyAt : Γ ⊢ A → TypeAt Γ A T → ⌈ T ⌉ᵗʸ (ctxLength Γ) ≡ᵣ B → Γ ⊢ A ≡ⱼ B
-readTyAt A h rb with h (wkId (tyWfCtx A))
-... | _ , rb′ , eq with quoteTyCong refl refl rb′ rb
-... | refl = tyEqTrans (tyEqSym (tyEqSubstId A)) eq
+readTyAt Γ⊢A normal ⌈T⌉≡B with normal (wkId (tyWfCtx Γ⊢A))
+...| C , ⌈T⌉≡C , Γ⊢A[id]≡C with quoteTyCong refl refl ⌈T⌉≡C ⌈T⌉≡B
+...  | refl = readTyId Γ⊢A Γ⊢A[id]≡C
 
 -- Two types glued to the same semantic type are judgmentally equal.
 sameType : Γ ⊢ A → Γ ⊢ B → TypeAt Γ A T → TypeAt Γ B T → Γ ⊢ A ≡ⱼ B
-sameType A B p q = let _ , rb , _ = p (wkId (tyWfCtx A))
-  in tyEqTrans (readTyAt A p rb) (tyEqSym (readTyAt B q rb))
+sameType {Γ} {A} {B} Γ⊢A Γ⊢B normalA normalB = let
+    open Reason.TyEqReason
+    C , ⌈T⌉≡C , _ = normalA (wkId (tyWfCtx Γ⊢A))
+  in Γ ⊢begin-ty
+       A
+     ty-≡⟨ readTyAt Γ⊢A normalA ⌈T⌉≡C ⟩
+       C
+     ty-≡⟨ readTyAt Γ⊢B normalB ⌈T⌉≡C ⟨∣
+       B ∎

@@ -64,16 +64,15 @@ natRealWk (realNeutral a p) r = let
   in realNeutral (TmTyConv t (tyEqNatSubst g)) (neutralEq (tmEqRefl t) (tyEqNatSubst g) (neutralWk a p r))
 
 natRealRead : NatReal Γ a v → Σ[ b ∈ Term ] ⌈ ↓ v ∷ VNat ⌉ (ctxLength Γ) ≡ᵣ b × Γ ⊢ a ≡ⱼ b ∷ Nat
-natRealRead (realZero eq) = Zero , RbZero , eq
-natRealRead (realSucc eq p) = let b , rb , q = natRealRead p
-  in Succ b , RbSucc rb , TmEqTrans eq (TmEqSucc q)
-natRealRead (realNeutral a p) = let
-    b , rb , eq = p (wkId (tmWfCtx a))
-  in b , RbNNat rb , TmEqTrans (TmEqSym (TmEqSubstId a)) (TmEqConv eq (tyEqNatSubst (SbId (tmWfCtx a))))
+natRealRead (realZero Γ⊢a≡Z) = Zero , RbZero , Γ⊢a≡Z
+natRealRead (realSucc Γ⊢a≡Sb real-b) with natRealRead real-b
+...| c , ⌈v⌉≡c , Γ⊢b≡c = Succ c , RbSucc ⌈v⌉≡c , TmEqTrans Γ⊢a≡Sb (TmEqSucc Γ⊢b≡c)
+natRealRead (realNeutral Γ⊢a∷Nat neutral) with neutral (wkId (tmWfCtx Γ⊢a∷Nat))
+...| b , ⌈e⌉≡b , Γ⊢a[id]≡b = b , RbNNat ⌈e⌉≡b , readTmId Γ⊢a∷Nat Γ⊢a[id]≡b
 
 natRealNormal : NatReal Γ a v → NormalAt Γ a Nat (↓ v ∷ VNat)
-natRealNormal p r = let b , rb , eq = natRealRead (natRealWk p r)
-  in b , rb , tmEqConv' eq (tyEqNatSubst (wkSub r))
+natRealNormal real-a wk with natRealRead (natRealWk real-a wk)
+...| b , ⌈v⌉≡b , Δ⊢a[drop]≡b = b , ⌈v⌉≡b , tmEqConv' Δ⊢a[drop]≡b (tyEqNatSubst (wkSub wk))
 
 natRealRespect : PERNat v w → NatReal Γ a v → NatReal Γ a w
 natRealRespect PERZero (realZero eq) = realZero eq

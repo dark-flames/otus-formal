@@ -1,0 +1,135 @@
+{-# OPTIONS --without-K --safe #-}
+module Otus.Semantics.Completeness.Rules.Nat where
+
+open import Otus.Utils
+open import Otus.Syntax.Untyped
+open import Otus.Semantics.Normal
+open import Otus.Semantics.Completeness.Relation
+open import Otus.Semantics.Completeness.Relation.Evaluation
+open import Otus.Semantics.Completeness.Validity
+open import Otus.Semantics.Completeness.Rules.Subst
+
+open Related
+open Product
+open PropositionalEq
+
+private
+  variable
+    Γ : Context
+    ρ θ : Env
+    A B a b c d : Term
+    t s v w : Value
+    u : Universe
+
+natTypes : TypesAt univ₀ ρ θ Nat Nat
+natTypes = related ETmNat ETmNat Layer.PERUnivNat
+
+natEnv : PEREnv Γ ρ θ → PERNat v w → PEREnv (Γ ◁ Nat) (ρ ++ v) (θ ++ w)
+natEnv env = PEREnvExt env (pack natTypes)
+
+atNat : TermsAt u ρ θ a b Nat → Related (⟦ a ⟧ ρ ⇝_) (⟦ b ⟧ θ ⇝_) PERNat
+atNat {θ = θ} (atType ty tm) = related (runₗ tm) (runᵣ tm) (retypeₗ ty (natTypes {θ = θ}) (result tm))
+
+validZero : Γ ⊨ Zero ≡ Zero ∷ Nat
+validZero = univ₀ , λ env → atType natTypes (related ETmZero ETmZero PERZero)
+
+validSucc : Γ ⊨ a ≡ b ∷ Nat → Γ ⊨ Succ a ≡ Succ b ∷ Nat
+validSucc (_ , p) = univ₀ , λ env → let t = atNat (p env)
+  in atType natTypes (related (ETmSucc (runₗ t)) (ETmSucc (runᵣ t)) (PERSuc (result t)))
+
+validNatEta : Γ ⊨ c ≡ c ∷ Nat → Γ ⊨ NatElim Nat Zero (Succ (Var 0)) c ≡ c ∷ Nat
+validNatEta (_ , p) = univ₀ , λ env → let
+    t = atNat (p env)
+    v , elim , eq = natEtaEval (result t)
+  in atType natTypes (related (ETmNatElim ETmZero (runₗ t) elim) (runᵣ t) eq)
+
+-- Work with evaluated closures so the same induction covers substituted motives.
+module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closure)
+  (motive : ∀ {v w} → PERNat v w → Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u))
+  (base : At.El u (result (motive PERZero)) z z′)
+  (step : ∀ {v w i j} (p : PERNat v w) → At.El u (result (motive p)) i j →
+    Related (⟦ e ⟧⇐ [ v ,, i ]ₐ ⇝_) (⟦ f ⟧⇐ [ w ,, j ]ₐ ⇝_) (At.El u (result (motive (PERSuc p))))) where
+
+  elim : (p : PERNat v w) → Related (NatElim⟨ E ∣ z ∣ e ∣ v ⟩⇝_) (NatElim⟨ F ∣ z′ ∣ f ∣ w ⟩⇝_)
+    (At.El u (result (motive p)))
+  elim PERZero = related ENatElimZero ENatElimZero base
+  elim (PERSuc p) = let ih = elim p
+                        s = step p (result ih)
+    in related (ENatElimSucc (runₗ ih) (runₗ s)) (ENatElimSucc (runᵣ ih) (runᵣ s)) (result s)
+  elim (PERNatRefl n) = let ty = motive (PERNatRefl n)
+    in related (ENatElimN (runₗ ty)) (ENatElimN (runᵣ ty)) (Readback.reflectNe u (result ty) λ x → let
+        var = PERNatRefl (λ k → _ , RbNVar {y = x} , RbNVar)
+        U = motive var
+        W = motive (PERSuc var)
+        V = motive PERZero
+        ih = Readback.reflectNe u (result U) (λ k → _ , RbNVar {y = suc x} , RbNVar)
+        s = step var ih
+        A , Aₗ , Aᵣ = Readback.readType u (result U) (suc x)
+        a , aₗ , aᵣ = Readback.readTerm u (result V) base x
+        b , bₗ , bᵣ = Readback.readTerm u (result W) (result s) (suc (suc x))
+        c , cₗ , cᵣ = n x
+      in readNatElim A a b c ,
+        RbNNatElim (runₗ U) Aₗ (runₗ V) aₗ (runₗ W) (runₗ s) bₗ cₗ ,
+        RbNNatElim (runᵣ U) Aᵣ (runᵣ V) aᵣ (runᵣ W) (runᵣ s) bᵣ cᵣ)
+
+module Cases {Γ : Context} {u k l : Universe} {A A′ a a′ b b′ : Term} {ρ θ : Env}
+  (dom : ∀ {ρ θ} → PEREnv (Γ ◁ Nat) ρ θ → TypesAt u ρ θ A A′)
+  (z : TermsAt k ρ θ a a′ (A [ idₛ ◀ Zero ]ₑ))
+  (s : ∀ {ρ θ} → PEREnv (Γ ◁ Nat ◁ A) ρ θ → TermsAt l ρ θ b b′ (A [ drop 2 ◀ Succ (Var 1) ]ₑ))
+  (env : PEREnv Γ ρ θ) where
+
+  family : PERNat v w → TypesAt u (ρ ++ v) (θ ++ w) A A′
+  family p = dom (natEnv env p)
+
+  motive : PERNat v w → Related (⟦ ⟨ A ⟩ ρ ⟧⇐ [ v ]ₐ ⇝_) (⟦ ⟨ A′ ⟩ θ ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u)
+  motive p = let m = family p in related (EClosure₁ (runₗ m)) (EClosure₁ (runᵣ m)) (result m)
+
+  base : At.El u (result (motive PERZero)) (left (terms z)) (right (terms z))
+  base = retypeₗ (types z) (underSb (ESbExt ESbId ETmZero) (ESbExt ESbId ETmZero) (family PERZero)) (result (terms z))
+
+  step : ∀ {v w i j} (p : PERNat v w) → At.El u (result (motive p)) i j →
+    Related (⟦ ⟨ b ⟩ ρ ⟧⇐ [ v ,, i ]ₐ ⇝_) (⟦ ⟨ b′ ⟩ θ ⟧⇐ [ w ,, j ]ₐ ⇝_)
+            (At.El u (result (motive (PERSuc p))))
+  step {v} {w} {i} {j} p q = let
+      e = natEnv env p
+      aa = leftTypes dom e
+      atType ty tm = s (PEREnvExt e (pack aa) (retypeₗ (family p) aa q))
+      sub : ∀ {ρ v i} → ⟦ drop 2 ◀ Succ (Var 1) ⟧ˢ ρ ++ v ++ i ⇝ ρ ++ VSucc v
+      sub = ESbExt (ESbDropₛ (ESbDropₛ ESbId)) (ETmSucc (ETmVarˢ ETmVarᶻ _))
+    in related (EClosure₂ (runₗ tm)) (EClosure₂ (runᵣ tm))
+               (retypeₗ ty (underSb sub (sub {i = j}) (family (PERSuc p))) (result tm))
+
+  open Elimination u (⟨ A ⟩ ρ) (⟨ A′ ⟩ θ) (left (terms z)) (right (terms z)) (⟨ b ⟩ ρ) (⟨ b′ ⟩ θ)
+    motive base step public
+
+validNatElim : ∀ {A′ a′ b′ c′} → Γ ◁ Nat ⊨ A ≡ A′ →
+  Γ ⊨ a ≡ a′ ∷ A [ idₛ ◀ Zero ]ₑ →
+  Γ ◁ Nat ◁ A ⊨ b ≡ b′ ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ → Γ ⊨ c ≡ c′ ∷ Nat →
+  Γ ⊨ NatElim A a b c ≡ NatElim A′ a′ b′ c′ ∷ A [ idₛ ◀ c ]ₑ
+validNatElim (u , dom) (_ , z) (_ , s) arg@(_ , n) = u , λ env → let
+    module C = Cases dom (z env) s env
+    c = atNat (n env)
+    c′ = atNat (proj₂ (validTrans arg (validSym arg)) env)
+    ty = underSb (ESbExt ESbId (runₗ c)) (ESbExt ESbId (runᵣ c)) (C.family (result c))
+    ty′ = underSb (ESbExt ESbId (runₗ c′)) (ESbExt ESbId (runᵣ c′)) (leftTypes dom (natEnv env (result c′)))
+    r = C.elim (result c)
+  in atType ty′ (related (ETmNatElim (runₗ (terms (z env))) (runₗ c) (runₗ r))
+                         (ETmNatElim (runᵣ (terms (z env))) (runᵣ c) (runᵣ r))
+                         (retypeₗ ty ty′ (result r)))
+
+natBetaZero : Γ ◁ Nat ⊨ A ≡ A → Γ ⊨ a ≡ a ∷ A [ idₛ ◀ Zero ]ₑ →
+  Γ ◁ Nat ◁ A ⊨ b ≡ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ →
+  Γ ⊨ NatElim A a b Zero ≡ a ∷ A [ idₛ ◀ Zero ]ₑ
+natBetaZero dom z s = mapRight beta (validNatElim dom z s validZero)
+  where
+    beta : ∀ {A a b ρ t} → ⟦ NatElim A a b Zero ⟧ ρ ⇝ t → ⟦ a ⟧ ρ ⇝ t
+    beta (ETmNatElim a ETmZero ENatElimZero) = a
+
+natBetaSucc : Γ ◁ Nat ⊨ A ≡ A → Γ ⊨ a ≡ a ∷ A [ idₛ ◀ Zero ]ₑ →
+  Γ ◁ Nat ◁ A ⊨ b ≡ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ → Γ ⊨ c ≡ c ∷ Nat →
+  Γ ⊨ NatElim A a b (Succ c) ≡ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ idₛ ◀ Succ c ]ₑ
+natBetaSucc dom z s n = mapRight beta (validNatElim dom z s (validSucc n))
+  where
+    beta : ∀ {A a b c ρ t} → ⟦ NatElim A a b (Succ c) ⟧ ρ ⇝ t → ⟦ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ⟧ ρ ⇝ t
+    beta (ETmNatElim a (ETmSucc c) (ENatElimSucc ih (EClosure₂ b))) =
+      ETmSubst (ESbExt (ESbExt ESbId c) (ETmNatElim a c ih)) b

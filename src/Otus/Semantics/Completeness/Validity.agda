@@ -120,3 +120,8 @@ complete (ρ , x , ctx , len , env) (u , proof) = let
     atType p tm = proof env
     c , l , r = Readback.readTerm u (result p) (result tm) x
   in c , nbe ctx len (runₗ p) (runₗ tm) l , nbe ctx len (runᵣ p) (runᵣ tm) r
+
+-- Computational rules that preserve the evaluated value can reuse its PER witness.
+mapRight : (∀ {θ t} → ⟦ b ⟧ θ ⇝ t → ⟦ c ⟧ θ ⇝ t) → Γ ⊨ a ≡ b ∷ A → Γ ⊨ a ≡ c ∷ A
+mapRight f (u , p) = u , λ env → let atType ty t = p env
+  in atType ty (related (runₗ t) (f (runᵣ t)) (result t))

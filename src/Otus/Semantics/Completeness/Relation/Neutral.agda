@@ -32,3 +32,6 @@ instance
 
 Ne : PER Neutral 0ℓ
 Ne = record { rel = PERNe ; isPER = perNe }
+
+varNe : ∀ x → NVar x ~ NVar x ∈ Ne
+varNe x k = _ , RbNVar , RbNVar

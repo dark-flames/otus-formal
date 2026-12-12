@@ -154,8 +154,7 @@ extend {Γ} (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ id~ρ) Γ⊢A Γ⊨A 
     drop1~ρ = envChange (SbEqIdₗ (SbId ⊢Γ) (display Γ⊢A)) (envWeak id~ρ wk₁)
     instanceTy {T} {u} ⟦A⟧⇝T T~T realA = Γ⊨A drop1~ρ
     Γ◁A⊢Var0 = TmVarᶻ Γ⊢A
-    var~var : NVar (ctxLength Γ) ~ NVar (ctxLength Γ) ∈ Ne
-    var~var = λ k → _ , RbNVar , RbNVar
+    var~var = varNe (ctxLength Γ)
     realVar = realizes T~T (Readback.reflectNe u T~T var~var)
       (reflect T~T var~var Γ◁A⊢Var0 realA (freshNeutral Γ⊢A))
     id~ρ′ = envChange (SbEqExtVar Γ◁A⊢Var0) (envExtend drop1~ρ Γ⊢A ⟦A⟧⇝T realVar)
@@ -197,6 +196,6 @@ instanceRealAt (instanceTm ty tm (realizes {l} q h t)) tm′ ty′ p with evalCo
 
 realizesAt : ∀ {u T U v Γ a A} → (p : T ~ U ∈ ⟦Univ⟧ u) → v ~ v ∈ᵣ At.El u p →
   RealTm p Γ a A v → Realizer Γ a A v T
-realizesAt {u} p h t = let q = UnivProperties.transTy u p (UnivProperties.symTy u p)
+realizesAt {u} p h t = let q = ~-left (⟦Univ⟧ u) p
                            self = coherentₗ p q h
   in realizes q self (Coherent.tm u p q q self t)

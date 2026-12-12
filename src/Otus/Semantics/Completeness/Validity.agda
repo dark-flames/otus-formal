@@ -5,6 +5,7 @@ open import Otus.Utils
 open import Otus.Syntax.Untyped
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.PER
+open import Otus.Semantics.Completeness.Relation.Neutral using (varNe)
 open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Completeness.Relation.Univ
 open import Otus.Semantics.Completeness.Relation.Env
@@ -127,7 +128,7 @@ validCtxExt : ⊨ Γ → Γ ⊨ A ≡ A → ⊨ (Γ ◁ A)
 validCtxExt (ctxValid ρ x ↑Γ⇝ρ ∥ρ∥≡x ρ~ρ) (u , Γ⊨A) with Γ⊨A ρ~ρ
 ... | A~A with evalCong refl refl (runₗ A~A) (runᵣ A~A)
 ...   | refl = let
-    varX~varX = Readback.reflectNe u (result A~A) (λ k → _ , RbNVar {y = x} , RbNVar)
+    varX~varX = Readback.reflectNe u (result A~A) (varNe x)
     ↑Γ◁A⇝ρ′ = ECExt ↑Γ⇝ρ (runₗ A~A) ∥ρ∥≡x
     ρ′~ρ′ = PEREnvExt ρ~ρ (pack A~A) varX~varX
   in ctxValid _ (suc x) ↑Γ◁A⇝ρ′ (ESExt ∥ρ∥≡x) ρ′~ρ′

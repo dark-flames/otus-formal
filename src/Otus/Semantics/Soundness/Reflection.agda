@@ -72,11 +72,10 @@ module FunctionReadback {u : Universe} {T U : Value} {E F : Closure} (dom : T ~ 
       s = wkExt (wkId (tyWfCtx ⊢D)) ⊢D
       x = ctxLength Δ
       var = TmVarᶻ ⊢D
-      reflVar : NVar x ~ NVar x ∈ Ne
-      reflVar = λ k → _ , RbNVar , RbNVar
+      reflVar = varNe x
       arg = reflectDom reflVar var (typeWeak dom d s) (freshNeutral ⊢D)
       vx = Readback.reflectNe u dom reflVar
-      h = UnivProperties.transEl u dom vx (UnivProperties.symEl u dom vx)
+      h = ~-left (⟦El⟧ dom) vx
       fibers = cod h
       bodyTy = family s h arg
       extVar = SbEqExtVar var
@@ -110,12 +109,13 @@ reflect (PERUnivUniv {j = j} lt) ne a A n = let
                  ty = tyEqTrans (tyEqSubst₁ conv (wkSub r)) (tyEqUSubst (wkSub r))
              in b , RbNTy rb , tyEqJdg (univ j) (TmEqConv eq ty)) tt
   in glueTm a A (λ r → let b , rb , eq = n r in b , RbTy (RbNTy rb) , eq) (p , toLower lt p val)
-reflect {u} p@(PERUnivPi dom cod) ne f A n = glueTm f A (FunctionReadback.normal dom cod (reflect dom) f A action) action
+reflect {u} {T} p@(PERUnivPi dom cod) {Γ} {A} {f} {e} ne Γ⊢f∷A realA n =
+  glueTm Γ⊢f∷A realA (FunctionReadback.normal dom cod (reflect dom) Γ⊢f∷A realA action) action
   where
-    action : Observations.termShape (gluing p) _ _ _ _
+    action : Observations.termShape (gluing p) Γ f A (↑ e ∷ T)
     action r h view eq arg B conv = let
         fn = TmTyConv (proj₂ (tmEqWf eq)) view
-        g = neutralEq eq view (neutralWk f n r)
+        g = neutralEq eq view (neutralWk Γ⊢f∷A n r)
         ap = TmApp fn (typed arg)
         neutral = neutralEq (tmEqRefl ap) conv (appNeutral fn (typed arg) g (termReadback arg))
         fibers = cod h

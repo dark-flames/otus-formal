@@ -52,11 +52,11 @@ module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closur
 
   elimNe : ∀ {n m} → n ~ m ∈ Ne → NNatElim E z e n ~ NNatElim F z′ f m ∈ Ne
   elimNe n x = let
-        var = PERNatRefl (λ k → _ , RbNVar {y = x} , RbNVar)
+        var = PERNatRefl (varNe x)
         U = motive var
         W = motive (PERSuc var)
         V = motive PERZero
-        ih = Readback.reflectNe u (result U) (λ k → _ , RbNVar {y = suc x} , RbNVar)
+        ih = Readback.reflectNe u (result U) (varNe (suc x))
         s = step var ih
         A , Aₗ , Aᵣ = Readback.readType u (result U) (suc x)
         a , aₗ , aᵣ = Readback.readTerm u (result V) base x

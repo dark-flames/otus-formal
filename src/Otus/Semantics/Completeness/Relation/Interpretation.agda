@@ -47,7 +47,7 @@ module Compatibility (i : ℕ)
   -- Level x is fresh on both sides. Read the two codomains at that variable
   -- one binder deeper, so the resulting Pi types share a body.
   readType (PERUnivPi dom cod) x = let
-      fresh = reflectNe dom (λ k → _ , RbNVar {y = x} , RbNVar)
+      fresh = reflectNe dom (varNe x)
       fibers = cod fresh
       A , l , r = readType dom x
       B , l′ , r′ = readType (result fibers) (suc x)
@@ -74,7 +74,7 @@ module Compatibility (i : ℕ)
   -- Apply both functions to the same fresh neutral and read the results
   -- at the instantiated codomain. RbLam closes that body on each side.
   readTerm (PERUnivPi dom cod) f x = let
-      fresh = reflectNe dom (λ k → _ , RbNVar {y = x} , RbNVar)
+      fresh = reflectNe dom (varNe x)
       fibers = cod fresh
       app = f fresh
       a , l , r = readTerm (result fibers) (result app) (suc x)

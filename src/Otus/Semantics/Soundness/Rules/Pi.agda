@@ -44,8 +44,7 @@ liftEnv {Δ} env A (instanceTy {level = u} ty p t) = let
     s = envTyped env
     As = formed t
     r = wkExt (wkId (tyWfCtx As)) As
-    n : NVar (ctxLength Δ) ~ NVar (ctxLength Δ) ∈ Ne
-    n = λ k → _ , RbNVar , RbNVar
+    n = varNe (ctxLength Δ)
     var = TmVarᶻ As
     g = reflect p n var (typeWeak p t r) (freshNeutral As)
     v = realizes p (Readback.reflectNe u p n) g
@@ -86,8 +85,7 @@ module PiInstance {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A B : Term} 
           Cty = proj₂ (piTyInversion (proj₂ (tyEqWf eq)))
           t = wkExt (wkId (tyWfCtx Dty)) Dty
           var = TmVarᶻ Dty
-          n : NVar (ctxLength Ξ) ~ NVar (ctxLength Ξ) ∈ Ne
-          n = λ k → _ , RbNVar , RbNVar
+          n = varNe (ctxLength Ξ)
           arg = reflect dom n var (typeWeak dom d t) (freshNeutral Dty)
           h = Readback.reflectNe u dom n
           fibers = cod h
@@ -123,8 +121,7 @@ piTerm {Γ} {A} {u₁} {B} {u₂} Γ⊢A∈u₁ Γ◁A⊢B∈u₂ Γ⊨A∈u₁ 
         domδ = instanceTy ⟦A⟧⇝T dom (instanceTypeAt (decode Γ⊨A∈u₁ envδ) ⟦A⟧⇝T dom)
         N , ⌈T⌉≡N , Ξ⊢Aδ≡N = readUniverse envδ (Γ⊨A∈u₁ envδ) ⟦A⟧⇝T
         env↑δ = liftEnv envδ Γ⊢A domδ
-        var~var : NVar (ctxLength Ξ) ~ NVar (ctxLength Ξ) ∈ Ne
-        var~var = λ k → _ , RbNVar , RbNVar
+        var~var = varNe (ctxLength Ξ)
         fibers = cod (Readback.reflectNe u dom var~var)
         ⟦B⟧⇝V = closure₁Inversion (runₗ fibers)
         M , ⌈V⌉≡M , Ξ◁Aδ⊢B↑δ≡M = readUniverse env↑δ (Γ◁A⊨B∈u₂ env↑δ) ⟦B⟧⇝V

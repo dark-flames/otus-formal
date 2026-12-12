@@ -4,7 +4,7 @@ module Otus.Semantics.Soundness.Conversion where
 open import Otus.Utils
 open import Otus.Syntax
 import Otus.Syntax.Typed.Presupposition.Fund as P
-open import Otus.Semantics.Completeness.Relation.PER using (_~_∈_; _~_∈ᵣ_)
+open import Otus.Semantics.Completeness.Relation.PER using (_~_∈_; _~_∈ᵣ_; ~-right)
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.Univ
 open import Otus.Semantics.Completeness.Relation.Env
@@ -33,11 +33,9 @@ private
 transportReal : ∀ {u T U v w Γ a A} → (e : T ~ U ∈ ⟦Univ⟧ u) → v ~ w ∈ᵣ At.El u e →
   Realizer Γ a A v T → Realizer Γ a A w U
 transportReal {u} e h (realizes p _ t) = let
-    rev = UnivProperties.symTy u e
-    q = UnivProperties.transTy u rev e
-    rr = UnivProperties.transEl u rev (UnivProperties.flipEl u e h)
-          (UnivProperties.symEl u rev (UnivProperties.flipEl u e h))
-  in realizes q (coherentₗ rev q rr) (Coherent.tm u p e q h t)
+    q = ~-right (⟦Univ⟧ u) e
+    w~w = coherentᵣ e q (~-right (⟦El⟧ e) h)
+  in realizes q w~w (Coherent.tm u p e q h t)
 
 envRespect : ∀ {Γ ρ θ Δ σ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → GluedEnv Δ Γ σ ρ → GluedEnv Δ Γ σ θ
 envRespect PEREnvEmpty (emptyEnv s) = emptyEnv s

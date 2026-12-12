@@ -163,8 +163,7 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
       r₁ = wkSub one
       d₁ = SbComp d r₁
       x = ctxLength Ξ
-      fresh : NVar x ~ NVar x ∈ Ne
-      fresh = λ k → _ , RbNVar , RbNVar
+      fresh = varNe x
       var₀ = natVarᶻ Ξwf
       varN = realNeutral var₀ (neutralEq (tmEqRefl (TmVarᶻ N′)) (tyEqNatSubst r₁) (freshNeutral N′))
       varH = PERNatRefl fresh
@@ -200,8 +199,7 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
       sConv = familySubst d NΔ Dty wk₂ succTy
       S = fiberChange (tyEqSym sConv) sf
 
-      ihNe : NVar (suc x) ~ NVar (suc x) ∈ Ne
-      ihNe = λ k → _ , RbNVar , RbNVar
+      ihNe = varNe (suc x)
       pM = p M
       ihData = reflect pM ihNe (TmVarᶻ Mty) (typeWeak pM (real M) next) (freshNeutral Mty)
       ih = realizes pM (Readback.reflectNe (u M) pM ihNe) ihData

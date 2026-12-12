@@ -55,9 +55,9 @@ natEtaEval : ∀ {ρ} → t ~ u ∈ ⟦Nat⟧ →
 natEtaEval PERZero = VZero , ENatElimZero , PERZero
 natEtaEval (PERSuc p) = let v , elim , eq = natEtaEval p
   in VSucc v , ENatElimSucc elim (EClosure₂ (ETmSucc ETmVarᶻ)) , PERSuc eq
-natEtaEval (PERNatRefl p) = _ , ENatElimN (EClosure₁ ETmNat) , PERNatRefl read
+natEtaEval {ρ = ρ} (PERNatRefl {n} {m} p) = _ , ENatElimN (EClosure₁ ETmNat) , PERNatRefl read
   where
-    read : ∀ x → _
+    read : NNatElim (⟨ Nat ⟩ ρ) VZero (⟨ Succ (Var 0) ⟩ ρ) n ~ m ∈ Ne
     read x with p x
     ... | c , left , right = c , RbNNatElim (EClosure₁ ETmNat) RbNat (EClosure₁ ETmNat) RbZero
       (EClosure₁ ETmNat) (EClosure₂ (ETmSucc ETmVarᶻ))

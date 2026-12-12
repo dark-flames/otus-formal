@@ -1,14 +1,16 @@
 # otus-formal
 
-An Agda formalization of normalization by evaluation (NbE) for Otus, a
-variant of Martin-Löf type theory (MLTT) with dependent functions, natural
-numbers, cumulative universes, and explicit substitutions.
+Otus is a variant of Martin-Löf type theory (MLTT) with dependent functions,
+natural numbers, cumulative universes, and explicit substitutions. This Agda
+formalization develops its [syntactic metatheory](src/Otus/Syntax.agda) and
+proves [normalization by evaluation (NbE)](src/Otus/Semantics.agda) complete
+and correct.
 
 ## Check the proofs
 
 Tested with Agda 2.6.4.3 and the Agda standard library 2.1.
 Register `standard-library.agda-lib` with Agda, then run `make` from the
-repository root. The [entry point](src/Entry.agda) checks the syntax and both NbE proofs.
+repository root. The [entry point](src/Entry.agda) checks both developments.
 
 For an explicit check in safe mode without axiom K, run
 
@@ -16,7 +18,43 @@ For an explicit check in safe mode without axiom K, run
 agda --safe --without-K -i src src/Entry.agda
 ```
 
-## Main theorems
+## Syntax and metatheory
+
+The [raw syntax](src/Otus/Syntax/Untyped/Term.agda) uses de Bruijn indices.
+Types are terms (`Type = Term`). The [typing rules](src/Otus/Syntax/Typed/Base.agda)
+define four kinds of judgment, each with its own judgmental equality.
+
+| Judgment | Meaning | Equality |
+| --- | --- | --- |
+| `⊢ Γ` | `Γ` is a well-formed context | `⊢ Γ ≡ⱼ Δ` |
+| `Γ ⊢ A` | `Γ ⊢ A ∷ Univ u` for some level `u` | `Γ ⊢ A ≡ⱼ B` |
+| `Γ ⊢ a ∷ A` | `a` has type `A` in `Γ` | `Γ ⊢ a ≡ⱼ b ∷ A` |
+| `Γ ⊢ γ ⇒ Δ` | `γ` assigns terms in `Γ` to the variables of `Δ` | `Γ ⊢ γ ≡ⱼ δ ⇒ Δ` |
+
+For example, `TmSubst` applies a substitution to both a term and its type.
+
+```text
+  Δ ⊢ a ∷ A       Γ ⊢ γ ⇒ Δ
+  ──────────────────────────
+  Γ ⊢ a [ γ ]ₑ ∷ A [ γ ]ₑ
+```
+
+The main syntactic results include regularity, inversion, and stability.
+
+- [`tmWfTy`](src/Otus/Syntax/Typed/Properties/Core.agda) derives `Γ ⊢ A` from
+  `Γ ⊢ a ∷ A`. In the same module, `lamTmInversion` recovers the typing of a
+  lambda's body even after conversion or universe cumulativity.
+- [`tmStability`](src/Otus/Syntax/Typed/Properties/Context.agda) transports
+  typing across equal contexts.
+- [`liftDropComm`](src/Otus/Syntax/Typed/Properties/Subst.agda) shows how
+  substitution commutes with weakening under a binder.
+
+The NbE proofs use a second presentation of the rules with explicit
+well-formedness premises. For a lambda, [`tmFund`](src/Otus/Syntax/Typed/Presupposition/Fund.agda)
+recovers `Γ ⊢ A` from the typing derivation `Γ ◁ A ⊢ b ∷ B` of its body.
+[`tmErase`](src/Otus/Syntax/Typed/Presupposition/Erase.agda) translates back.
+
+## Semantics and normalization
 
 Two well-typed terms of the same type in the same context are judgmentally
 equal if and only if they have the same normal form.
@@ -32,16 +70,20 @@ produces the term `n`.
 
 The corresponding theorems for types are `completenessTy` and `correctnessTy`.
 
-## Nat-η on an open term
+## Nat-η from syntax to readback
 
-Let `c = Var 0` in the context `ε ◁ Nat`. Otus includes a
-[Nat-η rule](src/Otus/Syntax/Typed/Base.agda) that lets the identity recursor
-read back to its argument even when that argument is a variable.
+Let `Γ = ε ◁ Nat` and `c = Var 0`. The rule [`TmEqNatEta`](src/Otus/Syntax/Typed/Base.agda)
+makes the identity recursor judgmentally equal to its argument even on an open term.
 
-| Input | [Readback](src/Otus/Semantics/Normal/Quote.agda) |
+```text
+Γ ⊢ NatElim Nat Zero (Succ (Var 0)) c ≡ⱼ c ∷ Nat
+```
+
+Inside the step branch, `Var 0` names the recursive result.
+[`readNatElim`](src/Otus/Semantics/Normal/Quote.agda) recognizes the identity
+recursor when the step takes the successor of that result.
+
+| Input | Readback |
 | --- | --- |
 | `NatElim Nat Zero (Succ (Var 0)) c` | `c` |
 | `NatElim Nat Zero (Var 0) c` | `NatElim Nat Zero (Var 0) c` |
-
-Inside the step branch, `Var 0` names the recursive result. The first step
-takes its successor. The second returns it directly.

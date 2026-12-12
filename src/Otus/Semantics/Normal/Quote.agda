@@ -31,6 +31,12 @@ data ReadMotive : VType → Value → Value → ℕ → Term → Set
 data ⌈_⌉_≡ᵣ_ where
   RbLam : App⟨ t ∣ ↑ NVar x ∷ T ⟩⇝ u → ⟦ E ⟧⇐ [ ↑ NVar x ∷ T ]ₐ ⇝ U → ⌈ ↓ u ∷ U ⌉ 1 + x ≡ᵣ a
       → ⌈ ↓ t ∷ VPi T E ⌉ x ≡ᵣ Lam a
+  RbTuple₀ : ⌈ ↓ VTuple₀ ∷ VSig₀ ⌉ x ≡ᵣ Tuple₀
+  RbN₀ : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ ↓ (↑ n ∷ V) ∷ VSig₀ ⌉ x ≡ᵣ a
+  RbTuple₁ : Split v t VTuple₀ → ⌈ ↓ t ∷ T ⌉ x ≡ᵣ a
+      → ⌈ ↓ v ∷ VSig₁ T ⌉ x ≡ᵣ Tuple₁ a
+  RbPair : Split v t u → ⟦ E ⟧⇐ [ t ]ₐ ⇝ U → ⌈ ↓ t ∷ T ⌉ x ≡ᵣ a → ⌈ ↓ u ∷ U ⌉ x ≡ᵣ b
+      → ⌈ ↓ v ∷ VSigma T E ⌉ x ≡ᵣ Pair a b
   RbRefl : ⌈ ↓ VRefl ∷ VId T t u ⌉ x ≡ᵣ Refl
   RbNId : ⌈ n ⌉ⁿ x ≡ᵣ a
       → ⌈ ↓ (↑ n ∷ V) ∷ VId T t u ⌉ x ≡ᵣ a
@@ -57,6 +63,8 @@ data ReadMotive where
 data ⌈_⌉ⁿ_≡ᵣ_ where
   -- Convert the variable’s level y to a de Bruijn index at depth x.
   RbNVar : ⌈ NVar y ⌉ⁿ x ≡ᵣ Var (x ∸ (1 + y))
+  RbNFst : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ NFst n ⌉ⁿ x ≡ᵣ Fst a
+  RbNSnd : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ NSnd n ⌉ⁿ x ≡ᵣ Snd a
   RbNApp : ⌈ n ⌉ⁿ x ≡ᵣ f → ⌈ p ⌉ x ≡ᵣ a
       → ⌈ NApp n p  ⌉ⁿ x ≡ᵣ f ∙ a
   RbNJ : ∀ {P d} → ⌈ VId T t u ⌉ᵗʸ x ≡ᵣ Id A a b → ReadMotive T t v x P
@@ -77,6 +85,10 @@ data ⌈_⌉ⁿ_≡ᵣ_ where
 data ⌈_⌉ᵗʸ_≡ᵣ_ where
   RbNTy : ⌈ n ⌉ⁿ x ≡ᵣ A
       → ⌈ ↑ n ∷ T ⌉ᵗʸ x ≡ᵣ A
+  RbSig₀ : ⌈ VSig₀ ⌉ᵗʸ x ≡ᵣ Sig₀
+  RbSig₁ : ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⌈ VSig₁ T ⌉ᵗʸ x ≡ᵣ Sig₁ A
+  RbSigma : ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⟦ E ⟧⇐ [ ↑ NVar x ∷ T ]ₐ ⇝ U → ⌈ U ⌉ᵗʸ 1 + x ≡ᵣ B
+      → ⌈ VSigma T E ⌉ᵗʸ x ≡ᵣ Sigma A B
   RbPi : ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⟦ E ⟧⇐ [ ↑ NVar x ∷ T ]ₐ ⇝ U → ⌈ U ⌉ᵗʸ 1 + x ≡ᵣ B
       → ⌈ VPi T E ⌉ᵗʸ x ≡ᵣ Pi A B
   -- At a function carrier the endpoints are both read back η-long.

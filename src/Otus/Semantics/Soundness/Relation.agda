@@ -14,7 +14,7 @@ open Product
 open PropositionalEq
 open Unit
 open Related
-open Layer using (PERUnivId; PERUnivNat; PERUnivUniv; PERUnivPi; PERUnivNe)
+open Layer using (PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERUnivId; PERUnivNat; PERUnivUniv; PERUnivPi; PERUnivNe)
 
 private
   variable
@@ -52,6 +52,26 @@ module Interpret (i : ℕ)
 
   interpret : T ~ U ∈ ⟦Univ⟧ (univ i) → Observations
   interpret (PERUnivId _ _ _ _) = observe (λ _ _ → ⊤) (λ _ _ _ _ → ⊤)
+  interpret PERUnivSig₀ = observe (λ _ _ → ⊤) (λ _ _ _ _ → ⊤)
+  -- Test projections at every weakening and every equal representative.
+  -- The view supplies exactly the types used for η readback.
+  interpret (PERUnivSig₁ {A = T} dom) = observe
+    (λ Γ A → ∀ {Δ k} → Wk Δ k Γ → Σ[ D ∈ Type ]
+      (Δ ⊢ A [ drop k ]ₑ ≡ⱼ Sig₁ D) × GluedTy (interpret dom) T Δ D)
+    (λ Γ a A v → ∀ {Δ k b} → Wk Δ k Γ → Δ ⊢ a [ drop k ]ₑ ≡ⱼ b ∷ A [ drop k ]ₑ →
+      Σ[ D ∈ Type ] Σ[ x ∈ Value ] (Δ ⊢ A [ drop k ]ₑ ≡ⱼ Sig₁ D) ×
+        Split v x VTuple₀ × GluedTm (interpret dom) T Δ (Fst b) D x)
+  interpret (PERUnivSigma {A = T} dom cod) = observe
+    (λ Γ A → ∀ {Δ k} → Wk Δ k Γ → Σ[ D ∈ Type ] Σ[ C ∈ Type ]
+      (Δ ⊢ A [ drop k ]ₑ ≡ⱼ Sigma D C) × GluedTy (interpret dom) T Δ D ×
+      (∀ {Ξ n a w} → Wk Ξ n Δ → (h : w ~ w ∈ᵣ At.El (univ i) dom) →
+        GluedTm (interpret dom) T Ξ a (D [ drop n ]ₑ) w →
+        GluedTy (interpret (result (cod h))) (left (cod h)) Ξ (C [ drop n ◀ a ]ₑ)))
+    (λ Γ a A v → ∀ {Δ k b} → Wk Δ k Γ → Δ ⊢ a [ drop k ]ₑ ≡ⱼ b ∷ A [ drop k ]ₑ →
+      Σ[ D ∈ Type ] Σ[ C ∈ Type ] Σ[ x ∈ Value ] Σ[ y ∈ Value ]
+        (Δ ⊢ A [ drop k ]ₑ ≡ⱼ Sigma D C) × Split v x y × Σ[ h ∈ x ~ x ∈ᵣ At.El (univ i) dom ]
+        GluedTm (interpret dom) T Δ (Fst b) D x ×
+        GluedTm (interpret (result (cod h))) (left (cod h)) Δ (Snd b) (C [ idₛ ◀ Fst b ]ₑ) y)
   interpret PERUnivNat = observe (λ _ _ → ⊤) (λ Γ a _ v → NatReal Γ a v)
   interpret (PERUnivNe _) = observe (λ _ _ → ⊤) (λ _ _ _ _ → ⊤)
   interpret (PERUnivUniv {j = j} lt) = observe (λ _ _ → ⊤) λ Γ a A v →

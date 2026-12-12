@@ -9,6 +9,7 @@ open import Otus.Semantics.Normal.Quote
 open import Otus.Semantics.Normal.Properties.Eval
 
 open PropositionalEq hiding (J)
+open Product
 open Function
 
 
@@ -38,6 +39,14 @@ quoteCong refl refl (RbLam p₁ q₁ r₁) (RbLam p₂ q₂ r₂) = let
     pEq = appCong refl refl p₁ p₂
     CEq = evalClosureCong refl refl q₁ q₂
   in cong Lam (quoteCong (cong₂ ↓_∷_ pEq CEq) refl r₁ r₂)
+quoteCong refl refl RbTuple₀ RbTuple₀ = refl
+quoteCong refl refl (RbN₀ n) (RbN₀ m) = quoteNeCong refl refl n m
+quoteCong refl refl (RbTuple₁ l a) (RbTuple₁ r b) =
+  cong Tuple₁ (quoteCong (cong₂ ↓_∷_ (proj₁ (splitCong refl l r)) refl) refl a b)
+quoteCong refl refl (RbPair l L a b) (RbPair r R c d) = let
+    x , y = splitCong refl l r
+    U = evalClosureCong refl (cong [_]ₐ x) L R
+  in cong₂ Pair (quoteCong (cong₂ ↓_∷_ x refl) refl a c) (quoteCong (cong₂ ↓_∷_ y U) refl b d)
 quoteCong refl refl RbRefl RbRefl = refl
 quoteCong refl refl (RbNId n) (RbNId m) = quoteNeCong refl refl n m
 quoteCong refl refl RbZero RbZero = refl
@@ -52,6 +61,8 @@ quoteCong refl refl (RbTy p₁) (RbTy p₂) =
 -- quoteNeCong : n₁ ≡ n₂ → x ≡ y
 --     → ⌈ n₁ ⌉ⁿ x ≡ᵣ a₁ → ⌈ n₂ ⌉ⁿ y ≡ᵣ a₂ 
 --     → a₁ ≡ a₂
+quoteNeCong refl refl (RbNFst n) (RbNFst m) = cong Fst (quoteNeCong refl refl n m)
+quoteNeCong refl refl (RbNSnd n) (RbNSnd m) = cong Snd (quoteNeCong refl refl n m)
 quoteNeCong refl refl RbNVar RbNVar = refl
 quoteNeCong refl refl (RbNApp p₁ q₁) (RbNApp p₂ q₂) = 
   cong₂ _∙_ (quoteNeCong refl refl p₁ p₂) (quoteCong refl refl q₁ q₂)
@@ -79,6 +90,10 @@ quoteNeCong refl refl (RbNNatElim p₁ q₁ r₁ s₁ t₁ u₁ v₁ w₁) (RbNN
 --     → a₁ ≡ a₂
 quoteTyCong refl refl (RbNTy p₁) (RbNTy p₂) = 
   quoteNeCong refl refl p₁ p₂
+quoteTyCong refl refl RbSig₀ RbSig₀ = refl
+quoteTyCong refl refl (RbSig₁ l) (RbSig₁ r) = cong Sig₁ (quoteTyCong refl refl l r)
+quoteTyCong refl refl (RbSigma a l b) (RbSigma c r d) =
+  cong₂ Sigma (quoteTyCong refl refl a c) (quoteTyCong (evalClosureCong refl refl l r) refl b d)
 quoteTyCong refl refl (RbPi p₁ q₁ r₁) (RbPi p₂ q₂ r₂) = let
     UEq = evalClosureCong refl refl q₁ q₂
   in cong₂ Pi (quoteTyCong refl refl p₁ p₂)

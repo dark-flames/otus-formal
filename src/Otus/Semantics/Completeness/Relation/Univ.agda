@@ -24,6 +24,11 @@ private
 data PERNeutral : Rel Value 0ℓ where
   reflected : n ~ m ∈ Ne → (↑ n ∷ A) ~ (↑ m ∷ B) ∈ᵣ PERNeutral
 
+-- Sig₀ has no η. Neutrals and the constructor form disjoint classes.
+data PEREmpty : Rel Value 0ℓ where
+  PERNil : VTuple₀ ~ VTuple₀ ∈ᵣ PEREmpty
+  PEREmptyNe : n ~ m ∈ Ne → (↑ n ∷ A) ~ (↑ m ∷ B) ∈ᵣ PEREmpty
+
 -- Refl can only inhabit an identity whose endpoints are related on
 -- each side. A neutral proof carries no such information about them.
 data PERId (R : Rel Value 0ℓ) (a b a′ b′ : Value) : Rel Value 0ℓ where
@@ -43,6 +48,12 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
     PERUnivId : ∀ {a b a′ b′} (dom : A ~ B ∈ᵣ Types) → IsPartialEquivalence (El dom)
       → a ~ a′ ∈ᵣ El dom → b ~ b′ ∈ᵣ El dom
       → VId A a b ~ VId B a′ b′ ∈ᵣ Types
+    PERUnivSig₀ : VSig₀ ~ VSig₀ ∈ᵣ Types
+    PERUnivSig₁ : A ~ B ∈ᵣ Types → VSig₁ A ~ VSig₁ B ∈ᵣ Types
+    PERUnivSigma : (dom : A ~ B ∈ᵣ Types)
+      → (cod : ∀ {v w} → v ~ w ∈ᵣ El dom →
+          Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) Types)
+      → VSigma A E ~ VSigma B F ∈ᵣ Types
     PERUnivNat : VNat ~ VNat ∈ᵣ Types
     PERUnivNe : ∀ {u u′} → n ~ m ∈ Ne → (↑ n ∷ VUniv u) ~ (↑ m ∷ VUniv u′) ∈ᵣ Types
     PERUnivUniv : j <′ i → VUniv (univ j) ~ VUniv (univ j) ∈ᵣ Types
@@ -53,6 +64,14 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
 
   -- El : A ~ B ∈ᵣ Types → Rel Value 0ℓ
   El (PERUnivId {a = a} {b} {a′} {b′} dom _ _ _) = PERId (El dom) a b a′ b′
+  El PERUnivSig₀ = PEREmpty
+  -- Nonempty records are compared by their projections. In the
+  -- dependent case the first projections determine the second PER.
+  El (PERUnivSig₁ dom) x y =
+    Σ[ a ∈ Value ] Σ[ b ∈ Value ] Split x a VTuple₀ × Split y b VTuple₀ × El dom a b
+  El (PERUnivSigma dom cod) x y =
+    Σ[ a ∈ Value ] Σ[ b ∈ Value ] Σ[ c ∈ Value ] Σ[ d ∈ Value ]
+      Split x a c × Split y b d × Σ[ h ∈ El dom a b ] El (Related.result (cod h)) c d
   El PERUnivNat = PERNat
   El (PERUnivNe eq) = PERNeutral
   El (PERUnivUniv {j = j} p) = lower j p
@@ -83,7 +102,7 @@ private
   El : ∀ {i A B} → A ~ B ∈ᵣ Ty i → Rel Value 0ℓ
   El {i} = At.El (univ i)
 
-open Layer using (PERUnivId; PERUnivNat; PERUnivNe; PERUnivPi; PERUnivUniv)
+open Layer using (PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERUnivId; PERUnivNat; PERUnivNe; PERUnivPi; PERUnivUniv)
 open Related
 
 private
@@ -108,6 +127,13 @@ coherentᵣ′ : ∀ {T U T′ U′}
 coherentₗ (PERUnivId p _ _ _) (PERUnivId q laws a~a′ b~b′) (PERRefl a~b _) =
   let eq = coherentₗ p q a~b in PERRefl eq (across laws a~a′ b~b′ eq)
 coherentₗ (PERUnivId _ _ _ _) (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe n
+coherentₗ PERUnivSig₀ PERUnivSig₀ r = r
+coherentₗ (PERUnivSig₁ p) (PERUnivSig₁ q) (a , b , l , r , h) =
+  a , b , l , r , coherentₗ p q h
+coherentₗ (PERUnivSigma p f) (PERUnivSigma q g) (a , b , c , d , l , r , h , k) = let
+    h′ = coherentₗ p q h
+    eq = evalClosureCong refl refl (runₗ (f h)) (runₗ (g h′))
+  in a , b , c , d , l , r , h′ , coherentₗ′ eq (result (f h)) (result (g h′)) k
 coherentₗ PERUnivNat PERUnivNat r = r
 coherentₗ (PERUnivNe _) (PERUnivNe _) r = r
 coherentₗ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
@@ -138,6 +164,13 @@ coherentᵣ (PERUnivId p _ _ _) (PERUnivId q laws a~a′ b~b′) (PERRefl _ a′
     eq = coherentᵣ p q a′~b′
   in PERRefl (across laws (sym a~a′) (sym b~b′) eq) eq
 coherentᵣ (PERUnivId _ _ _ _) (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe n
+coherentᵣ PERUnivSig₀ PERUnivSig₀ r = r
+coherentᵣ (PERUnivSig₁ p) (PERUnivSig₁ q) (a , b , l , r , h) =
+  a , b , l , r , coherentᵣ p q h
+coherentᵣ (PERUnivSigma p f) (PERUnivSigma q g) (a , b , c , d , l , r , h , k) = let
+    h′ = coherentᵣ p q h
+    eq = evalClosureCong refl refl (runᵣ (f h)) (runᵣ (g h′))
+  in a , b , c , d , l , r , h′ , coherentᵣ′ eq (result (f h)) (result (g h′)) k
 coherentᵣ PERUnivNat PERUnivNat r = r
 coherentᵣ (PERUnivNe _) (PERUnivNe _) r = r
 coherentᵣ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
@@ -181,6 +214,14 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   -- symEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ x ∈ᵣ El A~B
   symEl (PERUnivId _ _ _ _) (PERRefl l r) = PERRefl l r
   symEl (PERUnivId _ _ _ _) (PERIdNe eq) = PERIdNe (~-sym Ne eq)
+  symEl PERUnivSig₀ PERNil = PERNil
+  symEl PERUnivSig₀ (PEREmptyNe n) = PEREmptyNe (~-sym Ne n)
+  symEl (PERUnivSig₁ p) (a , b , l , r , h) = b , a , r , l , symEl p h
+  symEl (PERUnivSigma p f) (a , b , c , d , l , r , h , k) = let
+      rev = symEl p h
+      mid = transEl p h rev
+      back = symEl (result (f h)) k
+    in b , a , d , c , r , l , rev , codᵣ (f mid) (f rev) (codₗ (f h) (f mid) back)
   symEl PERUnivNat = ~-sym ⟦Nat⟧
   symEl (PERUnivNe _) (reflected eq) = reflected (~-sym Ne eq)
   symEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
@@ -195,6 +236,17 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   -- transEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ z ∈ᵣ El A~B → x ~ z ∈ᵣ El A~B
   transEl (PERUnivId _ _ _ _) (PERRefl l r) (PERRefl _ _) = PERRefl l r
   transEl (PERUnivId _ _ _ _) (PERIdNe p) (PERIdNe q) = PERIdNe (~-trans Ne p q)
+  transEl PERUnivSig₀ PERNil PERNil = PERNil
+  transEl PERUnivSig₀ (PEREmptyNe n) (PEREmptyNe m) = PEREmptyNe (~-trans Ne n m)
+  transEl (PERUnivSig₁ p) (a , _ , l , m , h) (_ , b , m′ , r , h′)
+    with proj₁ (splitCong refl m m′)
+  ... | refl = a , b , l , r , transEl p h h′
+  transEl (PERUnivSigma p f) (a , _ , c , _ , l , m , h , k) (_ , b , _ , d , m′ , r , h′ , k′)
+    with splitCong refl m m′
+  ... | refl , refl = let
+      step = transEl p h h′
+      tails = transEl (result (f step)) (codₗ (f h) (f step) k) (codᵣ (f h′) (f step) k′)
+    in a , b , c , d , l , r , step , tails
   transEl PERUnivNat = ~-trans ⟦Nat⟧
   transEl (PERUnivNe _) (reflected p) (reflected q) = reflected (~-trans Ne p q)
   transEl (PERUnivUniv p) = IsPartialEquivalence.trans (lowerPER _ p)
@@ -221,6 +273,10 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   -- symTy : A ~ B ∈ᵣ Ty i → B ~ A ∈ᵣ Ty i
   symTy (PERUnivId dom _ a b) =
     PERUnivId (symTy dom) (lawsEl (symTy dom)) (flipEl dom a) (flipEl dom b)
+  symTy PERUnivSig₀ = PERUnivSig₀
+  symTy (PERUnivSig₁ p) = PERUnivSig₁ (symTy p)
+  symTy (PERUnivSigma p f) = PERUnivSigma (symTy p) λ r → let s = f (unflipEl p r)
+    in related (runᵣ s) (runₗ s) (symTy (result s))
   symTy PERUnivNat = PERUnivNat
   symTy (PERUnivNe eq) = PERUnivNe (~-sym Ne eq)
   symTy (PERUnivUniv p) = PERUnivUniv p
@@ -231,6 +287,12 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   flipEl (PERUnivId dom _ _ _) (PERRefl l r) =
     PERRefl (flipEl dom (symEl dom r)) (flipEl dom (symEl dom l))
   flipEl (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe (~-sym Ne n)
+  flipEl PERUnivSig₀ = symEl PERUnivSig₀
+  flipEl (PERUnivSig₁ p) (a , b , l , r , h) = b , a , r , l , flipEl p h
+  flipEl (PERUnivSigma p f) (a , b , c , d , l , r , h , k) = let
+      rev = flipEl p h
+      step = unflipEl p rev
+    in b , a , d , c , r , l , rev , flipEl (result (f step)) (codₗ (f h) (f step) k)
   flipEl PERUnivNat = symEl PERUnivNat
   flipEl (PERUnivNe eq) (reflected r) = reflected (~-sym Ne r)
   flipEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
@@ -243,6 +305,11 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   unflipEl (PERUnivId dom _ _ _) (PERRefl r l) =
     PERRefl (symEl dom (unflipEl dom l)) (symEl dom (unflipEl dom r))
   unflipEl (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe (~-sym Ne n)
+  unflipEl PERUnivSig₀ = symEl PERUnivSig₀
+  unflipEl (PERUnivSig₁ p) (a , b , l , r , h) = b , a , r , l , unflipEl p h
+  unflipEl (PERUnivSigma p f) (a , b , c , d , l , r , h , k) = let
+      rev = unflipEl p h
+    in b , a , d , c , r , l , rev , unflipEl (result (f rev)) k
   unflipEl PERUnivNat = symEl PERUnivNat
   unflipEl (PERUnivNe eq) (reflected r) = reflected (~-sym Ne r)
   unflipEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
@@ -261,6 +328,16 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
       r = transTy p q
     in PERUnivId r (lawsEl r) (transEl r (coherentₗ p r a) (coherentᵣ q r a′))
                                (transEl r (coherentₗ p r b) (coherentᵣ q r b′))
+  transTy PERUnivSig₀ PERUnivSig₀ = PERUnivSig₀
+  transTy (PERUnivSig₁ p) (PERUnivSig₁ q) = PERUnivSig₁ (transTy p q)
+  transTy (PERUnivSigma dom cod) (PERUnivSigma dom′ cod′) = let
+      domain = transTy dom dom′
+    in PERUnivSigma domain λ r → let
+      d = coherentₗ domain dom r
+      fibers = cod (transEl dom d (symEl dom d))
+      fibers′ = cod′ (coherentᵣ domain dom′ r)
+      eq = evalClosureCong refl refl (runᵣ fibers) (runₗ fibers′)
+    in related (runₗ fibers) (runᵣ fibers′) (transTy′ eq (result fibers) (result fibers′))
   transTy PERUnivNat PERUnivNat = PERUnivNat
   transTy (PERUnivNe p) (PERUnivNe q) = PERUnivNe (~-trans Ne p q)
   transTy (PERUnivUniv p) (PERUnivUniv q) = PERUnivUniv p
@@ -302,6 +379,11 @@ idCode {u} p = PERUnivId p (UnivProperties.lawsEl u p)
 liftTypes : ∀ {i A B} → A ~ B ∈ᵣ Ty i → A ~ B ∈ᵣ Ty (suc i)
 liftTypes (PERUnivId dom _ a b) = let larger = liftTypes dom
   in idCode larger (coherentₗ dom larger a) (coherentₗ dom larger b)
+liftTypes PERUnivSig₀ = PERUnivSig₀
+liftTypes (PERUnivSig₁ p) = PERUnivSig₁ (liftTypes p)
+liftTypes (PERUnivSigma dom cod) = let larger = liftTypes dom
+  in PERUnivSigma larger λ r → let fibers = cod (coherentₗ larger dom r)
+    in related (runₗ fibers) (runᵣ fibers) (liftTypes (result fibers))
 liftTypes PERUnivNat = PERUnivNat
 liftTypes (PERUnivNe p) = PERUnivNe p
 liftTypes (PERUnivUniv p) = PERUnivUniv (<′-step p)

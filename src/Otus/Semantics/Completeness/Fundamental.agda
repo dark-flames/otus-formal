@@ -8,6 +8,7 @@ open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation
 open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Completeness.Validity
+open import Otus.Semantics.Completeness.Rules.Sigma
 open import Otus.Semantics.Completeness.Rules.Pi
 open import Otus.Semantics.Completeness.Rules.Id
 open import Otus.Semantics.Completeness.Rules.J
@@ -61,6 +62,16 @@ validTerm tm with tm
 ...| P.TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₂ = validPi (validTerm Γ⊢A∈u₁) (validTerm Γ◁A⊢B∈u₂)
 ...| P.TmLam Γ⊢A Γ◁A⊢b∷B = validLam (validType Γ⊢A) (validTerm Γ◁A⊢b∷B)
 ...| P.TmApp Γ⊢f∷PiAB Γ⊢a∷A = validApp (validTerm Γ⊢f∷PiAB) (validTerm Γ⊢a∷A)
+...| P.TmSig₀ _ = validSig₀
+...| P.TmTuple₀ _ = validTuple₀
+...| P.TmSig₁ A = validSig₁ (validTerm A)
+...| P.TmTuple₁ a = validTuple₁ (validTerm a)
+...| P.TmFst₁ _ p = validFst₁ (validTerm p)
+...| P.TmSnd₁ _ p = validSnd₁ (validTerm p)
+...| P.TmSigma A B = validSigma (validTerm A) (validTerm B)
+...| P.TmPair A B a b = validPair (validType A) (validType B) (validTerm a) (validTerm b)
+...| P.TmFst _ _ p = validFst (validTerm p)
+...| P.TmSnd _ _ p = validSnd (validTerm p)
 ...| P.TmId A a b = validId (validTerm A) (validTerm a) (validTerm b)
 ...| P.TmRefl a = validRefl (validTerm a)
 ...| P.TmJ A a b P d p =
@@ -105,6 +116,14 @@ validTermEq tmEq with tmEq
 ...| P.TmEqLam Γ⊢A Γ◁A⊢a≡b∷B = validLam (validType Γ⊢A) (validTermEq Γ◁A⊢a≡b∷B)
 ...| P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂ = validPi (validTermEq Γ⊢A≡B∈u₁) (validTermEq Γ◁A⊢C≡D∈u₂)
 ...| P.TmEqApp _ Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = validApp (validTermEq Γ⊢f≡g∷PiAB) (validTermEq Γ⊢a≡b∷A)
+...| P.TmEqSig₁ A = validSig₁ (validTermEq A)
+...| P.TmEqTuple₁ a = validTuple₁ (validTermEq a)
+...| P.TmEqFst₁ _ p = validFst₁ (validTermEq p)
+...| P.TmEqSnd₁ _ p = validSnd₁ (validTermEq p)
+...| P.TmEqSigma _ A B = validSigma (validTermEq A) (validTermEq B)
+...| P.TmEqPair A B a b = validPair (validType A) (validType B) (validTermEq a) (validTermEq b)
+...| P.TmEqFst _ _ p = validFst (validTermEq p)
+...| P.TmEqSnd _ _ p = validSnd (validTermEq p)
 ...| P.TmEqId A a b = validId (validTermEq A) (validTermEq a) (validTermEq b)
 ...| P.TmEqJ A a b P d p =
   validJ (validTermEq A) (validTermEq a) (validTermEq b) (validTermEq P) (validTermEq d) (validTermEq p)
@@ -129,6 +148,33 @@ validTermEq tmEq with tmEq
 ...| P.TmEqAppSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ =
   mapRight (λ { (ETmSubst ⟦γ⟧ (ETmApp ⟦f⟧ ⟦a⟧ app)) → ETmApp (ETmSubst ⟦γ⟧ ⟦f⟧) (ETmSubst ⟦γ⟧ ⟦a⟧) app })
            (tmSubst (validTerm Δ⊢f∙a∷A) (validSub Γ⊢γ⇒Δ))
+...| P.TmEqSig₀Subst g = lsuc univ₀ , λ e →
+  asTerms (related (ETmSubst (runₗ (validSub g e)) ETmSig₀) ETmSig₀ Layer.PERUnivSig₀)
+...| P.TmEqTuple₀Subst g = univ₀ , λ e →
+  atType sig₀Types (related (ETmSubst (runₗ (validSub g e)) ETmTuple₀) ETmTuple₀ PERNil)
+...| P.TmEqSig₁Subst {u = u} A g = lsuc u , λ e → let
+    related l r env = validSub g e
+    related L R h = asTypes (proj₂ (validTerm A) env)
+  in asTerms (related (ETmSubst l (ETmSig₁ L)) (ETmSig₁ (ETmSubst r R)) (Layer.PERUnivSig₁ h))
+...| P.TmEqTuple₁Subst a g =
+  mapRight (λ { (ETmSubst s (ETmTuple₁ x)) → ETmTuple₁ (ETmSubst s x) })
+           (tmSubst (validTuple₁ (validTerm a)) (validSub g))
+...| P.TmEqSigmaSubst A B g = sigmaSubst (validSigma (validTerm A) (validTerm B)) (validSub g)
+...| P.TmEqPairSubst A B a b g =
+  mapRight (λ { (ETmSubst s (ETmPair x y)) → ETmPair (ETmSubst s x) (ETmSubst s y) })
+           (tmSubst (validPair (validType A) (validType B) (validTerm a) (validTerm b)) (validSub g))
+...| P.TmEqFst₁Subst _ p g =
+  mapRight (λ { (ETmSubst s (ETmFst t split)) → ETmFst (ETmSubst s t) split })
+           (tmSubst (validFst₁ (validTerm p)) (validSub g))
+...| P.TmEqFstSubst _ _ p g =
+  mapRight (λ { (ETmSubst s (ETmFst t split)) → ETmFst (ETmSubst s t) split })
+           (tmSubst (validFst (validTerm p)) (validSub g))
+...| P.TmEqSnd₁Subst _ p g =
+  mapRight (λ { (ETmSubst s (ETmSnd t split)) → ETmSnd (ETmSubst s t) split })
+           (tmSubst (validSnd₁ (validTerm p)) (validSub g))
+...| P.TmEqSndSubst _ _ p g =
+  mapRight (λ { (ETmSubst s (ETmSnd t split)) → ETmSnd (ETmSubst s t) split })
+           (tmSubst (validSnd (validTerm p)) (validSub g))
 ...| P.TmEqIdSubst A a b s = idSubst (validTerm A) (validTerm a) (validTerm b) (validSub s)
 ...| P.TmEqReflSubst a s =
   mapRight (λ { (ETmSubst _ ETmRefl) → ETmRefl }) (tmSubst (validRefl (validTerm a)) (validSub s))
@@ -145,6 +191,16 @@ validTermEq tmEq with tmEq
   in asTerms (related (ETmSubst (runₗ γ~γ) ETmUniv) ETmUniv (U-in-U i))
 -- β rules
 ...| P.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = piBeta (validType Γ⊢A) (validTerm Γ◁A⊢b∷B) (validTerm Γ⊢a∷A)
+...| P.TmEqFst₁Beta a =
+  mapRight (λ { (ETmFst (ETmTuple₁ x) ESingle) → x }) (validFst₁ (validTuple₁ (validTerm a)))
+...| P.TmEqSnd₁Beta a =
+  mapRight (λ { (ETmSnd (ETmTuple₁ _) ESingle) → ETmTuple₀ }) (validSnd₁ (validTuple₁ (validTerm a)))
+...| P.TmEqFstBeta A B a b =
+  mapRight (λ { (ETmFst (ETmPair x _) EPair) → x })
+           (validFst (validPair (validType A) (validType B) (validTerm a) (validTerm b)))
+...| P.TmEqSndBeta _ _ a b = sndBeta (validTerm a) (validTerm b)
+...| P.TmEqSig₁Eta _ p = sig₁Eta (validTerm p)
+...| P.TmEqSigmaEta _ _ p = sigmaEta (validTerm p)
 ...| P.TmEqIdBeta A a P d = jBeta (validTerm A) (validTerm a) (validTerm P) (validTerm d)
 ...| P.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] =
   natBetaZero (validType Γ◁ℕ⊢A) (validTerm Γ⊢a∷A[id◀Z]) (validTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])

@@ -9,6 +9,7 @@ open import Otus.Semantics.Soundness.Environment
 open import Otus.Semantics.Soundness.Conversion
 open import Otus.Semantics.Soundness.Rules.Subst
 open import Otus.Semantics.Soundness.Rules.Universe
+open import Otus.Semantics.Soundness.Rules.Sigma
 open import Otus.Semantics.Soundness.Rules.Pi
 open import Otus.Semantics.Soundness.Rules.Id
 open import Otus.Semantics.Soundness.Rules.J
@@ -75,6 +76,17 @@ fundTerm tm with tm
     (proj₂ (assignedPi Γ⊢f∷PiAB))
     (fundTerm Γ⊢f∷PiAB)
     (fundTerm Γ⊢a∷A)
+...| P.TmSig₀ _ = sig₀Term
+...| P.TmTuple₀ _ = tuple₀Term
+...| P.TmSig₁ A = sig₁Term (tmErase A) (fundTerm A)
+...| P.TmTuple₁ a = tuple₁Term (tmErase a) (fundTerm a)
+...| P.TmFst₁ A p = fst₁Term (tyErase A) (tmErase p) (fundType A) (fundTerm p)
+...| P.TmSnd₁ A p = equalTerm (TmEqSym (lastTail (tyErase A) (tmErase p))) tuple₀Term
+...| P.TmSigma A B = sigmaTerm (tmErase A) (tmErase B) (fundTerm A) (fundTerm B)
+...| P.TmPair A B a b = pairTerm (tyErase A) (tyErase B) (tmErase a) (tmErase b)
+  (fundType A) (fundType B) (fundTerm a) (fundTerm b)
+...| P.TmFst A B p = fstTerm (tyErase A) (tyErase B) (tmErase p) (fundType A) (fundTerm p)
+...| P.TmSnd A B p = sndTerm (tyErase A) (tyErase B) (tmErase p) (fundType A) (fundType B) (fundTerm p)
 ...| P.TmId A a b = idTerm (tmErase A) (tmErase a) (tmErase b) (fundTerm A) (fundTerm a) (fundTerm b)
 ...| P.TmRefl a = reflTerm (tmErase a) (fundTerm a)
 ...| P.TmJ A a b P d p = PathInduction.term
@@ -114,6 +126,8 @@ fundSbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
   subComp (sbErase Δ⊢δ⇒Ξ) (sbErase Γ⊢γ⇒Δ) (fundSub Δ⊢δ⇒Ξ) (fundSub Γ⊢γ⇒Δ)
 
 -- assignedPi : Γ P.⊢ a ∷ Pi A B → PiParts Γ A B
+assignedPi (P.TmFst₁ (P.tyJdg _ A) _) = formedPi A
+assignedPi (P.TmFst (P.tyJdg _ A) _ _) = formedPi A
 assignedPi (P.TmLam Γ⊢A Γ◁A⊢b∷B) = fundType Γ⊢A , typeOf (fundTerm Γ◁A⊢b∷B)
 assignedPi (P.TmTyConv _ (P.tyEqJdg _ Γ⊢T≡PiAB∈u)) = rightPi Γ⊢T≡PiAB∈u
 
@@ -132,6 +146,8 @@ leftPi (P.TmEqTrans Γ⊢a≡b∷A _) = leftPi Γ⊢a≡b∷A
 leftPi (P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂) = decode (fundEq Γ⊢A≡B∈u₁) , decode (fundEq Γ◁A⊢C≡D∈u₂)
 leftPi (P.TmEqCum Γ⊢A≡B∈u) = leftPi Γ⊢A≡B∈u
 leftPi (P.TmEqConv Γ⊢a≡b∷A _) = leftPi Γ⊢a≡b∷A
+leftPi (P.TmEqSig₁Eta _ p) = formedPi p
+leftPi (P.TmEqSigmaEta _ _ p) = formedPi p
 leftPi (P.TmEqPiEta Γ⊢f∷PiAB) = formedPi Γ⊢f∷PiAB
 
 -- rightPi : Γ P.⊢ a ≡ⱼ Pi A B ∷ X → PiParts Γ A B
@@ -158,6 +174,9 @@ rightPi (P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ) = let
   in typeSub Δ⊢A Γ⊢γ⇒Δ′ Δ⊨A Γ⊨γ⇒Δ ,
      typeSub Δ◁A⊢B (liftSb Γ⊢γ⇒Δ′ Δ⊢A) Δ◁A⊨B (subLift Γ⊢γ⇒Δ′ Δ⊢A Γ⊨γ⇒Δ Δ⊨A)
 rightPi (P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) = formedPi Γ⊢a∷A[id◀Z]
+rightPi (P.TmEqFst₁Beta a) = formedPi a
+rightPi (P.TmEqFstBeta _ _ a _) = formedPi a
+rightPi (P.TmEqSndBeta _ _ _ b) = formedPi b
 rightPi (P.TmEqIdBeta _ _ _ d) = formedPi d
 
 -- fundEq : Γ P.⊢ a ≡ⱼ b ∷ A → ValidTerm Γ a A
@@ -178,6 +197,15 @@ fundEq tmEq with tmEq
     (proj₂ (formedPi Γ⊢PiAB∈u))
     (fundEq Γ⊢f≡g∷PiAB)
     (fundEq Γ⊢a≡b∷A)
+...| P.TmEqSig₁ A = sig₁Term (leftTm A) (fundEq A)
+...| P.TmEqTuple₁ a = tuple₁Term (leftTm a) (fundEq a)
+...| P.TmEqFst₁ A p = fst₁Term (tyErase A) (leftTm p) (fundType A) (fundEq p)
+...| P.TmEqSnd₁ A p = equalTerm (TmEqSym (lastTail (tyErase A) (leftTm p))) tuple₀Term
+...| P.TmEqSigma _ A B = sigmaTerm (leftTm A) (leftTm B) (fundEq A) (fundEq B)
+...| P.TmEqPair A B a b = pairTerm (tyErase A) (tyErase B) (leftTm a) (leftTm b)
+  (fundType A) (fundType B) (fundEq a) (fundEq b)
+...| P.TmEqFst A B p = fstTerm (tyErase A) (tyErase B) (leftTm p) (fundType A) (fundEq p)
+...| P.TmEqSnd A B p = sndTerm (tyErase A) (tyErase B) (leftTm p) (fundType A) (fundType B) (fundEq p)
 ...| P.TmEqId A a b = idTerm (leftTm A) (leftTm a) (leftTm b) (fundEq A) (fundEq a) (fundEq b)
 ...| P.TmEqJ A a b P d p = PathInduction.term
   (leftTm A) (leftTm a) (leftTm b) (leftTm P) (leftTm d) (leftTm p)
@@ -205,6 +233,33 @@ fundEq tmEq with tmEq
     (fundTmSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ)
 ...| P.TmEqAppSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ =
   fundTmSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ
+...| eq@(P.TmEqSig₀Subst _) = equalTerm (TmEqSym (tmEqErase eq)) sig₀Term
+...| eq@(P.TmEqTuple₀Subst _) = equalTerm (TmEqSym (tmEqErase eq)) tuple₀Term
+...| P.TmEqSig₁Subst A g = convertTerm (tyEqUSubst (sbErase g))
+  (termSub (TmSig₁ (tmErase A)) (sbErase g) (sig₁Term (tmErase A) (fundTerm A)) (fundSub g))
+...| P.TmEqTuple₁Subst a g =
+  termSub (TmTuple₁ (tmErase a)) (sbErase g) (tuple₁Term (tmErase a) (fundTerm a)) (fundSub g)
+...| P.TmEqSigmaSubst A B g = let
+    ty = TmSigma (tmErase A) (tmErase B)
+    v = sigmaTerm (tmErase A) (tmErase B) (fundTerm A) (fundTerm B)
+  in convertTerm (tyEqUSubst (sbErase g)) (termSub ty (sbErase g) v (fundSub g))
+...| P.TmEqPairSubst A B a b g = let
+    pair = TmPair (tyErase A) (tyErase B) (tmErase a) (tmErase b)
+    v = pairTerm (tyErase A) (tyErase B) (tmErase a) (tmErase b)
+                 (fundType A) (fundType B) (fundTerm a) (fundTerm b)
+  in termSub pair (sbErase g) v (fundSub g)
+...| P.TmEqFst₁Subst A p g = let
+    v = fst₁Term (tyErase A) (tmErase p) (fundType A) (fundTerm p)
+  in termSub (TmFst₁ (tyErase A) (tmErase p)) (sbErase g) v (fundSub g)
+...| P.TmEqSnd₁Subst A p g = let
+    v = equalTerm (TmEqSym (lastTail (tyErase A) (tmErase p))) tuple₀Term
+  in termSub (TmSnd₁ (tyErase A) (tmErase p)) (sbErase g) v (fundSub g)
+...| P.TmEqFstSubst A B p g = let
+    v = fstTerm (tyErase A) (tyErase B) (tmErase p) (fundType A) (fundTerm p)
+  in termSub (TmFst (tyErase A) (tyErase B) (tmErase p)) (sbErase g) v (fundSub g)
+...| P.TmEqSndSubst A B p g = let
+    v = sndTerm (tyErase A) (tyErase B) (tmErase p) (fundType A) (fundType B) (fundTerm p)
+  in termSub (TmSnd (tyErase A) (tyErase B) (tmErase p)) (sbErase g) v (fundSub g)
 ...| P.TmEqIdSubst A a b s = let
     id = TmId (tmErase A) (tmErase a) (tmErase b)
     valid = idTerm (tmErase A) (tmErase a) (tmErase b) (fundTerm A) (fundTerm a) (fundTerm b)
@@ -232,6 +287,12 @@ fundEq tmEq with tmEq
     Γ◁A⊢b∷B′ = tmErase Γ◁A⊢b∷B
     Γ⊨λb∷PiAB = lamTerm (tyErase Γ⊢A) Γ◁A⊢b∷B′ (fundType Γ⊢A) Γ◁A⊨b∷B
   in appTerm (TmLam Γ◁A⊢b∷B′) (tmErase Γ⊢a∷A) (typeOf Γ◁A⊨b∷B) Γ⊨λb∷PiAB (fundTerm Γ⊢a∷A)
+...| eq@(P.TmEqFst₁Beta a) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm a)
+...| eq@(P.TmEqSnd₁Beta _) = equalTerm (TmEqSym (tmEqErase eq)) tuple₀Term
+...| eq@(P.TmEqFstBeta _ _ a _) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm a)
+...| eq@(P.TmEqSndBeta _ _ _ b) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm b)
+...| P.TmEqSig₁Eta _ p = fundTerm p
+...| P.TmEqSigmaEta _ _ p = fundTerm p
 ...| beta@(P.TmEqIdBeta _ _ _ d) = equalTerm (TmEqSym (tmEqErase beta)) (fundTerm d)
 ...| Γ⊢elimZ≡a@(P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) =
   equalTerm (TmEqSym (tmEqErase Γ⊢elimZ≡a)) (fundTerm Γ⊢a∷A[id◀Z])

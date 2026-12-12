@@ -16,3 +16,9 @@ private
 
 piTyInversion : Γ ⊢ Pi A B → Γ ⊢ A × Γ ◁ A ⊢ B
 piTyInversion (tyJdg u Γ⊢PiAB∈u) = piTmInversion Γ⊢PiAB∈u
+
+sigmaTyInversion : Γ ⊢ Sigma A B → Γ ⊢ A × Γ ◁ A ⊢ B
+sigmaTyInversion (tyJdg _ p) = sigmaTmInversion p
+
+sig₁TyInversion : Γ ⊢ Sig₁ A → Γ ⊢ A
+sig₁TyInversion (tyJdg _ p) = sig₁TmInversion p

@@ -35,6 +35,16 @@ tmWfCtx tm with tm
 ...| TmPi Γ⊢A∷U _ = tmWfCtx Γ⊢A∷U
 ...| TmLam _ Γ◁A⊢b∷B = proj₁ (ctxExtInversion (tmWfCtx Γ◁A⊢b∷B))
 ...| TmApp _ Γ⊢a∷A = tmWfCtx Γ⊢a∷A
+...| TmSig₀ Γ = Γ
+...| TmTuple₀ Γ = Γ
+...| TmSig₁ A = tmWfCtx A
+...| TmTuple₁ a = tmWfCtx a
+...| TmFst₁ A _ = tyWfCtx A
+...| TmSnd₁ A _ = tyWfCtx A
+...| TmSigma A _ = tmWfCtx A
+...| TmPair A _ _ _ = tyWfCtx A
+...| TmFst A _ _ = tyWfCtx A
+...| TmSnd A _ _ = tyWfCtx A
 ...| TmId Γ⊢A _ _ = tmWfCtx Γ⊢A
 ...| TmRefl Γ⊢a = tmWfCtx Γ⊢a
 ...| TmJ A _ _ _ _ _ = tmWfCtx A
@@ -65,6 +75,14 @@ tmEqWfCtx tm with tm
 ...| TmEqLam _ Γ◁A⊢a≡b∷B = proj₁ (ctxExtInversion (tmEqWfCtx Γ◁A⊢a≡b∷B))
 ...| TmEqApp _ _ Γ⊢a≡b∷A = tmEqWfCtx Γ⊢a≡b∷A
 ...| TmEqPi _ Γ⊢A≡B∷U _ = tmEqWfCtx Γ⊢A≡B∷U
+...| TmEqSig₁ A = tmEqWfCtx A
+...| TmEqTuple₁ a = tmEqWfCtx a
+...| TmEqFst₁ A _ = tyWfCtx A
+...| TmEqSnd₁ A _ = tyWfCtx A
+...| TmEqSigma A _ _ = tyWfCtx A
+...| TmEqPair A _ _ _ = tyWfCtx A
+...| TmEqFst A _ _ = tyWfCtx A
+...| TmEqSnd A _ _ = tyWfCtx A
 ...| TmEqId A≡B _ _ = tmEqWfCtx A≡B
 ...| TmEqJ A _ _ _ _ _ = tmEqWfCtx A
 ...| TmEqSucc Γ⊢a≡b∷Nat = tmEqWfCtx Γ⊢a≡b∷Nat
@@ -77,6 +95,16 @@ tmEqWfCtx tm with tm
 ...| TmEqSubstVarDrop _ Γ⊢dropX⇒Δ = sbWfCtx Γ⊢dropX⇒Δ
 ...| TmEqLamSubst _ Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| TmEqAppSubst _ Γ⇒Δ = sbWfCtx Γ⇒Δ
+...| TmEqSig₀Subst g = sbWfCtx g
+...| TmEqTuple₀Subst g = sbWfCtx g
+...| TmEqSig₁Subst _ g = sbWfCtx g
+...| TmEqTuple₁Subst _ g = sbWfCtx g
+...| TmEqSigmaSubst _ _ g = sbWfCtx g
+...| TmEqPairSubst _ _ _ _ g = sbWfCtx g
+...| TmEqFst₁Subst _ _ g = sbWfCtx g
+...| TmEqFstSubst _ _ _ g = sbWfCtx g
+...| TmEqSnd₁Subst _ _ g = sbWfCtx g
+...| TmEqSndSubst _ _ _ g = sbWfCtx g
 ...| TmEqIdSubst _ _ _ Γ⊢γ = sbWfCtx Γ⊢γ
 ...| TmEqReflSubst _ Γ⊢γ = sbWfCtx Γ⊢γ
 ...| TmEqJSubst _ s = sbWfCtx s
@@ -88,9 +116,15 @@ tmEqWfCtx tm with tm
 ...| TmEqUSubst Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| TmEqPiSubst _ Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| TmEqPiBeta _ _ Γ⊢a∷A = tmWfCtx Γ⊢a∷A
+...| TmEqFst₁Beta a = tmWfCtx a
+...| TmEqSnd₁Beta a = tmWfCtx a
+...| TmEqFstBeta A _ _ _ = tyWfCtx A
+...| TmEqSndBeta A _ _ _ = tyWfCtx A
 ...| TmEqIdBeta A _ _ _ = tmWfCtx A
 ...| TmEqNatElimZero _ Γ⊢a∷A _ = tmWfCtx Γ⊢a∷A
 ...| TmEqNatElimSucc _ Γ⊢a∷A _ _ = tmWfCtx Γ⊢a∷A
+...| TmEqSig₁Eta A _ = tyWfCtx A
+...| TmEqSigmaEta A _ _ = tyWfCtx A
 ...| TmEqPiEta Γ⊢f∷PiAB = tmWfCtx Γ⊢f∷PiAB
 
 -- sbEqWfCtx : Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → ⊢ Γ

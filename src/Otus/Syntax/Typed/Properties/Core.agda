@@ -4,6 +4,7 @@ module Otus.Syntax.Typed.Properties.Core where
 open import Otus.Utils
 open import Otus.Syntax.Untyped
 open import Otus.Syntax.Typed.Base
+open import Otus.Syntax.Typed.Properties.Sigma
 open import Otus.Syntax.Typed.Properties.Identity
 open import Otus.Syntax.Typed.Properties.Reason
 open import Otus.Syntax.Typed.Properties.Utils
@@ -105,6 +106,16 @@ tmWfTy tm with tm
     Γ⊢A , Γ◁A⊢B = piTyInversion Γ⊢PiAB
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A Γ⊢a∷A
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
+...| TmSig₀ Γ = tyUniv Γ
+...| TmTuple₀ Γ = tySig₀ Γ
+...| TmSig₁ A = tyUniv (tmWfCtx A)
+...| TmTuple₁ a = tySig₁ (tmWfTy a)
+...| TmFst₁ A _ = A
+...| TmSnd₁ A _ = tySig₀ (tyWfCtx A)
+...| TmSigma A _ = tyUniv (tmWfCtx A)
+...| TmPair A B _ _ = tySigma A B
+...| TmFst A _ _ = A
+...| TmSnd A B p = tySubst B (section A (TmFst A B p))
 ...| TmId Γ⊢A _ _ = tyUniv (tmWfCtx Γ⊢A)
 ...| TmRefl Γ⊢a = let tyJdg u Γ⊢A = tmWfTy Γ⊢a in tyJdg u (TmId Γ⊢A Γ⊢a Γ⊢a)
 ...| TmJ A a b P _ p = tyRussel (motiveResult A a b P p)
@@ -143,6 +154,30 @@ tmEqWfTy tm with tm
     Γ⊢A , Γ◁A⊢B = piTyInversion Γ⊢PiAB
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A (proj₁ (tmEqWf Γ⊢a≡b∷A))
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
+...| TmEqSig₁ eq = tyUniv (tmEqWfCtx eq)
+...| TmEqTuple₁ a = tySig₁ (tmEqWfTy a)
+...| TmEqFst₁ A _ = A
+...| TmEqSnd₁ A _ = tySig₀ (tyWfCtx A)
+...| TmEqSigma A _ _ = tyUniv (tyWfCtx A)
+...| TmEqPair A B _ _ = tySigma A B
+...| TmEqFst A _ _ = A
+...| TmEqSnd A B p = tySubst B (section A (TmFst A B (proj₁ (tmEqWf p))))
+...| TmEqSig₀Subst g = tyUniv (sbWfCtx g)
+...| TmEqTuple₀Subst g = tySig₀ (sbWfCtx g)
+...| TmEqSig₁Subst _ g = tyUniv (sbWfCtx g)
+...| TmEqTuple₁Subst a g = tySubst (tySig₁ (tmWfTy a)) g
+...| TmEqSigmaSubst _ _ g = tyUniv (sbWfCtx g)
+...| TmEqPairSubst A B _ _ g = tySubst (tySigma A B) g
+...| TmEqFst₁Subst A _ g = tySubst A g
+...| TmEqSnd₁Subst A _ g = tySubst (tySig₀ (tyWfCtx A)) g
+...| TmEqFstSubst A _ _ g = tySubst A g
+...| TmEqSndSubst A B p g = tySubst (tySubst B (section A (TmFst A B p))) g
+...| TmEqFst₁Beta a = tmWfTy a
+...| TmEqSnd₁Beta a = tySig₀ (tmWfCtx a)
+...| TmEqFstBeta A _ _ _ = A
+...| TmEqSndBeta _ _ _ b = tmWfTy b
+...| TmEqSig₁Eta A _ = tySig₁ A
+...| TmEqSigmaEta A B _ = tySigma A B
 ...| TmEqId A≡B _ _ = tyUniv (tmEqWfCtx A≡B)
 ...| TmEqJ A a b P _ p =
   tyRussel (motiveResult (proj₁ (tmEqWf A)) (proj₁ (tmEqWf a)) (proj₁ (tmEqWf b))
@@ -237,6 +272,64 @@ tmEqWf eq with eq
     Γ⊢B[id◀a]≡B[id◀b] = tyEqSubst₂ Γ◁A⊢B (section Γ⊢A Γ⊢a∷A) Γ⊢id◀a≡id◀b⇒Γ◁A
     Γ⊢gb∷B[id◀a] = TmTyConv Γ⊢gb∷B[id◀b] (tyEqSym Γ⊢B[id◀a]≡B[id◀b])
   in Γ⊢fa∷B[id◀a] , Γ⊢gb∷B[id◀a]
+...| TmEqSig₁ eq = let A , B = tmEqWf eq in TmSig₁ A , TmSig₁ B
+...| TmEqTuple₁ eq = let a , b = tmEqWf eq in TmTuple₁ a , TmTuple₁ b
+...| TmEqFst₁ A eq = let p , q = tmEqWf eq in TmFst₁ A p , TmFst₁ A q
+...| TmEqSnd₁ A eq = let p , q = tmEqWf eq in TmSnd₁ A p , TmSnd₁ A q
+...| TmEqSigma A dom cod = let
+    a , b = tmEqWf dom
+    c , d = tmEqWf cod
+    change = ctxEqExt₂ (tyWfCtx A) A (tyRussel b) (tyEqRussel dom)
+  in TmSigma a c , TmSigma b (tmStability change d)
+...| TmEqPair A B eq₁ eq₂ = let
+    a , a′ = tmEqWf eq₁
+    b , b′ = tmEqWf eq₂
+  in TmPair A B a b , TmPair A B a′ (TmTyConv b′ (fiberEq A B a eq₁))
+...| TmEqFst A B eq = let p , q = tmEqWf eq in TmFst A B p , TmFst A B q
+...| TmEqSnd A B eq = let
+    p , q = tmEqWf eq
+    conv = fiberEq A B (TmFst A B p) (TmEqFst A B eq)
+  in TmSnd A B p , tmTyConv' (TmSnd A B q) conv
+...| TmEqSig₀Subst g = TmTyConv (TmSubst (TmSig₀ (sbWfCodomain g)) g) (tyEqUSubst g) , TmSig₀ (sbWfCtx g)
+...| TmEqTuple₀Subst g =
+  TmTyConv (TmSubst (TmTuple₀ (sbWfCodomain g)) g) (tyEqSig₀Subst g) , TmTuple₀ (sbWfCtx g)
+...| TmEqSig₁Subst A g = TmTyConv (TmSubst (TmSig₁ A) g) (tyEqUSubst g) ,
+                          TmSig₁ (TmTyConv (TmSubst A g) (tyEqUSubst g))
+...| TmEqTuple₁Subst a g =
+  TmSubst (TmTuple₁ a) g , tmTyConv' (TmTuple₁ (TmSubst a g)) (tyEqSig₁Subst (tmWfTy a) g)
+...| TmEqSigmaSubst A B g = let
+    l = liftSb g (tyRussel A)
+    a = TmTyConv (TmSubst A g) (tyEqUSubst g)
+    b = TmTyConv (TmSubst B l) (tyEqUSubst l)
+  in TmTyConv (TmSubst (TmSigma A B) g) (tyEqUSubst g) , TmSigma a b
+...| TmEqPairSubst A B a b g = let
+    b′ = tmTyConv' (TmSubst b g) (fiberSubst g A B a)
+    pair = TmPair (tySubst A g) (tySubst B (liftSb g A)) (TmSubst a g) b′
+  in TmSubst (TmPair A B a b) g , tmTyConv' pair (tyEqSigmaSubst A B g)
+...| TmEqFst₁Subst A p g =
+  TmSubst (TmFst₁ A p) g , TmFst₁ (tySubst A g) (TmTyConv (TmSubst p g) (tyEqSig₁Subst A g))
+...| TmEqSnd₁Subst A p g = let
+    q = TmTyConv (TmSubst p g) (tyEqSig₁Subst A g)
+  in TmSubst (TmSnd₁ A p) g , tmTyConv' (TmSnd₁ (tySubst A g) q) (tyEqSig₀Subst g)
+...| TmEqFstSubst A B p g = let
+    q = TmTyConv (TmSubst p g) (tyEqSigmaSubst A B g)
+  in TmSubst (TmFst A B p) g , TmFst (tySubst A g) (tySubst B (liftSb g A)) q
+...| TmEqSndSubst A B p g = let
+    D = tySubst A g
+    C = tySubst B (liftSb g A)
+    q = TmTyConv (TmSubst p g) (tyEqSigmaSubst A B g)
+    f = TmFst A B p
+    conv = tyEqTrans (tyEqSym (fiberSubst g A B f)) (fiberEq D C (TmSubst f g) (TmEqFstSubst A B p g))
+  in TmSubst (TmSnd A B p) g , tmTyConv' (TmSnd D C q) conv
+...| TmEqFst₁Beta a = TmFst₁ (tmWfTy a) (TmTuple₁ a) , a
+...| TmEqSnd₁Beta a = TmSnd₁ (tmWfTy a) (TmTuple₁ a) , TmTuple₀ (tmWfCtx a)
+...| TmEqFstBeta A B a b = TmFst A B (TmPair A B a b) , a
+...| TmEqSndBeta A B a b = let
+    pair = TmPair A B a b
+    eq = fiberEq A B (TmFst A B pair) (TmEqFstBeta A B a b)
+  in TmTyConv (TmSnd A B pair) eq , b
+...| TmEqSig₁Eta A p = p , TmTuple₁ (TmFst₁ A p)
+...| TmEqSigmaEta A B p = p , TmPair A B (TmFst A B p) (TmSnd A B p)
 ...| TmEqId A≡B a≡a′ b≡b′ = let
     Γ⊢A , Γ⊢B = tmEqWf A≡B
     Γ⊢a , Γ⊢a′ = tmEqWf a≡a′

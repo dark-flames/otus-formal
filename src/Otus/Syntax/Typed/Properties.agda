@@ -8,4 +8,5 @@ open import Otus.Syntax.Typed.Properties.Heter public
 open import Otus.Syntax.Typed.Properties.Inversion public
 open import Otus.Syntax.Typed.Properties.Subst public
 open import Otus.Syntax.Typed.Properties.Identity public
+open import Otus.Syntax.Typed.Properties.Sigma public
 open import Otus.Syntax.Typed.Properties.Core public

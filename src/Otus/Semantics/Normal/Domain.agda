@@ -34,6 +34,12 @@ data Arguments : Set where
 data Value where
   VPi  : Value → Closure → Value
   VLam : Closure → Value
+  VSig₀ : VType
+  VSig₁ : VType → VType
+  VSigma : VType → Closure → VType
+  VTuple₀ : Value
+  VTuple₁ : Value → Value
+  VPair : Value → Value → Value
   VId : VType → Value → Value → Value
   VRefl : Value
   VNat : Value
@@ -46,6 +52,8 @@ open Value
 -- data Neutral : Set
 data Neutral where
   NVar : ℕ → Neutral
+  NFst : Neutral → Neutral
+  NSnd : Neutral → Neutral
   NApp : Neutral → Normal → Neutral
   -- The path type determines the two fresh arguments of the motive.
   NJ : VType → Value → Normal → Neutral → Neutral

@@ -22,6 +22,16 @@ data Term where
     Pi      : Type → Type → Term
     Lam     : Term → Term
     _∙_     : Term → Term → Term
+    -- Right-nested telescopes have three shapes. The final field is
+    -- separate so that it never stores an extra inhabitant of Sig₀.
+    Sig₀    : Type
+    Sig₁    : Type → Type
+    Sigma   : Type → Type → Type
+    Tuple₀  : Term
+    Tuple₁  : Term → Term
+    Pair    : Term → Term → Term
+    Fst     : Term → Term
+    Snd     : Term → Term
     Id      : Type → Term → Term → Type
     Refl    : Term
     -- The first three fields annotate the path consumed by J P d p.

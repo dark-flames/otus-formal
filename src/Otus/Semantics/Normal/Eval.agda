@@ -26,6 +26,7 @@ data  ⟦_⟧_⇝_ : Term → Env → Value → Set
 data  ⟦_⟧⇐_⇝_ : Closure → Arguments → Value → Set
 
 ---- eliminator
+data Split : Value → Value → Value → Set
 data App⟨_∣_⟩⇝_ : Value → Value → Value → Set
 data NatElim⟨_∣_∣_∣_⟩⇝_ : Closure → Value → Closure → Value → Value → Set
 
@@ -62,6 +63,14 @@ data  ⟦_⟧_⇝_ where
   ETmLam : ⟦ Lam a ⟧ ρ ⇝ VLam (⟨ a ⟩ ρ)
   ETmApp : ⟦ f ⟧ ρ ⇝ t → ⟦ a ⟧ ρ ⇝ u → App⟨ t ∣ u ⟩⇝ v
     → ⟦ f ∙ a ⟧ ρ ⇝ v
+  ETmSig₀ : ⟦ Sig₀ ⟧ ρ ⇝ VSig₀
+  ETmTuple₀ : ⟦ Tuple₀ ⟧ ρ ⇝ VTuple₀
+  ETmSig₁ : ⟦ A ⟧ ρ ⇝ T → ⟦ Sig₁ A ⟧ ρ ⇝ VSig₁ T
+  ETmTuple₁ : ⟦ a ⟧ ρ ⇝ t → ⟦ Tuple₁ a ⟧ ρ ⇝ VTuple₁ t
+  ETmSigma : ⟦ A ⟧ ρ ⇝ T → (B : Term) → ⟦ Sigma A B ⟧ ρ ⇝ VSigma T (⟨ B ⟩ ρ)
+  ETmPair : ⟦ a ⟧ ρ ⇝ t → ⟦ b ⟧ ρ ⇝ u → ⟦ Pair a b ⟧ ρ ⇝ VPair t u
+  ETmFst : ⟦ p ⟧ ρ ⇝ v → Split v t u → ⟦ Fst p ⟧ ρ ⇝ t
+  ETmSnd : ⟦ p ⟧ ρ ⇝ v → Split v t u → ⟦ Snd p ⟧ ρ ⇝ u
   ETmId : ⟦ A ⟧ ρ ⇝ T → ⟦ a ⟧ ρ ⇝ t → ⟦ b ⟧ ρ ⇝ u
     → ⟦ Id A a b ⟧ ρ ⇝ VId T t u
   ETmRefl : ⟦ Refl ⟧ ρ ⇝ VRefl
@@ -89,6 +98,15 @@ data  ⟦_⟧⇐_⇝_ where
     → ⟦ ⟨ a ⟩ ρ ⟧⇐ [ t ]ₐ ⇝ u
   EClosure₂ : ⟦ a ⟧ ρ ++ t ++ u ⇝ v
     → ⟦ ⟨ a ⟩ ρ ⟧⇐  [ t ,, u ]ₐ ⇝ v
+
+-- Both projections share a single split. At the last field even a
+-- neutral scrutinee has the empty record as its suffix.
+data Split where
+  ESingle : Split (VTuple₁ t) t VTuple₀
+  ESingleN : Split (↑ n ∷ VSig₁ T) (↑ NFst n ∷ T) VTuple₀
+  EPair : Split (VPair t u) t u
+  EPairN : ⟦ E ⟧⇐ [ ↑ NFst n ∷ T ]ₐ ⇝ U
+    → Split (↑ n ∷ VSigma T E) (↑ NFst n ∷ T) (↑ NSnd n ∷ U)
 
 -- data App⟨_∣_⟩⇝_ : Value → Value → Value → Set
 data App⟨_∣_⟩⇝_ where

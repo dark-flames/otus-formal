@@ -14,6 +14,7 @@ open import Otus.Syntax.Typed.Presupposition.Inversion.Context
 open import Otus.Syntax.Typed.Cumulativity
 
 open PropositionalEq hiding (J)
+open Sum
 open Product
 
 record VarExistence ( Γ : Context ) ( x : ℕ ) : Set where
@@ -59,6 +60,72 @@ varTmInversion tm with tm
      equal (tyEqSym (tyEqTrans flatten compose)) then weakened
 ...| TmCum Γ⊢VarX∈u = let inv , steps = varTmInversion Γ⊢VarX∈u in inv , steps then raise
 ...| TmTyConv Γ⊢VarX∷G Γ⊢G≡T = let inv , steps = varTmInversion Γ⊢VarX∷G in inv , steps then equal Γ⊢G≡T
+
+sig₀TmInversion : Γ ⊢ Sig₀ ∷ T → Conversion (_⊢_≡ⱼ_ Γ) (Univ univ₀) T
+sig₀TmInversion (TmSig₀ _) = same
+sig₀TmInversion (TmCum t) = let steps = sig₀TmInversion t
+  in steps then raise
+sig₀TmInversion (TmTyConv t eq) = let steps = sig₀TmInversion t
+  in steps then equal eq
+
+tuple₀TmInversion : Γ ⊢ Tuple₀ ∷ T → Conversion (_⊢_≡ⱼ_ Γ) Sig₀ T
+tuple₀TmInversion (TmTuple₀ _) = same
+tuple₀TmInversion (TmCum t) = let steps = tuple₀TmInversion t
+  in steps then raise
+tuple₀TmInversion (TmTyConv t eq) = let steps = tuple₀TmInversion t
+  in steps then equal eq
+
+sig₁TmInversion : Γ ⊢ Sig₁ A ∷ T → Γ ⊢ A
+sig₁TmInversion (TmSig₁ A) = tyRussel A
+sig₁TmInversion (TmCum t) = sig₁TmInversion t
+sig₁TmInversion (TmTyConv t _) = sig₁TmInversion t
+
+sigmaTmInversion : Γ ⊢ Sigma A B ∷ T → Γ ⊢ A × Γ ◁ A ⊢ B
+sigmaTmInversion (TmSigma A B) = tyRussel A , tyRussel B
+sigmaTmInversion (TmCum t) = sigmaTmInversion t
+sigmaTmInversion (TmTyConv t _) = sigmaTmInversion t
+
+tuple₁TmInversion : Γ ⊢ Tuple₁ a ∷ T → Σ[ A ∈ Type ] (Γ ⊢ a ∷ A) × Conversion (_⊢_≡ⱼ_ Γ) (Sig₁ A) T
+tuple₁TmInversion (TmTuple₁ a) = _ , a , same
+tuple₁TmInversion (TmCum t) = let A , x , steps = tuple₁TmInversion t
+  in A , x , steps then raise
+tuple₁TmInversion (TmTyConv t eq) = let A , x , steps = tuple₁TmInversion t
+  in A , x , steps then equal eq
+
+pairTmInversion : Γ ⊢ Pair a b ∷ T →
+  Σ[ A ∈ Type ] Σ[ B ∈ Type ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
+  (Γ ⊢ a ∷ A) × (Γ ⊢ b ∷ B [ idₛ ◀ a ]ₑ) × Conversion (_⊢_≡ⱼ_ Γ) (Sigma A B) T
+pairTmInversion (TmPair A B a b) = _ , _ , A , B , a , b , same
+pairTmInversion (TmCum t) = let D , C , A , B , x , y , steps = pairTmInversion t
+  in D , C , A , B , x , y , steps then raise
+pairTmInversion (TmTyConv t eq) = let D , C , A , B , x , y , steps = pairTmInversion t
+  in D , C , A , B , x , y , steps then equal eq
+
+fstTmInversion : Γ ⊢ Fst a ∷ T →
+  (Σ[ A ∈ Type ] (Γ ⊢ A) × (Γ ⊢ a ∷ Sig₁ A) × Conversion (_⊢_≡ⱼ_ Γ) A T) ⊎
+  (Σ[ A ∈ Type ] Σ[ B ∈ Type ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
+    (Γ ⊢ a ∷ Sigma A B) × Conversion (_⊢_≡ⱼ_ Γ) A T)
+fstTmInversion (TmFst₁ A p) = inj₁ (_ , A , p , same)
+fstTmInversion (TmFst A B p) = inj₂ (_ , _ , A , B , p , same)
+fstTmInversion (TmCum t) with fstTmInversion t
+... | inj₁ (D , A , p , h) = inj₁ (D , A , p , h then raise)
+... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , A , B , p , h then raise)
+fstTmInversion (TmTyConv t eq) with fstTmInversion t
+... | inj₁ (D , A , p , h) = inj₁ (D , A , p , h then equal eq)
+... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , A , B , p , h then equal eq)
+
+sndTmInversion : Γ ⊢ Snd a ∷ T →
+  (Σ[ A ∈ Type ] (Γ ⊢ A) × (Γ ⊢ a ∷ Sig₁ A) × Conversion (_⊢_≡ⱼ_ Γ) Sig₀ T) ⊎
+  (Σ[ A ∈ Type ] Σ[ B ∈ Type ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
+    (Γ ⊢ a ∷ Sigma A B) × Conversion (_⊢_≡ⱼ_ Γ) (B [ idₛ ◀ Fst a ]ₑ) T)
+sndTmInversion (TmSnd₁ A p) = inj₁ (_ , A , p , same)
+sndTmInversion (TmSnd A B p) = inj₂ (_ , _ , A , B , p , same)
+sndTmInversion (TmCum t) with sndTmInversion t
+... | inj₁ (D , A , p , h) = inj₁ (D , A , p , h then raise)
+... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , A , B , p , h then raise)
+sndTmInversion (TmTyConv t eq) with sndTmInversion t
+... | inj₁ (D , A , p , h) = inj₁ (D , A , p , h then equal eq)
+... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , A , B , p , h then equal eq)
 
 idTmInversion : Γ ⊢ Id A a b ∷ T → (Γ ⊢ A) × (Γ ⊢ a ∷ A) × (Γ ⊢ b ∷ A)
 idTmInversion (TmId Γ⊢A Γ⊢a Γ⊢b) = tyRussel Γ⊢A , Γ⊢a , Γ⊢b

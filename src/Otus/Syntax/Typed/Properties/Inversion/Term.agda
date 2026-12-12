@@ -12,6 +12,7 @@ import Otus.Syntax.Typed.Presupposition.Base as P
 open import Otus.Syntax.Typed.Cumulativity
 
 open PropositionalEq hiding (J)
+open Sum
 open Product
 
 record VarExistence ( Γ : Context ) ( x : ℕ ) : Set where
@@ -45,6 +46,44 @@ varTmInversion : Γ ⊢ Var x ∷ T
 varTmInversion Γ⊢VarX∷T with P.varTmInversion (tmFund Γ⊢VarX∷T)
 ...| P.varExist Δ A Δ⊢A Γ⊢dropSX⇒Δ Γ⊢dropX⇒Δ◁A , A[dropSX]⇒T =
   varExist Δ A (tyErase Δ⊢A) (sbErase Γ⊢dropSX⇒Δ) (sbErase Γ⊢dropX⇒Δ◁A) , eraseConversion A[dropSX]⇒T
+
+sig₀TmInversion : Γ ⊢ Sig₀ ∷ T → Conversion (_⊢_≡ⱼ_ Γ) (Univ univ₀) T
+sig₀TmInversion t = eraseConversion (P.sig₀TmInversion (tmFund t))
+
+tuple₀TmInversion : Γ ⊢ Tuple₀ ∷ T → Conversion (_⊢_≡ⱼ_ Γ) Sig₀ T
+tuple₀TmInversion t = eraseConversion (P.tuple₀TmInversion (tmFund t))
+
+sig₁TmInversion : Γ ⊢ Sig₁ A ∷ T → Γ ⊢ A
+sig₁TmInversion t = tyErase (P.sig₁TmInversion (tmFund t))
+
+sigmaTmInversion : Γ ⊢ Sigma A B ∷ T → Γ ⊢ A × Γ ◁ A ⊢ B
+sigmaTmInversion t = let D , C = P.sigmaTmInversion (tmFund t) in tyErase D , tyErase C
+
+tuple₁TmInversion : Γ ⊢ Tuple₁ a ∷ T → Σ[ A ∈ Type ] (Γ ⊢ a ∷ A) × Conversion (_⊢_≡ⱼ_ Γ) (Sig₁ A) T
+tuple₁TmInversion t = let A , x , steps = P.tuple₁TmInversion (tmFund t)
+  in A , tmErase x , eraseConversion steps
+
+pairTmInversion : Γ ⊢ Pair a b ∷ T →
+  Σ[ A ∈ Type ] Σ[ B ∈ Type ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
+  (Γ ⊢ a ∷ A) × (Γ ⊢ b ∷ B [ idₛ ◀ a ]ₑ) × Conversion (_⊢_≡ⱼ_ Γ) (Sigma A B) T
+pairTmInversion t = let D , C , A , B , x , y , steps = P.pairTmInversion (tmFund t)
+  in D , C , tyErase A , tyErase B , tmErase x , tmErase y , eraseConversion steps
+
+fstTmInversion : Γ ⊢ Fst a ∷ T →
+  (Σ[ A ∈ Type ] (Γ ⊢ A) × (Γ ⊢ a ∷ Sig₁ A) × Conversion (_⊢_≡ⱼ_ Γ) A T) ⊎
+  (Σ[ A ∈ Type ] Σ[ B ∈ Type ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
+    (Γ ⊢ a ∷ Sigma A B) × Conversion (_⊢_≡ⱼ_ Γ) A T)
+fstTmInversion t with P.fstTmInversion (tmFund t)
+... | inj₁ (D , A , p , h) = inj₁ (D , tyErase A , tmErase p , eraseConversion h)
+... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , tyErase A , tyErase B , tmErase p , eraseConversion h)
+
+sndTmInversion : Γ ⊢ Snd a ∷ T →
+  (Σ[ A ∈ Type ] (Γ ⊢ A) × (Γ ⊢ a ∷ Sig₁ A) × Conversion (_⊢_≡ⱼ_ Γ) Sig₀ T) ⊎
+  (Σ[ A ∈ Type ] Σ[ B ∈ Type ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
+    (Γ ⊢ a ∷ Sigma A B) × Conversion (_⊢_≡ⱼ_ Γ) (B [ idₛ ◀ Fst a ]ₑ) T)
+sndTmInversion t with P.sndTmInversion (tmFund t)
+... | inj₁ (D , A , p , h) = inj₁ (D , tyErase A , tmErase p , eraseConversion h)
+... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , tyErase A , tyErase B , tmErase p , eraseConversion h)
 
 idTmInversion : Γ ⊢ Id A a b ∷ T → (Γ ⊢ A) × (Γ ⊢ a ∷ A) × (Γ ⊢ b ∷ A)
 idTmInversion t = let Γ⊢A , Γ⊢a , Γ⊢b = P.idTmInversion (tmFund t)

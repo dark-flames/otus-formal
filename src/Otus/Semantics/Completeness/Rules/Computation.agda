@@ -107,6 +107,22 @@ piSubst {Δ} {A} {B} {u} {Γ} {γ} (_ , p) g = lsuc u , proof
           ⟦ ⟨ B [ lift γ ]ₑ ⟩ θ ⟧⇐ [ w ]ₐ ⇝ v
         liftBody r (EClosure₁ t) = EClosure₁ (ETmSubst (evalLift r) t)
 
+sigmaSubst : Δ ⊨ Sigma A B ≡ Sigma A B ∷ Univ u → Γ ⊨ γ ≡ γ ⇒ Δ →
+  Γ ⊨ Sigma A B [ γ ]ₑ ≡ Sigma (A [ γ ]ₑ) (B [ lift γ ]ₑ) ∷ Univ u
+sigmaSubst {Δ} {A} {B} {u} {Γ} {γ} (_ , p) g = lsuc u , proof
+  where
+    proof : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ →
+      ρ ∣ θ ⊨[ lsuc u ] Sigma A B [ γ ]ₑ ≡ Sigma (A [ γ ]ₑ) (B [ lift γ ]ₑ) ∷ Univ u
+    proof env with g env
+    ... | related l r e with asTypes (p e)
+    ... | related (ETmSigma a _) (ETmSigma a′ _) (Layer.PERUnivSigma dom cod) =
+      asTerms (related (ETmSubst l (ETmSigma a _)) (ETmSigma (ETmSubst r a′) _) (Layer.PERUnivSigma dom λ arg →
+        let fibers = cod arg in related (runₗ fibers) (liftBody r (runᵣ fibers)) (result fibers)))
+      where
+        liftBody : ∀ {θ θ′ w v} → ⟦ γ ⟧ˢ θ ⇝ θ′ → ⟦ ⟨ B ⟩ θ′ ⟧⇐ [ w ]ₐ ⇝ v →
+          ⟦ ⟨ B [ lift γ ]ₑ ⟩ θ ⟧⇐ [ w ]ₐ ⇝ v
+        liftBody r (EClosure₁ t) = EClosure₁ (ETmSubst (evalLift r) t)
+
 natElimSubst : Δ ◁ Nat ⊨ A ≡ A → Δ ⊨ a ≡ a ∷ A [ idₛ ◀ Zero ]ₑ →
   Δ ◁ Nat ◁ A ⊨ b ≡ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ → Δ ⊨ c ≡ c ∷ Nat → Γ ⊨ γ ≡ γ ⇒ Δ →
   Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)

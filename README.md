@@ -30,6 +30,8 @@ and enables `--safe` and `--without-K` for both commands.
 
 - Predicative, cumulative universes
 - Dependent functions (Π-types) with judgmental β and η
+- Dependent pairs and singleton tuples with judgmental β and η
+- Empty tuples with no η rule
 - Intensional identity types with [based path induction and large elimination](src/Otus/Examples/Identity.agda)
 - Explicit substitutions with weakening, extension, composition, and lifting
 - De Bruijn indices and a shared [raw syntax](src/Otus/Syntax/Untyped/Term.agda) for terms and types
@@ -61,7 +63,7 @@ leaves `J` stuck even when both endpoints coincide.
 
 The diagrams for dependent application connect
 [context substitution](src/Otus/Syntax/Typed/Properties/Subst.agda#L246-L256),
-[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L379-L389),
+[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L472-L482),
 and [semantic application](src/Otus/Semantics/Soundness/Rules/Pi.agda#L193-L205).
 
 ### Semantics

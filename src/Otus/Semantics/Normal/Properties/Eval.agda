@@ -9,6 +9,7 @@ open import Otus.Semantics.Normal.Quote
 
 open PropositionalEq
 open Function
+open Product
 
 private
   variable
@@ -27,6 +28,7 @@ closure₁Inversion (EClosure₁ ⟦a⟧⇝v) = ⟦a⟧⇝v
 envLenCong : ρ₁ ≡ ρ₂ 
     → ∥ ρ₁ ∥≡ x → ∥ ρ₂ ∥≡ y 
     → x ≡ y
+splitCong : t₁ ≡ t₂ → Split t₁ u₁ v₁ → Split t₂ u₂ v₂ → (u₁ ≡ u₂) × (v₁ ≡ v₂)
 appCong : t₁ ≡ t₂ → u₁ ≡ u₂ 
     → App⟨ t₁ ∣ u₁ ⟩⇝ v₁ → App⟨ t₂ ∣ u₂ ⟩⇝ v₂ 
     → v₁ ≡ v₂
@@ -54,6 +56,11 @@ envLenCong refl p₁ p₂ with p₁ | p₂
 ... | ESEmpty | ESEmpty = refl
 ... | ESExt p₁' | ESExt p₂' = cong suc (envLenCong refl p₁' p₂')
 
+
+splitCong refl ESingle ESingle = refl , refl
+splitCong refl ESingleN ESingleN = refl , refl
+splitCong refl EPair EPair = refl , refl
+splitCong refl (EPairN l) (EPairN r) = refl , cong (↑ _ ∷_) (evalClosureCong refl refl l r)
 
 -- appCong : t₁ ≡ t₂ → u₁ ≡ u₂ 
 --     → App⟨ t₁ ∣ u₁ ⟩⇝ v₁ → App⟨ t₂ ∣ u₂ ⟩⇝ v₂ 
@@ -104,6 +111,14 @@ evalCong refl refl (ETmPi p₁ B) (ETmPi p₂ .B) =
 evalCong refl refl ETmLam ETmLam = refl
 evalCong refl refl (ETmApp p₁ q₁ r₁) (ETmApp p₂ q₂ r₂) = 
   appCong (evalCong refl refl p₁ p₂) (evalCong refl refl q₁ q₂) r₁ r₂
+evalCong refl refl ETmSig₀ ETmSig₀ = refl
+evalCong refl refl ETmTuple₀ ETmTuple₀ = refl
+evalCong refl refl (ETmSig₁ l) (ETmSig₁ r) = cong VSig₁ (evalCong refl refl l r)
+evalCong refl refl (ETmTuple₁ l) (ETmTuple₁ r) = cong VTuple₁ (evalCong refl refl l r)
+evalCong refl refl (ETmSigma l _) (ETmSigma r _) = cong (λ T → VSigma T _) (evalCong refl refl l r)
+evalCong refl refl (ETmPair a b) (ETmPair c d) = cong₂ VPair (evalCong refl refl a c) (evalCong refl refl b d)
+evalCong refl refl (ETmFst p l) (ETmFst q r) = proj₁ (splitCong (evalCong refl refl p q) l r)
+evalCong refl refl (ETmSnd p l) (ETmSnd q r) = proj₂ (splitCong (evalCong refl refl p q) l r)
 evalCong refl refl (ETmId A a b) (ETmId A′ a′ b′) =
   cong₃ VId (evalCong refl refl A A′) (evalCong refl refl a a′) (evalCong refl refl b b′)
 evalCong refl refl ETmRefl ETmRefl = refl

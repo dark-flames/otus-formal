@@ -45,6 +45,16 @@ tmErase tm with tm
 ...| P.TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₂ = TmPi (tmErase Γ⊢A∈u₁) (tmErase Γ◁A⊢B∈u₂)
 ...| P.TmLam _ Γ◁A⊢b∷B = TmLam (tmErase Γ◁A⊢b∷B)
 ...| P.TmApp Γ⊢f∷PiAB Γ⊢a∷A = TmApp (tmErase Γ⊢f∷PiAB) (tmErase Γ⊢a∷A)
+...| P.TmSig₀ Γ = TmSig₀ (ctxErase Γ)
+...| P.TmTuple₀ Γ = TmTuple₀ (ctxErase Γ)
+...| P.TmSig₁ A = TmSig₁ (tmErase A)
+...| P.TmTuple₁ a = TmTuple₁ (tmErase a)
+...| P.TmFst₁ A p = TmFst₁ (tyErase A) (tmErase p)
+...| P.TmSnd₁ A p = TmSnd₁ (tyErase A) (tmErase p)
+...| P.TmSigma A B = TmSigma (tmErase A) (tmErase B)
+...| P.TmPair A B a b = TmPair (tyErase A) (tyErase B) (tmErase a) (tmErase b)
+...| P.TmFst A B p = TmFst (tyErase A) (tyErase B) (tmErase p)
+...| P.TmSnd A B p = TmSnd (tyErase A) (tyErase B) (tmErase p)
 ...| P.TmId Γ⊢A Γ⊢a Γ⊢b = TmId (tmErase Γ⊢A) (tmErase Γ⊢a) (tmErase Γ⊢b)
 ...| P.TmRefl Γ⊢a = TmRefl (tmErase Γ⊢a)
 ...| P.TmJ A a b P d p =
@@ -88,6 +98,14 @@ tmEqErase tmEq with tmEq
 ...| P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂ = TmEqPi (tmEqErase Γ⊢A≡B∈u₁) (tmEqErase Γ◁A⊢C≡D∈u₂)
 ...| P.TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A =
   TmEqApp (tyErase Γ⊢PiAB) (tmEqErase Γ⊢f≡g∷PiAB) (tmEqErase Γ⊢a≡b∷A)
+...| P.TmEqSig₁ A = TmEqSig₁ (tmEqErase A)
+...| P.TmEqTuple₁ a = TmEqTuple₁ (tmEqErase a)
+...| P.TmEqFst₁ A p = TmEqFst₁ (tyErase A) (tmEqErase p)
+...| P.TmEqSnd₁ A p = TmEqSnd₁ (tyErase A) (tmEqErase p)
+...| P.TmEqSigma A dom cod = TmEqSigma (tyErase A) (tmEqErase dom) (tmEqErase cod)
+...| P.TmEqPair A B a b = TmEqPair (tyErase A) (tyErase B) (tmEqErase a) (tmEqErase b)
+...| P.TmEqFst A B p = TmEqFst (tyErase A) (tyErase B) (tmEqErase p)
+...| P.TmEqSnd A B p = TmEqSnd (tyErase A) (tyErase B) (tmEqErase p)
 ...| P.TmEqId A≡B a≡a′ b≡b′ = TmEqId (tmEqErase A≡B) (tmEqErase a≡a′) (tmEqErase b≡b′)
 ...| P.TmEqJ A a b P d p =
   TmEqJ (tmEqErase A) (tmEqErase a) (tmEqErase b) (tmEqErase P) (tmEqErase d) (tmEqErase p)
@@ -109,6 +127,16 @@ tmEqErase tmEq with tmEq
 ...| P.TmEqLamSubst Δ⊢λa∷PiAB Γ⊢γ⇒Δ = TmEqLamSubst (tmErase Δ⊢λa∷PiAB) (sbErase Γ⊢γ⇒Δ)
 ...| P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ = TmEqPiSubst (tmErase Δ⊢PiAB∈u) (sbErase Γ⊢γ⇒Δ)
 ...| P.TmEqAppSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ = TmEqAppSubst (tmErase Δ⊢f∙a∷A) (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqSig₀Subst g = TmEqSig₀Subst (sbErase g)
+...| P.TmEqTuple₀Subst g = TmEqTuple₀Subst (sbErase g)
+...| P.TmEqSig₁Subst A g = TmEqSig₁Subst (tmErase A) (sbErase g)
+...| P.TmEqTuple₁Subst a g = TmEqTuple₁Subst (tmErase a) (sbErase g)
+...| P.TmEqSigmaSubst A B g = TmEqSigmaSubst (tmErase A) (tmErase B) (sbErase g)
+...| P.TmEqPairSubst A B a b g = TmEqPairSubst (tyErase A) (tyErase B) (tmErase a) (tmErase b) (sbErase g)
+...| P.TmEqFst₁Subst A p g = TmEqFst₁Subst (tyErase A) (tmErase p) (sbErase g)
+...| P.TmEqFstSubst A B p g = TmEqFstSubst (tyErase A) (tyErase B) (tmErase p) (sbErase g)
+...| P.TmEqSnd₁Subst A p g = TmEqSnd₁Subst (tyErase A) (tmErase p) (sbErase g)
+...| P.TmEqSndSubst A B p g = TmEqSndSubst (tyErase A) (tyErase B) (tmErase p) (sbErase g)
 ...| P.TmEqIdSubst Δ⊢A Δ⊢a Δ⊢b Γ⊢γ =
   TmEqIdSubst (tmErase Δ⊢A) (tmErase Δ⊢a) (tmErase Δ⊢b) (sbErase Γ⊢γ)
 ...| P.TmEqReflSubst Δ⊢a Γ⊢γ = TmEqReflSubst (tmErase Δ⊢a) (sbErase Γ⊢γ)
@@ -122,6 +150,10 @@ tmEqErase tmEq with tmEq
 ...| P.TmEqUSubst Γ⊢γ⇒Δ = TmEqUSubst (sbErase Γ⊢γ⇒Δ)
 -- β rules
 ...| P.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = TmEqPiBeta (tyErase Γ⊢A) (tmErase Γ◁A⊢b∷B) (tmErase Γ⊢a∷A)
+...| P.TmEqFst₁Beta a = TmEqFst₁Beta (tmErase a)
+...| P.TmEqSnd₁Beta a = TmEqSnd₁Beta (tmErase a)
+...| P.TmEqFstBeta A B a b = TmEqFstBeta (tyErase A) (tyErase B) (tmErase a) (tmErase b)
+...| P.TmEqSndBeta A B a b = TmEqSndBeta (tyErase A) (tyErase B) (tmErase a) (tmErase b)
 ...| P.TmEqIdBeta A a P d = TmEqIdBeta (tmErase A) (tmErase a) (tmErase P) (tmErase d)
 ...| P.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] =
   TmEqNatElimZero (tyErase Γ◁ℕ⊢A) (tmErase Γ⊢a∷A[id◀Z]) (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
@@ -132,6 +164,8 @@ tmEqErase tmEq with tmEq
     (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
     (tmErase Γ⊢c∷Nat)
 -- Π-η
+...| P.TmEqSig₁Eta A p = TmEqSig₁Eta (tyErase A) (tmErase p)
+...| P.TmEqSigmaEta A B p = TmEqSigmaEta (tyErase A) (tyErase B) (tmErase p)
 ...| P.TmEqPiEta Γ⊢f∷PiAB = TmEqPiEta (tmErase Γ⊢f∷PiAB)
 
 -- sbEqErase  : Γ P.⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ

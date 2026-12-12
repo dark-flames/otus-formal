@@ -16,7 +16,7 @@ private
     A A₁ A₂ B C D : Type
     P Q p q d′ f g a a₁ a₂ b b₁ b₂ c c₁ c₂ d  : Term
 
-infix 6 ⊢_ _⊢_∈ᵤ_ _⊢_ _⊢_∷_ _⊢_⇒_ ⊢_≡ⱼ_ _⊢_≡ⱼ_ _⊢_≡ⱼ_⇒_ _⊢_≡ⱼ_∷_
+infix 6 ⊢_ _⊢_∈ᵤ_ _⊢_≡ⱼ_∈ᵤ_ _⊢_ _⊢_∷_ _⊢_⇒_ ⊢_≡ⱼ_ _⊢_≡ⱼ_ _⊢_≡ⱼ_⇒_ _⊢_≡ⱼ_∷_
 
 data ⊢_ : Context → Set
 data _⊢_∷_ : Context → Term → Type → Set
@@ -68,6 +68,26 @@ data _⊢_∷_ where
     → Γ ⊢ Lam b ∷ Pi A B
   TmApp : Γ ⊢ f ∷ Pi A B → Γ ⊢ a ∷ A
     → Γ ⊢ f ∙ a ∷ B [ idₛ ◀ a ]ₑ
+  TmSig₀ : ⊢ Γ
+    → Γ ⊢ Sig₀ ∈ᵤ univ₀
+  TmTuple₀ : ⊢ Γ
+    → Γ ⊢ Tuple₀ ∷ Sig₀
+  TmSig₁ : Γ ⊢ A ∈ᵤ u
+    → Γ ⊢ Sig₁ A ∈ᵤ u
+  TmTuple₁ : Γ ⊢ a ∷ A
+    → Γ ⊢ Tuple₁ a ∷ Sig₁ A
+  TmFst₁ : Γ ⊢ A → Γ ⊢ p ∷ Sig₁ A
+    → Γ ⊢ Fst p ∷ A
+  TmSnd₁ : Γ ⊢ A → Γ ⊢ p ∷ Sig₁ A
+    → Γ ⊢ Snd p ∷ Sig₀
+  TmSigma : Γ ⊢ A ∈ᵤ u₁ → Γ ◁ A ⊢ B ∈ᵤ u₂
+    → Γ ⊢ Sigma A B ∈ᵤ (u₁ ⊔ᵤ u₂)
+  TmPair : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a ∷ A → Γ ⊢ b ∷ B [ idₛ ◀ a ]ₑ
+    → Γ ⊢ Pair a b ∷ Sigma A B
+  TmFst : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ p ∷ Sigma A B
+    → Γ ⊢ Fst p ∷ A
+  TmSnd : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ p ∷ Sigma A B
+    → Γ ⊢ Snd p ∷ B [ idₛ ◀ Fst p ]ₑ
   TmId : Γ ⊢ A ∈ᵤ u → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A
     → Γ ⊢ Id A a b ∈ᵤ u
   TmRefl : Γ ⊢ a ∷ A
@@ -129,6 +149,22 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ Pi A C ≡ⱼ Pi B D ∷ Univ (u₁ ⊔ᵤ u₂)
   TmEqApp : Γ ⊢ Pi A B → Γ ⊢ f ≡ⱼ g ∷ Pi A B → Γ ⊢ a ≡ⱼ b ∷ A
     → Γ ⊢ f ∙ a ≡ⱼ g ∙ b ∷ B [ idₛ ◀ a ]ₑ
+  TmEqSig₁ : Γ ⊢ A ≡ⱼ B ∈ᵤ u
+    → Γ ⊢ Sig₁ A ≡ⱼ Sig₁ B ∈ᵤ u
+  TmEqTuple₁ : Γ ⊢ a ≡ⱼ b ∷ A
+    → Γ ⊢ Tuple₁ a ≡ⱼ Tuple₁ b ∷ Sig₁ A
+  TmEqFst₁ : Γ ⊢ A → Γ ⊢ p ≡ⱼ q ∷ Sig₁ A
+    → Γ ⊢ Fst p ≡ⱼ Fst q ∷ A
+  TmEqSnd₁ : Γ ⊢ A → Γ ⊢ p ≡ⱼ q ∷ Sig₁ A
+    → Γ ⊢ Snd p ≡ⱼ Snd q ∷ Sig₀
+  TmEqSigma : Γ ⊢ A → Γ ⊢ A ≡ⱼ B ∈ᵤ u₁ → Γ ◁ A ⊢ C ≡ⱼ D ∈ᵤ u₂
+    → Γ ⊢ Sigma A C ≡ⱼ Sigma B D ∈ᵤ (u₁ ⊔ᵤ u₂)
+  TmEqPair : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a₁ ≡ⱼ a₂ ∷ A → Γ ⊢ b₁ ≡ⱼ b₂ ∷ B [ idₛ ◀ a₁ ]ₑ
+    → Γ ⊢ Pair a₁ b₁ ≡ⱼ Pair a₂ b₂ ∷ Sigma A B
+  TmEqFst : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ p ≡ⱼ q ∷ Sigma A B
+    → Γ ⊢ Fst p ≡ⱼ Fst q ∷ A
+  TmEqSnd : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ p ≡ⱼ q ∷ Sigma A B
+    → Γ ⊢ Snd p ≡ⱼ Snd q ∷ B [ idₛ ◀ Fst p ]ₑ
   TmEqId : Γ ⊢ A ≡ⱼ B ∈ᵤ u → Γ ⊢ a₁ ≡ⱼ a₂ ∷ A → Γ ⊢ b₁ ≡ⱼ b₂ ∷ A
     → Γ ⊢ Id A a₁ b₁ ≡ⱼ Id B a₂ b₂ ∈ᵤ u
   TmEqJ : Γ ⊢ A ≡ⱼ B ∈ᵤ u₁ → Γ ⊢ a₁ ≡ⱼ a₂ ∷ A → Γ ⊢ b₁ ≡ⱼ b₂ ∷ A
@@ -162,6 +198,26 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ Pi A B [ γ ]ₑ ≡ⱼ Pi (A [ γ ]ₑ) (B [ lift γ ]ₑ) ∷ Univ u 
   TmEqAppSubst : Δ ⊢ f ∙ a ∷ A → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ f ∙ a [ γ ]ₑ ≡ⱼ (f [ γ ]ₑ) ∙ (a [ γ ]ₑ) ∷ (A [ γ ]ₑ)
+  TmEqSig₀Subst : Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Sig₀ [ γ ]ₑ ≡ⱼ Sig₀ ∈ᵤ univ₀
+  TmEqTuple₀Subst : Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Tuple₀ [ γ ]ₑ ≡ⱼ Tuple₀ ∷ Sig₀
+  TmEqSig₁Subst : Δ ⊢ A ∈ᵤ u → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Sig₁ A [ γ ]ₑ ≡ⱼ Sig₁ (A [ γ ]ₑ) ∈ᵤ u
+  TmEqTuple₁Subst : Δ ⊢ a ∷ A → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Tuple₁ a [ γ ]ₑ ≡ⱼ Tuple₁ (a [ γ ]ₑ) ∷ Sig₁ A [ γ ]ₑ
+  TmEqSigmaSubst : Δ ⊢ A ∈ᵤ u₁ → Δ ◁ A ⊢ B ∈ᵤ u₂ → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Sigma A B [ γ ]ₑ ≡ⱼ Sigma (A [ γ ]ₑ) (B [ lift γ ]ₑ) ∈ᵤ (u₁ ⊔ᵤ u₂)
+  TmEqPairSubst : Δ ⊢ A → Δ ◁ A ⊢ B → Δ ⊢ a ∷ A → Δ ⊢ b ∷ B [ idₛ ◀ a ]ₑ → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Pair a b [ γ ]ₑ ≡ⱼ Pair (a [ γ ]ₑ) (b [ γ ]ₑ) ∷ Sigma A B [ γ ]ₑ
+  TmEqFst₁Subst : Δ ⊢ A → Δ ⊢ p ∷ Sig₁ A → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Fst p [ γ ]ₑ ≡ⱼ Fst (p [ γ ]ₑ) ∷ (A [ γ ]ₑ)
+  TmEqFstSubst : Δ ⊢ A → Δ ◁ A ⊢ B → Δ ⊢ p ∷ Sigma A B → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Fst p [ γ ]ₑ ≡ⱼ Fst (p [ γ ]ₑ) ∷ (A [ γ ]ₑ)
+  TmEqSnd₁Subst : Δ ⊢ A → Δ ⊢ p ∷ Sig₁ A → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Snd p [ γ ]ₑ ≡ⱼ Snd (p [ γ ]ₑ) ∷ (Sig₀ [ γ ]ₑ)
+  TmEqSndSubst : Δ ⊢ A → Δ ◁ A ⊢ B → Δ ⊢ p ∷ Sigma A B → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Snd p [ γ ]ₑ ≡ⱼ Snd (p [ γ ]ₑ) ∷ (B [ idₛ ◀ Fst p ]ₑ [ γ ]ₑ)
   TmEqIdSubst : Δ ⊢ A ∈ᵤ u → Δ ⊢ a ∷ A → Δ ⊢ b ∷ A → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Id A a b [ γ ]ₑ ≡ⱼ Id (A [ γ ]ₑ) (a [ γ ]ₑ) (b [ γ ]ₑ) ∈ᵤ u
   TmEqReflSubst : Δ ⊢ a ∷ A → Γ ⊢ γ ⇒ Δ
@@ -185,6 +241,14 @@ data _⊢_≡ⱼ_∷_ where
 ---- β rules
   TmEqPiBeta : Γ ⊢ A → Γ ◁ A ⊢ b ∷ B → Γ ⊢ a ∷ A
     → Γ ⊢ (Lam b) ∙ a ≡ⱼ b [ idₛ ◀ a ]ₑ ∷ B [ idₛ ◀ a ]ₑ
+  TmEqFst₁Beta : Γ ⊢ a ∷ A
+    → Γ ⊢ Fst (Tuple₁ a) ≡ⱼ a ∷ A
+  TmEqSnd₁Beta : Γ ⊢ a ∷ A
+    → Γ ⊢ Snd (Tuple₁ a) ≡ⱼ Tuple₀ ∷ Sig₀
+  TmEqFstBeta : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a ∷ A → Γ ⊢ b ∷ B [ idₛ ◀ a ]ₑ
+    → Γ ⊢ Fst (Pair a b) ≡ⱼ a ∷ A
+  TmEqSndBeta : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a ∷ A → Γ ⊢ b ∷ B [ idₛ ◀ a ]ₑ
+    → Γ ⊢ Snd (Pair a b) ≡ⱼ b ∷ B [ idₛ ◀ a ]ₑ
   TmEqIdBeta : Γ ⊢ A ∈ᵤ u₁ → Γ ⊢ a ∷ A
     → Γ ⊢ P ∷ Motive A a u₂ → Γ ⊢ d ∷ P ∙ a ∙ Refl
     → Γ ⊢ J A a a P d Refl ≡ⱼ d ∷ P ∙ a ∙ Refl
@@ -198,6 +262,10 @@ data _⊢_≡ⱼ_∷_ where
     -- -----------------
     → Γ ⊢ NatElim A a b (Succ c) ≡ⱼ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ idₛ ◀ (Succ c) ]ₑ
 ---- Π-η
+  TmEqSig₁Eta : Γ ⊢ A → Γ ⊢ p ∷ Sig₁ A
+    → Γ ⊢ p ≡ⱼ Tuple₁ (Fst p) ∷ Sig₁ A
+  TmEqSigmaEta : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ p ∷ Sigma A B
+    → Γ ⊢ p ≡ⱼ Pair (Fst p) (Snd p) ∷ Sigma A B
   TmEqPiEta : Γ ⊢ f ∷ Pi A B
     → Γ ⊢ f ≡ⱼ Lam ((f [ drop 1 ]ₑ) ∙ Var 0) ∷ Pi A B
 

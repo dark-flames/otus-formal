@@ -68,6 +68,20 @@ tmStability ⊢Γ≡Δ (TmApp Γ⊢f∷PiAB Γ⊢a∷A) = let
     Δ⊢f∷PiAB = tmStability ⊢Γ≡Δ Γ⊢f∷PiAB
     Δ⊢a∷A = tmStability ⊢Γ≡Δ Γ⊢a∷A
   in TmApp Δ⊢f∷PiAB Δ⊢a∷A
+tmStability eq (TmSig₀ Γ) = TmSig₀ (proj₂ (ctxEqWf eq))
+tmStability eq (TmTuple₀ Γ) = TmTuple₀ (proj₂ (ctxEqWf eq))
+tmStability eq (TmSig₁ A) = TmSig₁ (tmStability eq A)
+tmStability eq (TmTuple₁ a) = TmTuple₁ (tmStability eq a)
+tmStability eq (TmFst₁ A p) = TmFst₁ (tyStability eq A) (tmStability eq p)
+tmStability eq (TmSnd₁ A p) = TmSnd₁ (tyStability eq A) (tmStability eq p)
+tmStability eq (TmSigma A B) =
+  TmSigma (tmStability eq A) (tmStability (ctxEqExtRefl eq (tyRussel A) (tyRussel (tmStability eq A))) B)
+tmStability eq (TmPair A B a b) =
+  TmPair (tyStability eq A) (tyStability (ctxEqExtRefl eq A (tyStability eq A)) B) (tmStability eq a) (tmStability eq b)
+tmStability eq (TmFst A B p) =
+  TmFst (tyStability eq A) (tyStability (ctxEqExtRefl eq A (tyStability eq A)) B) (tmStability eq p)
+tmStability eq (TmSnd A B p) =
+  TmSnd (tyStability eq A) (tyStability (ctxEqExtRefl eq A (tyStability eq A)) B) (tmStability eq p)
 tmStability eq (TmId Γ⊢A Γ⊢a Γ⊢b) = TmId (tmStability eq Γ⊢A) (tmStability eq Γ⊢a) (tmStability eq Γ⊢b)
 tmStability eq (TmRefl Γ⊢a) = TmRefl (tmStability eq Γ⊢a)
 tmStability eq (TmJ A a b P d p) =
@@ -141,6 +155,18 @@ tmEqStability ⊢Γ≡Δ eq with eq
     Δ⊢a≡b∷A = tmEqStability ⊢Γ≡Δ Γ⊢a≡b∷A
     Δ⊢PiAB = tyStability ⊢Γ≡Δ Γ⊢PiAB
   in TmEqApp Δ⊢PiAB Δ⊢f≡g∷PiAB Δ⊢a≡b∷A
+...| TmEqSig₁ A = TmEqSig₁ (tmEqStability ⊢Γ≡Δ A)
+...| TmEqTuple₁ a = TmEqTuple₁ (tmEqStability ⊢Γ≡Δ a)
+...| TmEqFst₁ A p = TmEqFst₁ (tyStability ⊢Γ≡Δ A) (tmEqStability ⊢Γ≡Δ p)
+...| TmEqSnd₁ A p = TmEqSnd₁ (tyStability ⊢Γ≡Δ A) (tmEqStability ⊢Γ≡Δ p)
+...| TmEqSigma A dom cod =
+  TmEqSigma (tyStability ⊢Γ≡Δ A) (tmEqStability ⊢Γ≡Δ dom) (tmEqStability (ctxEqExtRefl ⊢Γ≡Δ A (tyStability ⊢Γ≡Δ A)) cod)
+...| TmEqPair A B a b =
+  TmEqPair (tyStability ⊢Γ≡Δ A) (tyStability (ctxEqExtRefl ⊢Γ≡Δ A (tyStability ⊢Γ≡Δ A)) B) (tmEqStability ⊢Γ≡Δ a) (tmEqStability ⊢Γ≡Δ b)
+...| TmEqFst A B p =
+  TmEqFst (tyStability ⊢Γ≡Δ A) (tyStability (ctxEqExtRefl ⊢Γ≡Δ A (tyStability ⊢Γ≡Δ A)) B) (tmEqStability ⊢Γ≡Δ p)
+...| TmEqSnd A B p =
+  TmEqSnd (tyStability ⊢Γ≡Δ A) (tyStability (ctxEqExtRefl ⊢Γ≡Δ A (tyStability ⊢Γ≡Δ A)) B) (tmEqStability ⊢Γ≡Δ p)
 ...| TmEqId A≡B a≡a′ b≡b′ =
   TmEqId (tmEqStability ⊢Γ≡Δ A≡B) (tmEqStability ⊢Γ≡Δ a≡a′) (tmEqStability ⊢Γ≡Δ b≡b′)
 ...| TmEqJ A a b P d p =
@@ -185,6 +211,16 @@ tmEqStability ⊢Γ≡Δ eq with eq
 ...| TmEqAppSubst Ξ⊢fa∷A Γ⊢γ⇒Ξ = let 
     Δ⊢γ⇒Ξ = sbStability ⊢Γ≡Δ Γ⊢γ⇒Ξ
   in TmEqAppSubst Ξ⊢fa∷A Δ⊢γ⇒Ξ
+...| TmEqSig₀Subst g = TmEqSig₀Subst (sbStability ⊢Γ≡Δ g)
+...| TmEqTuple₀Subst g = TmEqTuple₀Subst (sbStability ⊢Γ≡Δ g)
+...| TmEqSig₁Subst A g = TmEqSig₁Subst A (sbStability ⊢Γ≡Δ g)
+...| TmEqTuple₁Subst a g = TmEqTuple₁Subst a (sbStability ⊢Γ≡Δ g)
+...| TmEqSigmaSubst A B g = TmEqSigmaSubst A B (sbStability ⊢Γ≡Δ g)
+...| TmEqPairSubst A B a b g = TmEqPairSubst A B a b (sbStability ⊢Γ≡Δ g)
+...| TmEqFst₁Subst A p g = TmEqFst₁Subst A p (sbStability ⊢Γ≡Δ g)
+...| TmEqFstSubst A B p g = TmEqFstSubst A B p (sbStability ⊢Γ≡Δ g)
+...| TmEqSnd₁Subst A p g = TmEqSnd₁Subst A p (sbStability ⊢Γ≡Δ g)
+...| TmEqSndSubst A B p g = TmEqSndSubst A B p (sbStability ⊢Γ≡Δ g)
 ...| TmEqIdSubst A a b Γ⊢γ = TmEqIdSubst A a b (sbStability ⊢Γ≡Δ Γ⊢γ)
 ...| TmEqReflSubst a Γ⊢γ = TmEqReflSubst a (sbStability ⊢Γ≡Δ Γ⊢γ)
 ...| TmEqJSubst t s = TmEqJSubst t (sbStability ⊢Γ≡Δ s)
@@ -212,6 +248,12 @@ tmEqStability ⊢Γ≡Δ eq with eq
     Δ◁A⊢b∷B = tmStability ⊢Γ◁A≡ⱼΔ◁A Γ◁A⊢b∷B
     Δ⊢a∷A = tmStability ⊢Γ≡Δ Γ⊢a∷A
   in TmEqPiBeta Δ⊢A Δ◁A⊢b∷B Δ⊢a∷A
+...| TmEqFst₁Beta a = TmEqFst₁Beta (tmStability ⊢Γ≡Δ a)
+...| TmEqSnd₁Beta a = TmEqSnd₁Beta (tmStability ⊢Γ≡Δ a)
+...| TmEqFstBeta A B a b =
+  TmEqFstBeta (tyStability ⊢Γ≡Δ A) (tyStability (ctxEqExtRefl ⊢Γ≡Δ A (tyStability ⊢Γ≡Δ A)) B) (tmStability ⊢Γ≡Δ a) (tmStability ⊢Γ≡Δ b)
+...| TmEqSndBeta A B a b =
+  TmEqSndBeta (tyStability ⊢Γ≡Δ A) (tyStability (ctxEqExtRefl ⊢Γ≡Δ A (tyStability ⊢Γ≡Δ A)) B) (tmStability ⊢Γ≡Δ a) (tmStability ⊢Γ≡Δ b)
 ...| TmEqIdBeta A a P d =
   TmEqIdBeta (tmStability ⊢Γ≡Δ A) (tmStability ⊢Γ≡Δ a) (tmStability ⊢Γ≡Δ P) (tmStability ⊢Γ≡Δ d)
 ...| TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = let
@@ -231,6 +273,9 @@ tmEqStability ⊢Γ≡Δ eq with eq
     Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] = tmStability ⊢Γ◁ℕ◁A≡ⱼΔ◁ℕ◁A Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]
     Δ⊢c∷Nat = tmStability ⊢Γ≡Δ Γ⊢c∷ℕ
   in TmEqNatElimSucc Δ◁ℕ⊢A Δ⊢a∷A[id◀Z] Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] Δ⊢c∷Nat
+...| TmEqSig₁Eta A p = TmEqSig₁Eta (tyStability ⊢Γ≡Δ A) (tmStability ⊢Γ≡Δ p)
+...| TmEqSigmaEta A B p =
+  TmEqSigmaEta (tyStability ⊢Γ≡Δ A) (tyStability (ctxEqExtRefl ⊢Γ≡Δ A (tyStability ⊢Γ≡Δ A)) B) (tmStability ⊢Γ≡Δ p)
 ...| TmEqPiEta Γ⊢f∷PiAB = let 
     Δ⊢f∷PiAB = tmStability ⊢Γ≡Δ Γ⊢f∷PiAB
   in TmEqPiEta Δ⊢f∷PiAB

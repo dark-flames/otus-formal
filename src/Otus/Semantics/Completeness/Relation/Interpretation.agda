@@ -10,7 +10,6 @@ open import Otus.Semantics.Completeness.Relation.Neutral
 open import Otus.Semantics.Completeness.Relation.Normal
 open import Otus.Semantics.Completeness.Relation.Nat
 open import Otus.Semantics.Completeness.Relation.Univ
-open import Data.Nat.Base using (_<′_; <′-base; <′-step)
 
 open Product
 open PropositionalEq

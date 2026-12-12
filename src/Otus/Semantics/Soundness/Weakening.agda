@@ -5,8 +5,6 @@ open import Otus.Utils
 open import Otus.Syntax
 import Otus.Syntax.Typed.Properties.Reason as Reason
 open import Otus.Semantics.Normal
-open import Data.Nat.Properties using (m+n∸n≡m; +-identityʳ)
-open import Relation.Binary.PropositionalEquality using (subst)
 
 open Product
 open PropositionalEq

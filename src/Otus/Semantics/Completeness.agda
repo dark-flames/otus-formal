@@ -15,7 +15,7 @@ import Otus.Syntax.Typed.Presupposition.Fund as P
 import Otus.Syntax.Typed.Presupposition.WfCtx as Wf
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.Evaluation
-open import Data.Product using (∃!)
+
 open Product
 open PropositionalEq
 open Related

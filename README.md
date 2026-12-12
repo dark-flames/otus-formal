@@ -66,7 +66,7 @@ and [semantic application](src/Otus/Semantics/Soundness/Rules/Pi.agda#L193-L205)
 
 The [completeness diagram](src/Otus/Semantics/Completeness/Validity.agda#L151-L160)
 shows how related values share a readback. The
-[correctness diagram](src/Otus/Semantics/Soundness/Environment.agda#L173-L183)
+[correctness diagram](src/Otus/Semantics/Soundness/Environment.agda#L171-L181)
 connects that readback to the original term.
 
 ## Extract normal forms
@@ -78,7 +78,9 @@ projection of each normalization proof gives the normal form.
 
 ```agda
 open import Entry
-open import Data.Product using (proj₁)
+open import Otus.Utils
+
+open Product using (proj₁)
 
 nf : ∀ {Γ a A} → Γ Syntax.⊢ a ∷ A → Syntax.Term
 nf p = proj₁ (Semantics.normalization p)

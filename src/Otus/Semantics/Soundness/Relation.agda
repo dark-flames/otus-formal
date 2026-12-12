@@ -9,8 +9,6 @@ open import Otus.Semantics.Completeness.Relation.Univ
 open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Soundness.Weakening
 open import Otus.Semantics.Soundness.Nat
-open import Data.Nat.Base using (_<′_; <′-base; <′-step)
-open import Data.Product using (Σ)
 
 open Product
 open PropositionalEq

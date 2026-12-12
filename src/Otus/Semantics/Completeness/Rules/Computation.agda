@@ -9,7 +9,6 @@ open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Completeness.Validity
 open import Otus.Semantics.Completeness.Rules.Subst
 open import Otus.Semantics.Completeness.Rules.Nat
-open import Data.Nat.Properties using (+-suc)
 
 open Product
 open Related

@@ -11,7 +11,6 @@ open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Soundness.Relation
 open import Otus.Semantics.Soundness.Weakening
 open import Otus.Semantics.Soundness.Nat
-open import Data.Nat.Base using (_<′_; <′-base; <′-step)
 
 open Related
 open GluedTy

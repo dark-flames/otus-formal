@@ -8,7 +8,6 @@ open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Completeness.Relation.PER
 open import Otus.Semantics.Completeness.Relation.Neutral
 open import Otus.Semantics.Completeness.Relation.Nat
-open import Data.Nat.Base using (_<′_; <′-base; <′-step)
 
 open Relation
 open Level using (0ℓ)

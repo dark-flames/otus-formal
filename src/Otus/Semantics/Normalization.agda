@@ -5,7 +5,6 @@ open import Otus.Utils
 open import Otus.Syntax using (Context; Term; _⊢_; _⊢_∷_; tyEqRefl; tmEqRefl)
 open import Otus.Semantics.Normal.Normalization
 open import Otus.Semantics.Completeness using (completenessTy; completeness)
-open import Data.Product using (∃!)
 
 open Product
 open PropositionalEq

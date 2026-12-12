@@ -7,10 +7,8 @@ open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.PER
 open import Otus.Semantics.Completeness.Relation.Neutral
 
-open import Agda.Primitive using (lsuc; _⊔_)
-
 open Relation
-open Level using (Level; 0ℓ)
+open Level using (Level; lsuc; _⊔_)
 open PropositionalEq
 open Product
 

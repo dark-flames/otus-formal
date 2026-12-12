@@ -13,8 +13,6 @@ open import Otus.Semantics.Soundness.Relation
 open import Otus.Semantics.Soundness.Stability
 open import Otus.Semantics.Soundness.Coherence
 
-open import Relation.Binary.PropositionalEquality using (subst₂)
-
 open Product
 open PropositionalEq
 open GluedTy

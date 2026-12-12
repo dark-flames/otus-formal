@@ -7,8 +7,6 @@ open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.PER
 open import Otus.Semantics.Completeness.Relation.Neutral
 
-open import Data.Nat.Properties using (n∸n≡0)
-
 open Relation
 open Level using (Level; 0ℓ)
 open PropositionalEq

@@ -15,11 +15,14 @@ in the directory printed by `agda --print-agda-app-dir`. This release uses
 the library name `standard-library-2.4` in [otus.agda-lib](otus.agda-lib).
 
 Run `make` from the repository root to check both developments through
-[Entry](src/Entry.agda). To check every module in safe mode without axiom K, run
+[Entry](src/Entry.agda), or `agda --build-library` to check every module.
+The library enables `--without-K` and `--safe` by default.
 
-```sh
-agda --safe --without-K --build-library
-```
+To use Otus from another project, register `otus.agda-lib` in the same
+`libraries` file and add `otus` to your project's `depend` field.
+`open import Entry` brings two modules into scope. Use `Syntax.ctxExt` for
+context formation and `Semantics.ctxExt` for semantic context equality.
+The main NbE theorems are `Semantics.completeness` and `Semantics.correctness`.
 
 ## Syntax and metatheory
 

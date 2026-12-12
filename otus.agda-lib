@@ -1,3 +1,4 @@
 name: otus
 include: src
 depend: standard-library-2.4
+flags: --without-K --safe

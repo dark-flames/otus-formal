@@ -17,9 +17,9 @@ private
     γ γ₁ γ₂  : Substitution
 
 
-ctxErase : P.⊢ Γ → ⊢ Γ 
-tyErase  : Γ P.⊢ A → Γ ⊢ A 
-tmErase  : Γ P.⊢ a ∷ A → Γ ⊢ a ∷ A 
+ctxErase : P.⊢ Γ → ⊢ Γ
+tyErase  : Γ P.⊢ A → Γ ⊢ A
+tmErase  : Γ P.⊢ a ∷ A → Γ ⊢ a ∷ A
 sbErase  : Γ P.⊢ γ ⇒ Δ → Γ ⊢ γ ⇒ Δ
 
 tyEqErase  : Γ P.⊢ A ≡ⱼ B → Γ ⊢ A ≡ⱼ B
@@ -27,12 +27,18 @@ ctxEqErase : P.⊢ Γ ≡ⱼ Δ → ⊢ Γ ≡ⱼ Δ
 tmEqErase  : Γ P.⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ≡ⱼ b ∷ A
 sbEqErase  : Γ P.⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ
 
+-- tyErase  : Γ P.⊢ A → Γ ⊢ A
 tyErase (P.tyJdg u Γ⊢A∈u) = tyJdg u (tmErase Γ⊢A∈u)
+
+-- tyEqErase  : Γ P.⊢ A ≡ⱼ B → Γ ⊢ A ≡ⱼ B
 tyEqErase (P.tyEqJdg u Γ⊢A≡B∈u) = tyEqJdg u (tmEqErase Γ⊢A≡B∈u)
+
+-- ctxErase : P.⊢ Γ → ⊢ Γ
 ctxErase ctx with ctx
 ...| P.CEmp = CEmp
 ...| P.CExt ⊢Γ Γ⊢A = CExt (ctxErase ⊢Γ) (tyErase Γ⊢A)
 
+-- tmErase  : Γ P.⊢ a ∷ A → Γ ⊢ a ∷ A
 tmErase tm with tm
 ...| P.TmVarᶻ Γ⊢A = TmVarᶻ (tyErase Γ⊢A)
 ...| P.TmVarˢ Γ⊢VarX∷A Γ⊢B = TmVarˢ (tmErase Γ⊢VarX∷A) (tyErase Γ⊢B)
@@ -53,6 +59,7 @@ tmErase tm with tm
 ...| P.TmCum Γ⊢A∈u = TmCum (tmErase Γ⊢A∈u)
 ...| P.TmTyConv Γ⊢a∷A Γ⊢A≡B = TmTyConv (tmErase Γ⊢a∷A) (tyEqErase Γ⊢A≡B)
 
+-- sbErase  : Γ P.⊢ γ ⇒ Δ → Γ ⊢ γ ⇒ Δ
 sbErase sb with sb
 ...| P.SbId ⊢Γ = SbId (ctxErase ⊢Γ)
 ...| P.SbDropˢ Γ⊢dropX⇒Δ Γ⊢A = SbDropˢ (sbErase Γ⊢dropX⇒Δ) (tyErase Γ⊢A)
@@ -60,11 +67,15 @@ sbErase sb with sb
 ...| P.SbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = SbComp (sbErase Δ⊢δ⇒Ξ) (sbErase Γ⊢γ⇒Δ)
 ...| P.SbConv Γ⊢γ⇒Δ₁ ⊢Δ₁≡Δ₂ = SbConv (sbErase Γ⊢γ⇒Δ₁) (ctxEqErase ⊢Δ₁≡Δ₂)
 
+-- ctxEqErase : P.⊢ Γ ≡ⱼ Δ → ⊢ Γ ≡ⱼ Δ
 ctxEqErase ctxEq with ctxEq
 ...| P.CEqEmp = CEqRefl CEmp
+-- The base rule needs the premises in Γ. The last three premises
+-- of P.CEqExt give the corresponding judgments in Δ.
 ...| P.CEqExt ⊢Γ≡Δ Γ⊢A Γ⊢B Γ⊢A≡B _ _ _ =
   CEqExt (ctxEqErase ⊢Γ≡Δ) (tyErase Γ⊢A) (tyErase Γ⊢B) (tyEqErase Γ⊢A≡B)
 
+-- tmEqErase  : Γ P.⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ≡ⱼ b ∷ A
 tmEqErase tmEq with tmEq
 ...| P.TmEqSym Γ⊢b≡a∷A = TmEqSym (tmEqErase Γ⊢b≡a∷A)
 ...| P.TmEqTrans Γ⊢a≡b∷A Γ⊢b≡c∷A = TmEqTrans (tmEqErase Γ⊢a≡b∷A) (tmEqErase Γ⊢b≡c∷A)
@@ -112,6 +123,7 @@ tmEqErase tmEq with tmEq
 ...| P.TmEqPiEta Γ⊢f∷PiAB = TmEqPiEta (tmErase Γ⊢f∷PiAB)
 ...| P.TmEqNatEta Γ⊢c∷Nat = TmEqNatEta (tmErase Γ⊢c∷Nat)
 
+-- sbEqErase  : Γ P.⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ
 sbEqErase sbEq with sbEq
 ...| P.SbEqSym Γ⊢γ₂≡γ₁⇒Δ = SbEqSym (sbEqErase Γ⊢γ₂≡γ₁⇒Δ)
 ...| P.SbEqTrans Γ⊢γ₁≡γ₂⇒Δ Γ⊢γ₂≡γ₃⇒Δ = SbEqTrans (sbEqErase Γ⊢γ₁≡γ₂⇒Δ) (sbEqErase Γ⊢γ₂≡γ₃⇒Δ)

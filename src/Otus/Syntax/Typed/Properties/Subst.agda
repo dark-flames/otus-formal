@@ -288,7 +288,8 @@ liftSectionCommute {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ⊢a∷A = let
       ((γ ∘ drop 1) ◀ Var 0) ∘ idₛ ◀ a [ γ ]ₑ
     sb-≡⟨ SbEqExtComp Γ◁A[γ]⊢liftγ⇒Δ◁A Γ⊢id◀a[γ]⇒Γ◁A[γ] ⟩
       (γ ∘ drop 1 ∘ idₛ ◀ a [ γ ]ₑ) ◀ (Var 0 [ idₛ ◀ a [ γ ]ₑ ]ₑ)
-    sb-≡⟨ SbEqExt (SbEqSym Γ⊢γ∘drop1∘id◀a[γ]≡id∘γ⇒Δ) Δ⊢A Γ⊢a[γ]≡Var0[id◀a[γ]]∷A[γ∘drop1∘id◀a[id∘γ]] ⟨ -- sym hack
+    -- Use idₛ ∘ γ on the left of SbEqExt to match the type A [ idₛ ∘ γ ]ₑ of the term equality.
+    sb-≡⟨ SbEqExt (SbEqSym Γ⊢γ∘drop1∘id◀a[γ]≡id∘γ⇒Δ) Δ⊢A Γ⊢a[γ]≡Var0[id◀a[γ]]∷A[γ∘drop1∘id◀a[id∘γ]] ⟨
       (idₛ ∘ γ) ◀ a [ γ ]ₑ
     sb-≡⟨ SbEqExtComp Δ⊢id◀a⇒Δ◁A Γ⊢γ⇒Δ ⟨∣
       idₛ ◀ a ∘ γ
@@ -337,7 +338,8 @@ liftDropEq {Γ} {A} Γ⊢A = let
       (drop 1 ∘ drop 1) ◀ Var 0 ∘ idₛ ◀ Var 0
     sb-≡⟨ SbEqExtComp Γ◁A◁A[drop1]⊢lift[drop1]⇒Γ◁A Γ◁A⊢id◀var0⇒Γ◁A◁A[drop1] ⟩
       (drop 1 ∘ drop 1 ∘ idₛ ◀ Var 0) ◀ Var 0 [ idₛ ◀ Var 0 ]ₑ
-    sb-≡⟨ SbEqExt (SbEqSym Γ◁A⊢drop2∘id◀Var0≡drop1⇒Γ) Γ⊢A (TmEqSym Γ◁A⊢Var0≡Var0[id◀var0]∷A[drop1]) ⟨ -- sym hack
+    -- Use drop 1 on the left of SbEqExt so the variable equality has type A [ drop 1 ]ₑ.
+    sb-≡⟨ SbEqExt (SbEqSym Γ◁A⊢drop2∘id◀Var0≡drop1⇒Γ) Γ⊢A (TmEqSym Γ◁A⊢Var0≡Var0[id◀var0]∷A[drop1]) ⟨
       drop 1 ◀ Var 0
     sb-≡⟨ SbEqExtVar Γ◁A⊢var0∷A[drop1] ⟩∣
       idₛ

@@ -52,7 +52,7 @@ sbWfCtx sb with sb
 ...| SbComp _ Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| SbConv Γ⇒Δ₁ _ = sbWfCtx Γ⇒Δ₁
 
--- tyWfCtx : Γ ⊢ A → ⊢ Γ
+-- tyEqWfCtx : Γ ⊢ A ≡ⱼ B → ⊢ Γ
 tyEqWfCtx (tyEqJdg _ Γ⊢A≡B∷Ul) = tmEqWfCtx Γ⊢A≡B∷Ul
 
 -- tmEqWfCtx : Γ ⊢ a ≡ⱼ b ∷ A → ⊢ Γ

@@ -32,16 +32,21 @@ ctxEqFund : T.⊢ Γ ≡ⱼ Δ → ⊢ Γ ≡ⱼ Δ
 tmEqFund  : Γ T.⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ≡ⱼ b ∷ A
 sbEqFund  : Γ T.⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ
 
+-- ctxFund : T.⊢ Γ → ⊢ Γ
 ctxFund ctx with ctx
 ...| T.CEmp = CEmp
 ...| T.CExt ⊢Γ Γ⊢A = CExt (ctxFund ⊢Γ) (tyFund Γ⊢A)
 
+-- tyFund  : Γ T.⊢ A → Γ ⊢ A
 tyFund (T.tyJdg u Γ⊢A∈u) = tyJdg u (tmFund Γ⊢A∈u)
 
+-- tmFund  : Γ T.⊢ a ∷ A → Γ ⊢ a ∷ A
 tmFund tm with tm
 ...| T.TmVarᶻ Γ⊢A = TmVarᶻ (tyFund Γ⊢A)
 ...| T.TmVarˢ Γ⊢varX∷A Γ⊢B = TmVarˢ (tmFund Γ⊢varX∷A) (tyFund Γ⊢B)
 ...| T.TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₁ = TmPi (tmFund Γ⊢A∈u₁) (tmFund Γ◁A⊢B∈u₁)
+-- The body is typed in Γ ◁ A. Inverting that context recovers the
+-- domain premise required by the presuppositional lambda rule.
 ...| T.TmLam Γ◁A⊢b∷B = let
     Γ◁A⊢b∷B' = tmFund Γ◁A⊢b∷B
     ⊢Γ◁A = tmWfCtx Γ◁A⊢b∷B'
@@ -61,6 +66,7 @@ tmFund tm with tm
 ...| T.TmCum Γ⊢A∈u = TmCum (tmFund Γ⊢A∈u)
 ...| T.TmTyConv Γ⊢a∷A Γ⊢A≡B = TmTyConv (tmFund Γ⊢a∷A) (tyEqFund Γ⊢A≡B)
 
+-- sbFund  : Γ T.⊢ γ ⇒ Δ → Γ ⊢ γ ⇒ Δ
 sbFund sb with sb
 ...| T.SbId ⊢Γ = SbId (ctxFund ⊢Γ)
 ...| T.SbDropˢ Γ⊢dropX⇒Δ Γ⊢A = SbDropˢ (sbFund Γ⊢dropX⇒Δ) (tyFund Γ⊢A)
@@ -68,13 +74,16 @@ sbFund sb with sb
 ...| T.SbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = SbComp (sbFund Δ⊢δ⇒Ξ) (sbFund Γ⊢γ⇒Δ)
 ...| T.SbConv Γ⊢γ⇒Δ₁ ⊢Δ₁≡Δ₂ = SbConv (sbFund Γ⊢γ⇒Δ₁) (ctxEqFund ⊢Δ₁≡Δ₂)
 
+-- ctxEqFund : T.⊢ Γ ≡ⱼ Δ → ⊢ Γ ≡ⱼ Δ
 ctxEqFund ctxEq with ctxEq
 ...| T.CEqRefl ⊢Γ = ctxEqRefl (ctxFund ⊢Γ)
 ...| T.CEqExt ⊢Γ≡Δ Γ⊢A Γ⊢B Γ⊢A≡B = CEqExt (ctxEqFund ⊢Γ≡Δ) (tyFund Γ⊢A) (tyFund Γ⊢B) (tyEqFund Γ⊢A≡B)
   (tyStability (ctxEqFund ⊢Γ≡Δ) (tyFund Γ⊢A)) (tyStability (ctxEqFund ⊢Γ≡Δ) (tyFund Γ⊢B)) (tyEqStability (ctxEqFund ⊢Γ≡Δ) (tyEqFund Γ⊢A≡B))
 
+-- tyEqFund  : Γ T.⊢ A ≡ⱼ B → Γ ⊢ A ≡ⱼ B
 tyEqFund (T.tyEqJdg u Γ⊢A≡B∈u) = tyEqJdg u (tmEqFund Γ⊢A≡B∈u)
 
+-- tmEqFund  : Γ T.⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ≡ⱼ b ∷ A
 tmEqFund eq with eq
 -- Eq
 ...| T.TmEqSym Γ⊢b≡a∷A = TmEqSym (tmEqFund Γ⊢b≡a∷A)
@@ -121,6 +130,7 @@ tmEqFund eq with eq
 ...| T.TmEqPiEta Γ⊢f∷PiAB = TmEqPiEta (tmFund Γ⊢f∷PiAB)
 ...| T.TmEqNatEta Γ⊢c∷ℕ = TmEqNatEta (tmFund Γ⊢c∷ℕ)
 
+-- sbEqFund  : Γ T.⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ
 sbEqFund eq with eq
 -- Eq
 ...| T.SbEqSym Γ⊢γ₂≡γ₁⇒Δ = SbEqSym (sbEqFund Γ⊢γ₂≡γ₁⇒Δ)

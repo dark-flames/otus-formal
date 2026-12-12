@@ -11,6 +11,7 @@ open import Otus.Semantics.Soundness.Rules.Subst
 open import Otus.Semantics.Soundness.Rules.Universe
 open import Otus.Semantics.Soundness.Rules.Pi
 open import Otus.Semantics.Soundness.Rules.Id
+open import Otus.Semantics.Soundness.Rules.J
 open import Otus.Semantics.Soundness.Rules.Nat
 
 open Product
@@ -76,6 +77,9 @@ fundTerm tm with tm
     (fundTerm Γ⊢a∷A)
 ...| P.TmId A a b = idTerm (tmErase A) (tmErase a) (tmErase b) (fundTerm A) (fundTerm a) (fundTerm b)
 ...| P.TmRefl a = reflTerm (tmErase a) (fundTerm a)
+...| P.TmJ A a b P d p = PathInduction.term
+  (tmErase A) (tmErase a) (tmErase b) (tmErase P) (tmErase d) (tmErase p)
+  (fundTerm A) (fundTerm a) (fundTerm b) (fundTerm P) (fundTerm d) (fundTerm p)
 ...| P.TmNat _ = natTerm
 ...| P.TmZero _ = zeroTerm
 ...| P.TmSucc Γ⊢a∷Nat = succTerm (tmErase Γ⊢a∷Nat) (fundTerm Γ⊢a∷Nat)
@@ -154,6 +158,7 @@ rightPi (P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ) = let
   in typeSub Δ⊢A Γ⊢γ⇒Δ′ Δ⊨A Γ⊨γ⇒Δ ,
      typeSub Δ◁A⊢B (liftSb Γ⊢γ⇒Δ′ Δ⊢A) Δ◁A⊨B (subLift Γ⊢γ⇒Δ′ Δ⊢A Γ⊨γ⇒Δ Δ⊨A)
 rightPi (P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) = formedPi Γ⊢a∷A[id◀Z]
+rightPi (P.TmEqIdBeta _ _ _ d) = formedPi d
 
 -- fundEq : Γ P.⊢ a ≡ⱼ b ∷ A → ValidTerm Γ a A
 fundEq tmEq with tmEq
@@ -174,6 +179,9 @@ fundEq tmEq with tmEq
     (fundEq Γ⊢f≡g∷PiAB)
     (fundEq Γ⊢a≡b∷A)
 ...| P.TmEqId A a b = idTerm (leftTm A) (leftTm a) (leftTm b) (fundEq A) (fundEq a) (fundEq b)
+...| P.TmEqJ A a b P d p = PathInduction.term
+  (leftTm A) (leftTm a) (leftTm b) (leftTm P) (leftTm d) (leftTm p)
+  (fundEq A) (fundEq a) (fundEq b) (fundEq P) (fundEq d) (fundEq p)
 ...| P.TmEqSucc Γ⊢a≡b∷Nat = succTerm (leftTm Γ⊢a≡b∷Nat) (fundEq Γ⊢a≡b∷Nat)
 ...| P.TmEqNatElim Γ◁ℕ⊢A₁ _ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat =
   natElimTerm
@@ -203,6 +211,7 @@ fundEq tmEq with tmEq
   in convertTerm (tyEqUSubst (sbErase s)) (termSub id (sbErase s) valid (fundSub s))
 ...| P.TmEqReflSubst a s =
   termSub (TmRefl (tmErase a)) (sbErase s) (reflTerm (tmErase a) (fundTerm a)) (fundSub s)
+...| P.TmEqJSubst t s = fundTmSubst t s
 ...| Γ⊢ℕγ≡ℕ@(P.TmEqNatSubst _) = equalTerm (TmEqSym (tmEqErase Γ⊢ℕγ≡ℕ)) natTerm
 ...| Γ⊢Zγ≡Z@(P.TmEqZeroSubst _) = equalTerm (TmEqSym (tmEqErase Γ⊢Zγ≡Z)) zeroTerm
 ...| P.TmEqSuccSubst Δ⊢Sa∷Nat Γ⊢γ⇒Δ =
@@ -223,6 +232,7 @@ fundEq tmEq with tmEq
     Γ◁A⊢b∷B′ = tmErase Γ◁A⊢b∷B
     Γ⊨λb∷PiAB = lamTerm (tyErase Γ⊢A) Γ◁A⊢b∷B′ (fundType Γ⊢A) Γ◁A⊨b∷B
   in appTerm (TmLam Γ◁A⊢b∷B′) (tmErase Γ⊢a∷A) (typeOf Γ◁A⊨b∷B) Γ⊨λb∷PiAB (fundTerm Γ⊢a∷A)
+...| beta@(P.TmEqIdBeta _ _ _ d) = equalTerm (TmEqSym (tmEqErase beta)) (fundTerm d)
 ...| Γ⊢elimZ≡a@(P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) =
   equalTerm (TmEqSym (tmEqErase Γ⊢elimZ≡a)) (fundTerm Γ⊢a∷A[id◀Z])
 ...| P.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =

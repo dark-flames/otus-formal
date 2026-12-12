@@ -10,6 +10,7 @@ open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Completeness.Validity
 open import Otus.Semantics.Completeness.Rules.Pi
 open import Otus.Semantics.Completeness.Rules.Id
+open import Otus.Semantics.Completeness.Rules.J
 open import Otus.Semantics.Completeness.Rules.Nat
 open import Otus.Semantics.Completeness.Rules.Subst
 open import Otus.Semantics.Completeness.Rules.Computation
@@ -62,6 +63,8 @@ validTerm tm with tm
 ...| P.TmApp Γ⊢f∷PiAB Γ⊢a∷A = validApp (validTerm Γ⊢f∷PiAB) (validTerm Γ⊢a∷A)
 ...| P.TmId A a b = validId (validTerm A) (validTerm a) (validTerm b)
 ...| P.TmRefl a = validRefl (validTerm a)
+...| P.TmJ A a b P d p =
+  validJ (validTerm A) (validTerm a) (validTerm b) (validTerm P) (validTerm d) (validTerm p)
 ...| P.TmNat _ = lsuc univ₀ , λ _ → asTerms natTypes
 ...| P.TmZero _ = validZero
 ...| P.TmSucc Γ⊢a∷Nat = validSucc (validTerm Γ⊢a∷Nat)
@@ -103,6 +106,8 @@ validTermEq tmEq with tmEq
 ...| P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂ = validPi (validTermEq Γ⊢A≡B∈u₁) (validTermEq Γ◁A⊢C≡D∈u₂)
 ...| P.TmEqApp _ Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = validApp (validTermEq Γ⊢f≡g∷PiAB) (validTermEq Γ⊢a≡b∷A)
 ...| P.TmEqId A a b = validId (validTermEq A) (validTermEq a) (validTermEq b)
+...| P.TmEqJ A a b P d p =
+  validJ (validTermEq A) (validTermEq a) (validTermEq b) (validTermEq P) (validTermEq d) (validTermEq p)
 ...| P.TmEqSucc Γ⊢a≡b∷Nat = validSucc (validTermEq Γ⊢a≡b∷Nat)
 ...| P.TmEqNatElim _ Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat =
   validNatElim
@@ -127,6 +132,7 @@ validTermEq tmEq with tmEq
 ...| P.TmEqIdSubst A a b s = idSubst (validTerm A) (validTerm a) (validTerm b) (validSub s)
 ...| P.TmEqReflSubst a s =
   mapRight (λ { (ETmSubst _ ETmRefl) → ETmRefl }) (tmSubst (validRefl (validTerm a)) (validSub s))
+...| P.TmEqJSubst t s = jSubst (validTerm t) (validSub s)
 ...| P.TmEqNatSubst Γ⊢γ⇒Δ = lsuc univ₀ , λ ρ~θ → let γ~γ = validSub Γ⊢γ⇒Δ ρ~θ
   in asTerms (related (ETmSubst (runₗ γ~γ) ETmNat) ETmNat Layer.PERUnivNat)
 ...| P.TmEqZeroSubst Γ⊢γ⇒Δ = univ₀ , λ ρ~θ → let γ~γ = validSub Γ⊢γ⇒Δ ρ~θ
@@ -139,6 +145,7 @@ validTermEq tmEq with tmEq
   in asTerms (related (ETmSubst (runₗ γ~γ) ETmUniv) ETmUniv (U-in-U i))
 -- β rules
 ...| P.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = piBeta (validType Γ⊢A) (validTerm Γ◁A⊢b∷B) (validTerm Γ⊢a∷A)
+...| P.TmEqIdBeta A a P d = jBeta (validTerm A) (validTerm a) (validTerm P) (validTerm d)
 ...| P.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] =
   natBetaZero (validType Γ◁ℕ⊢A) (validTerm Γ⊢a∷A[id◀Z]) (validTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
 ...| P.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =

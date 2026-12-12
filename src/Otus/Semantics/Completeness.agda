@@ -6,6 +6,7 @@ open import Otus.Semantics.Completeness.Validity public
 open import Otus.Semantics.Completeness.Rules.Subst public
 open import Otus.Semantics.Completeness.Rules.Pi public
 open import Otus.Semantics.Completeness.Rules.Id public
+open import Otus.Semantics.Completeness.Rules.J public
 open import Otus.Semantics.Completeness.Rules.Nat public
 open import Otus.Semantics.Completeness.Fundamental public
 

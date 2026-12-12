@@ -11,7 +11,7 @@ private
     x : ℕ
     Γ : Context
     γ δ : Substitution
-    A B f a b c d : Term
+    A B P p f a b c d : Term
     R T U V r t u v w : Value
     n m : Neutral
     E e : Closure
@@ -65,6 +65,14 @@ data  ⟦_⟧_⇝_ where
   ETmId : ⟦ A ⟧ ρ ⇝ T → ⟦ a ⟧ ρ ⇝ t → ⟦ b ⟧ ρ ⇝ u
     → ⟦ Id A a b ⟧ ρ ⇝ VId T t u
   ETmRefl : ⟦ Refl ⟧ ρ ⇝ VRefl
+  ETmJRefl : ⟦ P ⟧ ρ ⇝ v → ⟦ d ⟧ ρ ⇝ w → ⟦ p ⟧ ρ ⇝ VRefl
+    → ⟦ J A a b P d p ⟧ ρ ⇝ w
+  -- Only a neutral path needs the annotations. Evaluate the motive at
+  -- the base for readback of d and at the actual path for the result.
+  ETmJN : ⟦ P ⟧ ρ ⇝ v → ⟦ d ⟧ ρ ⇝ w → ⟦ p ⟧ ρ ⇝ ↑ n ∷ U
+    → ⟦ Id A a b ⟧ ρ ⇝ T
+    → ⟦ P ∙ a ∙ Refl ⟧ ρ ⇝ V → ⟦ P ∙ b ∙ p ⟧ ρ ⇝ R
+    → ⟦ J A a b P d p ⟧ ρ ⇝ ↑ NJ T v (↓ w ∷ V) n ∷ R
   ETmNat : ⟦ Nat ⟧ ρ ⇝ VNat
   ETmZero : ⟦ Zero ⟧ ρ ⇝ VZero
   ETmSucc : ⟦ a ⟧ ρ ⇝ t 

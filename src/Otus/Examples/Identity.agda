@@ -52,3 +52,136 @@ module FunctionEndpoints where
   reflAtη : Γ ⊢ Refl ∷ Id F f expanded
   reflAtη = TmTyConv (TmRefl Γ⊢f)
     (tyEqRussel (TmEqId (tmEqRefl Γ⊢F) (tmEqRefl Γ⊢f) (TmEqPiEta Γ⊢f)))
+
+
+-- The carrier lives in U₀. The motive returns U₀, so it lives one
+-- universe higher. The base itself still has a substitution to compute.
+module LargeElimination where
+  P = Lam (Lam (Univ univ₀))
+  d = Nat [ idₛ ]ₑ
+  C = P ∙ Zero ∙ Refl
+  j = J Nat Zero Zero P d Refl
+
+  ⊢P : ε ⊢ P ∷ Motive Nat Zero (lsuc univ₀)
+  ⊢P = let I = tyRussel (tyPaths (TmNat CEmp) (TmZero CEmp))
+    in TmLam (TmLam (TmUniv (ctxExt I)))
+
+  runC : ⟦ C ⟧ [] ⇝ VUniv univ₀
+  runC = ETmApp (ETmApp ETmLam ETmZero (EAppBeta (EClosure₁ ETmLam)))
+                ETmRefl (EAppBeta (EClosure₁ ETmUniv))
+
+  ⊢d : ε ⊢ d ∷ C
+  ⊢d = let
+      zero₀ = TmZero CEmp
+      ⊢C = tyRussel (motiveResult (TmNat CEmp) zero₀ zero₀ ⊢P (TmRefl zero₀))
+      C≡U = correctnessTy ⊢C (nbeTy ECEmpty ESEmpty runC RbUniv)
+      id = SbId CEmp
+    in tmTyConv' (TmTyConv (TmSubst (TmNat CEmp) id) (tyEqUSubst id)) C≡U
+
+  β : ε ⊢ j ≡ⱼ d ∷ C
+  β = TmEqIdBeta (TmNat CEmp) (TmZero CEmp) ⊢P ⊢d
+
+  closed : ε ⊢ j ∷ C ⇓ Nat
+  closed = nbe ECEmpty ESEmpty runC (ETmJRefl ETmLam (ETmSubst ESbId ETmNat) ETmRefl) (RbTy RbNat)
+
+  unique : proj₁ (normalization (proj₁ (tmEqWf β))) ≡ Nat
+  unique = proj₂ (proj₂ (normalization (proj₁ (tmEqWf β)))) closed
+
+-- In the context p : Id Nat 0 0, take P y q = Id (Id Nat 0 y) q q.
+-- Both binders occur in the body. A neutral loop stays stuck even
+-- though its endpoints coincide and the base also checks at P 0 p.
+module OpenPath where
+  open Empty
+
+  I = Id Nat Zero Zero
+  Γ = ε ◁ I
+  p = Var 0
+  motiveBody = Id (paths Nat Zero [ drop 1 ]ₑ) (Var 0) (Var 0)
+  P = Lam (Lam motiveBody)
+  Q = Lam (Lam (Id (Id Nat Zero (Var 1)) (Var 0) (Var 0)))
+  C = P ∙ Zero ∙ p
+  j = J Nat Zero Zero P Refl p
+  j′ = J Nat Zero Zero Q Refl p
+
+  ⊢I : ε ⊢ I
+  ⊢I = tyRussel (TmId (TmNat CEmp) (TmZero CEmp) (TmZero CEmp))
+
+  ⊢Γ = ctxExt ⊢I
+
+  ⊢p : Γ ⊢ p ∷ I
+  ⊢p = let
+      wk = display ⊢I
+      push = TmEqIdSubst (TmNat CEmp) (TmZero CEmp) (TmZero CEmp) wk
+      zeroEq = tmEqConv' (TmEqZeroSubst wk) (tyEqNatSubst wk)
+      norm = TmEqId (TmEqNatSubst wk) zeroEq zeroEq
+    in TmTyConv (TmVarᶻ ⊢I) (tyEqRussel (TmEqTrans push norm))
+
+  ⊢P : Γ ⊢ P ∷ Motive Nat Zero univ₀
+  ⊢P = let
+      paths₀ = tyPaths (TmNat ⊢Γ) (TmZero ⊢Γ)
+      wk = display (tyRussel paths₀)
+      path = TmVarᶻ (tyRussel paths₀)
+    in TmLam (TmLam (TmId (TmTyConv (TmSubst paths₀ wk) (tyEqUSubst wk)) path path))
+
+  T = VId VNat VZero VZero
+  loop = ↑ NVar 0 ∷ T
+  ρ = [] ++ loop
+
+  ↑Γ : ↑ Γ ⇝ ρ
+  ↑Γ = ECExt ECEmpty (ETmId ETmNat ETmZero ETmZero) ESEmpty
+
+  body : ∀ {y q} → ⟦ motiveBody ⟧ ρ ++ y ++ q ⇝ VId (VId VNat VZero y) q q
+  body = let
+      wk = ESbDropₛ ESbId
+      paths′ = ETmId (ETmSubst wk ETmNat) (ETmSubst wk ETmZero) ETmVarᶻ
+    in ETmId (ETmSubst (ESbDropₛ ESbId) paths′) ETmVarᶻ ETmVarᶻ
+
+  run : ∀ {q v} → ⟦ q ⟧ ρ ⇝ v → ⟦ P ∙ Zero ∙ q ⟧ ρ ⇝ VId T v v
+  run q = ETmApp (ETmApp ETmLam ETmZero (EAppBeta (EClosure₁ ETmLam))) q (EAppBeta (EClosure₁ body))
+
+  ⊢base : Γ ⊢ Refl ∷ P ∙ Zero ∙ Refl
+  ⊢base = let
+      z = TmZero ⊢Γ
+      r = TmRefl z
+      D = tyRussel (motiveResult (TmNat ⊢Γ) z z ⊢P r)
+      rb = RbId (RbId RbNat RbZero RbZero) RbRefl RbRefl
+      eq = correctnessTy D (nbeTy ↑Γ (ESExt ESEmpty) (run ETmRefl) rb)
+    in tmTyConv' (TmRefl r) eq
+
+  ⊢j : Γ ⊢ j ∷ C
+  ⊢j = TmJ (TmNat ⊢Γ) (TmZero ⊢Γ) (TmZero ⊢Γ) ⊢P ⊢base ⊢p
+
+  stuck : Γ ⊢ j ∷ C ⇓ j′
+  stuck = let
+      runJ = ETmJN ETmLam ETmRefl ETmVarᶻ (ETmId ETmNat ETmZero ETmZero)
+                   (run ETmRefl) (run ETmVarᶻ)
+      rbBody = RbId (RbId RbNat RbZero (RbNNat RbNVar)) (RbNId RbNVar) (RbNId RbNVar)
+      rbP = RbMotive (EAppBeta (EClosure₁ ETmLam)) (EAppBeta (EClosure₁ body)) rbBody
+      rbJ = RbNJ (RbId RbNat RbZero RbZero) rbP RbRefl RbNVar
+    in nbe ↑Γ (ESExt ESEmpty) (run ETmVarᶻ) runJ (RbNId rbJ)
+
+  normalForm : Γ ⊢ j ≡ⱼ j′ ∷ C
+  normalForm = correctness ⊢j stuck
+
+  ⊢reflAtTarget : Γ ⊢ Refl ∷ C
+  ⊢reflAtTarget = let
+      rb = RbId (RbId RbNat RbZero RbZero) (RbNId RbNVar) (RbNId RbNVar)
+      eq = correctnessTy (tmWfTy ⊢j) (nbeTy ↑Γ (ESExt ESEmpty) (run ETmVarᶻ) rb)
+    in tmTyConv' (TmRefl ⊢p) eq
+
+  -- Completeness and determinism separate the two well-typed terms
+  -- by their normal forms. The same argument separates p from Refl.
+  private
+    sameReadback : ∀ {A a b a′ b′} → Γ ⊢ a ≡ⱼ b ∷ A →
+      Γ ⊢ a ∷ A ⇓ a′ → Γ ⊢ b ∷ A ⇓ b′ → a′ ≡ b′
+    sameReadback eq l r with completeness eq
+    ... | _ , (left , right) , _ = PropositionalEq.≡-trans (nbeDet l left) (nbeDet right r)
+
+  noLoopReduction : Γ ⊢ j ≡ⱼ Refl ∷ C → ⊥
+  noLoopReduction eq with () ← sameReadback eq stuck
+    (nbe ↑Γ (ESExt ESEmpty) (run ETmVarᶻ) ETmRefl RbRefl)
+
+  noPathEta : Γ ⊢ p ≡ⱼ Refl ∷ I → ⊥
+  noPathEta eq with () ← sameReadback eq
+    (nbe ↑Γ (ESExt ESEmpty) (ETmId ETmNat ETmZero ETmZero) ETmVarᶻ (RbNId RbNVar))
+    (nbe ↑Γ (ESExt ESEmpty) (ETmId ETmNat ETmZero ETmZero) ETmRefl RbRefl)

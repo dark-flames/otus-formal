@@ -24,6 +24,7 @@ infix 6 ⌈_⌉_≡ᵣ_ ⌈_⌉ⁿ_≡ᵣ_ ⌈_⌉ᵗʸ_≡ᵣ_
 data ⌈_⌉_≡ᵣ_ : Normal → ℕ → Term → Set
 data ⌈_⌉ⁿ_≡ᵣ_ : Neutral → ℕ → Term → Set
 data ⌈_⌉ᵗʸ_≡ᵣ_ : VType → ℕ → Term → Set
+data ReadMotive : VType → Value → Value → ℕ → Term → Set
 
 
 -- data ⌈_⌉_≡ᵣ_ : Normal → ℕ → Term → Set
@@ -44,12 +45,23 @@ data ⌈_⌉_≡ᵣ_ where
       → ⌈ ↓ V ∷ VUniv l ⌉ x ≡ᵣ A
 
 
+-- η-expand the motive at a fresh endpoint and a fresh path to it.
+-- Only the resulting type is quoted, so its level is not part of NJ.
+data ReadMotive where
+  RbMotive : App⟨ v ∣ ↑ NVar x ∷ T ⟩⇝ w
+    → App⟨ w ∣ ↑ NVar (1 + x) ∷ VId T t (↑ NVar x ∷ T) ⟩⇝ U
+    → ⌈ U ⌉ᵗʸ 2 + x ≡ᵣ B
+    → ReadMotive T t v x (Lam (Lam B))
+
 -- data ⌈_⌉ⁿ_≡ᵣ_ : Neutral → ℕ → Term → Set
 data ⌈_⌉ⁿ_≡ᵣ_ where
   -- Convert the variable’s level y to a de Bruijn index at depth x.
   RbNVar : ⌈ NVar y ⌉ⁿ x ≡ᵣ Var (x ∸ (1 + y))
   RbNApp : ⌈ n ⌉ⁿ x ≡ᵣ f → ⌈ p ⌉ x ≡ᵣ a
       → ⌈ NApp n p  ⌉ⁿ x ≡ᵣ f ∙ a
+  RbNJ : ∀ {P d} → ⌈ VId T t u ⌉ᵗʸ x ≡ᵣ Id A a b → ReadMotive T t v x P
+      → ⌈ p ⌉ x ≡ᵣ d → ⌈ n ⌉ⁿ x ≡ᵣ c
+      → ⌈ NJ (VId T t u) v p n ⌉ⁿ x ≡ᵣ J A a b P d c
   -- A neutral scrutinee keeps the eliminator. Read the motive under
   -- one binder and the step under two.
   RbNNatElim : ⟦ E ⟧⇐ [ ↑ NVar x ∷ VNat ]ₐ ⇝ U → ⌈ U ⌉ᵗʸ 1 + x ≡ᵣ A

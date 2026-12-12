@@ -55,6 +55,8 @@ tmFund tm with tm
 ...| T.TmApp Γ⊢f∷PiAB Γ⊢a∷A = TmApp (tmFund Γ⊢f∷PiAB) (tmFund Γ⊢a∷A)
 ...| T.TmId Γ⊢A Γ⊢a Γ⊢b = TmId (tmFund Γ⊢A) (tmFund Γ⊢a) (tmFund Γ⊢b)
 ...| T.TmRefl Γ⊢a = TmRefl (tmFund Γ⊢a)
+...| T.TmJ A a b P d p =
+  TmJ (tmFund A) (tmFund a) (tmFund b) (tmFund P) (tmFund d) (tmFund p)
 ...| T.TmNat ⊢Γ = TmNat (ctxFund ⊢Γ)
 ...| T.TmZero ⊢Γ = TmZero (ctxFund ⊢Γ)
 ...| T.TmSucc Γ⊢a∷ℕ = TmSucc (tmFund Γ⊢a∷ℕ)
@@ -103,6 +105,8 @@ tmEqFund eq with eq
   in TmEqPi Γ⊢A Γ⊢A≡B∷U' Γ◁A⊢C≡D∷U'
 ...| T.TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = TmEqApp (tyFund Γ⊢PiAB) (tmEqFund Γ⊢f≡g∷PiAB) (tmEqFund Γ⊢a≡b∷A)
 ...| T.TmEqId A≡B a≡a′ b≡b′ = TmEqId (tmEqFund A≡B) (tmEqFund a≡a′) (tmEqFund b≡b′)
+...| T.TmEqJ A a b P d p =
+  TmEqJ (tmEqFund A) (tmEqFund a) (tmEqFund b) (tmEqFund P) (tmEqFund d) (tmEqFund p)
 ...| T.TmEqSucc Γ⊢a≡b∷Nat = TmEqSucc (tmEqFund Γ⊢a≡b∷Nat)
 ...| T.TmEqNatElim Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat = let
     Γ◁ℕ⊢A₁≡A₂' = tyEqFund Γ◁ℕ⊢A₁≡A₂
@@ -122,6 +126,7 @@ tmEqFund eq with eq
 ...| T.TmEqIdSubst Δ⊢A Δ⊢a Δ⊢b Γ⊢γ =
   TmEqIdSubst (tmFund Δ⊢A) (tmFund Δ⊢a) (tmFund Δ⊢b) (sbFund Γ⊢γ)
 ...| T.TmEqReflSubst Δ⊢a Γ⊢γ = TmEqReflSubst (tmFund Δ⊢a) (sbFund Γ⊢γ)
+...| T.TmEqJSubst t s = TmEqJSubst (tmFund t) (sbFund s)
 ...| T.TmEqNatSubst Γ⊢γ⇒Δ = TmEqNatSubst (sbFund Γ⊢γ⇒Δ)
 ...| T.TmEqZeroSubst Γ⊢γ⇒Δ = TmEqZeroSubst (sbFund Γ⊢γ⇒Δ)
 ...| T.TmEqSuccSubst Δ⊢Succa∷Nat Γ⊢γ⇒Δ = TmEqSuccSubst (tmFund Δ⊢Succa∷Nat) (sbFund Γ⊢γ⇒Δ)
@@ -130,6 +135,7 @@ tmEqFund eq with eq
 ...| T.TmEqUSubst Γ⊢γ⇒Δ = TmEqUSubst (sbFund Γ⊢γ⇒Δ)
 -- β rules
 ...| T.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = TmEqPiBeta (tyFund Γ⊢A) (tmFund Γ◁A⊢b∷B) (tmFund Γ⊢a∷A)
+...| T.TmEqIdBeta A a P d = TmEqIdBeta (tmFund A) (tmFund a) (tmFund P) (tmFund d)
 ...| T.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = TmEqNatElimZero (tyFund Γ◁ℕ⊢A) (tmFund Γ⊢a∷A[id◀Z]) (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
 ...| T.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷ℕ = TmEqNatElimSucc (tyFund Γ◁ℕ⊢A) (tmFund Γ⊢a∷A[id◀Z]) (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (tmFund Γ⊢c∷ℕ)
 -- Π-η

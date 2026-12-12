@@ -8,7 +8,7 @@ open import Otus.Semantics.Normal.Eval
 open import Otus.Semantics.Normal.Quote
 open import Otus.Semantics.Normal.Properties.Eval
 
-open PropositionalEq
+open PropositionalEq hiding (J)
 open Function
 
 
@@ -55,6 +55,13 @@ quoteCong refl refl (RbTy p₁) (RbTy p₂) =
 quoteNeCong refl refl RbNVar RbNVar = refl
 quoteNeCong refl refl (RbNApp p₁ q₁) (RbNApp p₂ q₂) = 
   cong₂ _∙_ (quoteNeCong refl refl p₁ p₂) (quoteCong refl refl q₁ q₂)
+quoteNeCong refl refl (RbNJ I (RbMotive l r B) d n) (RbNJ I′ (RbMotive l′ r′ B′) d′ m)
+  with quoteTyCong refl refl I I′
+... | refl = let
+    fn = appCong refl refl l l′
+    result = appCong fn refl r r′
+    motive = cong (λ X → Lam (Lam X)) (quoteTyCong result refl B B′)
+  in cong₃ (J _ _ _) motive (quoteCong refl refl d d′) (quoteNeCong refl refl n m)
 quoteNeCong refl refl (RbNNatElim p₁ q₁ r₁ s₁ t₁ u₁ v₁ w₁) (RbNNatElim p₂ q₂ r₂ s₂ t₂ u₂ v₂ w₂) = let
     UxEq = evalClosureCong refl refl p₁ p₂
     U0Eq = evalClosureCong refl refl r₁ r₂

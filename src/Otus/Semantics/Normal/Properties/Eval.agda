@@ -107,6 +107,16 @@ evalCong refl refl (ETmApp p₁ q₁ r₁) (ETmApp p₂ q₂ r₂) =
 evalCong refl refl (ETmId A a b) (ETmId A′ a′ b′) =
   cong₃ VId (evalCong refl refl A A′) (evalCong refl refl a a′) (evalCong refl refl b b′)
 evalCong refl refl ETmRefl ETmRefl = refl
+evalCong refl refl (ETmJRefl _ d _) (ETmJRefl _ d′ _) = evalCong refl refl d d′
+evalCong refl refl (ETmJRefl _ _ p) (ETmJN _ _ q _ _ _) with () ← evalCong refl refl p q
+evalCong refl refl (ETmJN _ _ p _ _ _) (ETmJRefl _ _ q) with () ← evalCong refl refl p q
+evalCong refl refl (ETmJN P d p I D R) (ETmJN P′ d′ q I′ D′ R′) = let
+    head : ∀ {n m T U} → (↑ n ∷ T) ≡ (↑ m ∷ U) → n ≡ m
+    head = λ { refl → refl }
+    base = cong₂ ↓_∷_ (evalCong refl refl d d′) (evalCong refl refl D D′)
+    frame = cong₄ NJ (evalCong refl refl I I′) (evalCong refl refl P P′)
+                     base (head (evalCong refl refl p q))
+  in cong₂ ↑_∷_ frame (evalCong refl refl R R′)
 evalCong refl refl ETmNat ETmNat = refl
 evalCong refl refl ETmZero ETmZero = refl
 evalCong refl refl (ETmSucc p₁) (ETmSucc p₂) = 

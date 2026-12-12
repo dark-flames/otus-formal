@@ -11,7 +11,7 @@ import Otus.Syntax.Typed.Presupposition.Base as P
 
 open import Otus.Syntax.Typed.Cumulativity
 
-open PropositionalEq
+open PropositionalEq hiding (J)
 open Product
 
 record VarExistence ( Γ : Context ) ( x : ℕ ) : Set where
@@ -54,6 +54,14 @@ reflTmInversion : Γ ⊢ Refl ∷ T →
   Σ[ A ∈ Type ] Σ[ a ∈ Term ] (Γ ⊢ a ∷ A) × Conversion (_⊢_≡ⱼ_ Γ) (Id A a a) T
 reflTmInversion t = let A , a , Γ⊢a , steps = P.reflTmInversion (tmFund t)
   in A , a , tmErase Γ⊢a , eraseConversion steps
+
+jTmInversion : ∀ {P d p} → Γ ⊢ J A a b P d p ∷ T →
+  Σ[ i ∈ Universe ] Σ[ j ∈ Universe ]
+    (Γ ⊢ A ∈ᵤ i) × (Γ ⊢ a ∷ A) × (Γ ⊢ b ∷ A) × (Γ ⊢ P ∷ Motive A a j) ×
+    (Γ ⊢ d ∷ P ∙ a ∙ Refl) × (Γ ⊢ p ∷ Id A a b) × Conversion (_⊢_≡ⱼ_ Γ) (P ∙ b ∙ p) T
+jTmInversion t = let
+    i , j , A , a , b , P , d , p , steps = P.jTmInversion (tmFund t)
+  in i , j , tmErase A , tmErase a , tmErase b , tmErase P , tmErase d , tmErase p , eraseConversion steps
 
 succTmInversion : Γ ⊢ Succ a ∷ T → Γ ⊢ a ∷ Nat × Conversion (_⊢_≡ⱼ_ Γ) Nat T
 succTmInversion Γ⊢Sa∷T with P.succTmInversion (tmFund Γ⊢Sa∷T)

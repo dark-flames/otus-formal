@@ -4,6 +4,7 @@ module Otus.Syntax.Typed.Properties.Core where
 open import Otus.Utils
 open import Otus.Syntax.Untyped
 open import Otus.Syntax.Typed.Base
+open import Otus.Syntax.Typed.Properties.Identity
 open import Otus.Syntax.Typed.Properties.Reason
 open import Otus.Syntax.Typed.Properties.Utils
 open import Otus.Syntax.Typed.Properties.Presupposition
@@ -106,6 +107,7 @@ tmWfTy tm with tm
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
 ...| TmId Γ⊢A _ _ = tyUniv (tmWfCtx Γ⊢A)
 ...| TmRefl Γ⊢a = let tyJdg u Γ⊢A = tmWfTy Γ⊢a in tyJdg u (TmId Γ⊢A Γ⊢a Γ⊢a)
+...| TmJ A a b P _ p = tyRussel (motiveResult A a b P p)
 ...| TmNat ⊢Γ = tyUniv ⊢Γ
 ...| TmZero ⊢Γ = tyNat ⊢Γ
 ...| TmSucc Γ⊢a∷Nat = tmWfTy Γ⊢a∷Nat
@@ -142,6 +144,9 @@ tmEqWfTy tm with tm
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A (proj₁ (tmEqWf Γ⊢a≡b∷A))
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
 ...| TmEqId A≡B _ _ = tyUniv (tmEqWfCtx A≡B)
+...| TmEqJ A a b P _ p =
+  tyRussel (motiveResult (proj₁ (tmEqWf A)) (proj₁ (tmEqWf a)) (proj₁ (tmEqWf b))
+                         (proj₁ (tmEqWf P)) (proj₁ (tmEqWf p)))
 ...| TmEqSucc Γ⊢a≡b∷Nat = let
     ⊢Γ = tmEqWfCtx Γ⊢a≡b∷Nat
   in tyNat ⊢Γ
@@ -176,6 +181,7 @@ tmEqWfTy tm with tm
 ...| TmEqIdSubst _ _ _ Γ⊢γ = tyUniv (sbWfCtx Γ⊢γ)
 ...| TmEqReflSubst Δ⊢a Γ⊢γ = let tyJdg u Δ⊢A = tmWfTy Δ⊢a
   in tySubst (tyJdg u (TmId Δ⊢A Δ⊢a Δ⊢a)) Γ⊢γ
+...| TmEqJSubst t g = tySubst (tmWfTy t) g
 ...| TmEqNatSubst Γ⊢γ⇒Δ = let
     ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
   in tyUniv ⊢Γ
@@ -196,6 +202,7 @@ tmEqWfTy tm with tm
     Γ◁A⊢B = tmWfTy Γ◁A⊢b∷B
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A Γ⊢a∷A
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
+...| TmEqIdBeta _ _ _ d = tmWfTy d
 ...| TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = tmWfTy Γ⊢a∷A[id◀Z]
 ...| TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢A[drop2◀SVar1] Γ⊢c∷ℕ = let
     ⊢Γ = tmWfCtx Γ⊢c∷ℕ
@@ -236,6 +243,20 @@ tmEqWf eq with eq
     Γ⊢b , Γ⊢b′ = tmEqWf b≡b′
     conv = tyEqRussel A≡B
   in TmId Γ⊢A Γ⊢a Γ⊢b , TmId Γ⊢B (TmTyConv Γ⊢a′ conv) (TmTyConv Γ⊢b′ conv)
+...| TmEqJ A≡B a≡a′ b≡b′ P≡Q d≡d′ p≡q = let
+    A , B = tmEqWf A≡B
+    a , a′ = tmEqWf a≡a′
+    b , b′ = tmEqWf b≡b′
+    P , Q = tmEqWf P≡Q
+    d , d′ = tmEqWf d≡d′
+    p , q = tmEqWf p≡q
+    conv = tyEqRussel A≡B
+    Q′ = TmTyConv Q (tyEqMotive A a A≡B a≡a′)
+    q′ = TmTyConv q (tyEqRussel (TmEqId A≡B a≡a′ b≡b′))
+    base = motiveResultEq A a a (TmRefl a) P≡Q a≡a′ (tmEqRefl (TmRefl a))
+    result = motiveResultEq A a b p P≡Q b≡b′ p≡q
+    right = TmJ B (TmTyConv a′ conv) (TmTyConv b′ conv) Q′ (TmTyConv d′ (tyEqRussel base)) q′
+  in TmJ A a b P d p , tmTyConv' right (tyEqRussel result)
 ...| TmEqSucc Γ⊢a≡b∷Nat = let
     Γ⊢a∷Nat , Γ⊢b∷Nat = tmEqWf Γ⊢a≡b∷Nat
   in TmSucc Γ⊢a∷Nat , TmSucc Γ⊢b∷Nat
@@ -401,6 +422,12 @@ tmEqWf eq with eq
     tyJdg u Δ⊢A = tmWfTy Δ⊢a
     conv = tyEqJdg u (TmEqIdSubst Δ⊢A Δ⊢a Δ⊢a Γ⊢γ)
   in TmSubst (TmRefl Δ⊢a) Γ⊢γ , tmTyConv' (TmRefl (TmSubst Δ⊢a Γ⊢γ)) conv
+...| TmEqJSubst t g = let
+    _ , _ , A , a , b , P , d , p , steps = jTmInversion t
+    Aγ , aγ , bγ , Pγ , dγ , pγ = jSubstArgs A a b P d p g
+    result = tyEqRussel (motiveResultSubst A a b P p g)
+    right = tmTyConv' (TmJ Aγ aγ bγ Pγ dγ pγ) result
+  in TmSubst t g , convertTm (substConversion g steps) right
 ...| TmEqNatSubst Γ⊢γ⇒Δ = let
     ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
     ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ
@@ -557,6 +584,7 @@ tmEqWf eq with eq
     Γ⊢Lam-b∷PiAB = TmLam Γ◁A⊢b∷B
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A Γ⊢a∷A
   in TmApp Γ⊢Lam-b∷PiAB Γ⊢a∷A , TmSubst Γ◁A⊢b∷B Γ⊢id◀a⇒Γ◁A
+...| TmEqIdBeta A a P d = TmJ A a a P d (TmRefl a) , d
 ...| TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = let
     ⊢Γ = tmWfCtx Γ⊢a∷A[id◀Z]
     Γ⊢Zero∷ℕ = TmZero ⊢Γ

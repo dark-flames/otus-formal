@@ -14,7 +14,7 @@ private
     Γ Γ₁ Γ₂ Δ Δ₁ Δ₂ Θ Ξ : Context
     γ γ₁ γ₂ γ₃ δ δ₁ δ₂ ξ : Substitution
     A A₁ A₂ B C D : Type
-    f g a a₁ a₂ b b₁ b₂ c c₁ c₂ d  : Term
+    P Q p q d′ f g a a₁ a₂ b b₁ b₂ c c₁ c₂ d  : Term
 
 infix 6 ⊢_ _⊢_∈ᵤ_ _⊢_≡ⱼ_∈ᵤ_ _⊢_ _⊢_∷_ _⊢_⇒_ ⊢_≡ⱼ_ _⊢_≡ⱼ_ _⊢_≡ⱼ_⇒_ _⊢_≡ⱼ_∷_
 
@@ -67,6 +67,10 @@ data _⊢_∷_ where
     → Γ ⊢ Id A a b ∈ᵤ u
   TmRefl : Γ ⊢ a ∷ A
     → Γ ⊢ Refl ∷ Id A a a
+  TmJ : Γ ⊢ A ∈ᵤ u₁ → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A
+    → Γ ⊢ P ∷ Motive A a u₂ → Γ ⊢ d ∷ P ∙ a ∙ Refl → Γ ⊢ p ∷ Id A a b
+    -- -----------------------------------------------------------
+    → Γ ⊢ J A a b P d p ∷ P ∙ b ∙ p
   TmNat : ⊢ Γ
     → Γ ⊢ Nat ∷ Univ univ₀
   TmZero : ⊢ Γ
@@ -124,6 +128,10 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ f ∙ a ≡ⱼ g ∙ b ∷ B [ idₛ ◀ a ]ₑ
   TmEqId : Γ ⊢ A ≡ⱼ B ∈ᵤ u → Γ ⊢ a₁ ≡ⱼ a₂ ∷ A → Γ ⊢ b₁ ≡ⱼ b₂ ∷ A
     → Γ ⊢ Id A a₁ b₁ ≡ⱼ Id B a₂ b₂ ∈ᵤ u
+  TmEqJ : Γ ⊢ A ≡ⱼ B ∈ᵤ u₁ → Γ ⊢ a₁ ≡ⱼ a₂ ∷ A → Γ ⊢ b₁ ≡ⱼ b₂ ∷ A
+    → Γ ⊢ P ≡ⱼ Q ∷ Motive A a₁ u₂ → Γ ⊢ d ≡ⱼ d′ ∷ P ∙ a₁ ∙ Refl → Γ ⊢ p ≡ⱼ q ∷ Id A a₁ b₁
+    -- -----------------------------------------------------------------------------
+    → Γ ⊢ J A a₁ b₁ P d p ≡ⱼ J B a₂ b₂ Q d′ q ∷ P ∙ b₁ ∙ p
   TmEqSucc : Γ ⊢ a ≡ⱼ b ∷ Nat
     → Γ ⊢ Succ a ≡ⱼ Succ b ∷ Nat
   TmEqNatElim : Γ ◁ Nat ⊢ A₁ -- todo : `Γ ⊢ A` required by context conv (tc)
@@ -156,6 +164,9 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ Id A a b [ γ ]ₑ ≡ⱼ Id (A [ γ ]ₑ) (a [ γ ]ₑ) (b [ γ ]ₑ) ∈ᵤ u
   TmEqReflSubst : Δ ⊢ a ∷ A → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Refl [ γ ]ₑ ≡ⱼ Refl ∷ Id A a a [ γ ]ₑ
+  TmEqJSubst : Δ ⊢ J A a b P d p ∷ C → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ J A a b P d p [ γ ]ₑ ≡ⱼ
+          J (A [ γ ]ₑ) (a [ γ ]ₑ) (b [ γ ]ₑ) (P [ γ ]ₑ) (d [ γ ]ₑ) (p [ γ ]ₑ) ∷ C [ γ ]ₑ
   TmEqNatSubst : Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Nat [ γ ]ₑ ≡ⱼ Nat ∷ Univ univ₀
   TmEqZeroSubst : Γ ⊢ γ ⇒ Δ
@@ -172,6 +183,9 @@ data _⊢_≡ⱼ_∷_ where
 ---- β rules
   TmEqPiBeta : Γ ⊢ A → Γ ◁ A ⊢ b ∷ B → Γ ⊢ a ∷ A
     → Γ ⊢ (Lam b) ∙ a ≡ⱼ b [ idₛ ◀ a ]ₑ ∷ B [ idₛ ◀ a ]ₑ
+  TmEqIdBeta : Γ ⊢ A ∈ᵤ u₁ → Γ ⊢ a ∷ A
+    → Γ ⊢ P ∷ Motive A a u₂ → Γ ⊢ d ∷ P ∙ a ∙ Refl
+    → Γ ⊢ J A a a P d Refl ≡ⱼ d ∷ P ∙ a ∙ Refl
   TmEqNatElimZero : Γ ◁ Nat ⊢ A → Γ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ 
     → Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ 
     -- -----------------

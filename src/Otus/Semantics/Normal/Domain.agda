@@ -47,6 +47,8 @@ open Value
 data Neutral where
   NVar : ℕ → Neutral
   NApp : Neutral → Normal → Neutral
+  -- The path type determines the two fresh arguments of the motive.
+  NJ : VType → Value → Normal → Neutral → Neutral
   NNatElim : Closure → Value → Closure → Neutral → Neutral
 
 open Neutral

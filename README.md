@@ -30,7 +30,7 @@ and enables `--safe` and `--without-K` for both commands.
 
 - Predicative, cumulative universes
 - Dependent functions (Π-types) with judgmental β and η
-- Intensional identity types with [type-directed endpoint readback](src/Otus/Examples/Identity.agda)
+- Intensional identity types with [based path induction and large elimination](src/Otus/Examples/Identity.agda)
 - Explicit substitutions with weakening, extension, composition, and lifting
 - De Bruijn indices and a shared [raw syntax](src/Otus/Syntax/Untyped/Term.agda) for terms and types
 - [Judgmental equality](src/Otus/Syntax/Typed/Base.agda) for contexts, types, terms, and substitutions
@@ -41,6 +41,13 @@ The [NbE judgments](src/Otus/Semantics/Normal/Normalization.agda) cover terms
 (`Γ ⊢ a ∷ A ⇓ n`) and types (`Γ ⊢ A ⇓ᵗʸ N`). Both use
 [evaluation](src/Otus/Semantics/Normal/Eval.agda) in the reflected context
 and [readback](src/Otus/Semantics/Normal/Quote.agda) into raw syntax.
+
+The syntax keeps the carrier in `Id A a b` for type-directed endpoint
+readback. In `J A a b P d p`, the first three arguments annotate the type
+of `p`. The [motive](src/Otus/Syntax/Typed/Properties/Identity.agda)
+takes an endpoint and a path to it. Its universe is independent of the
+carrier universe. Only `Refl` triggers computation. A neutral proof
+leaves `J` stuck even when both endpoints coincide.
 
 ## Core theorems
 
@@ -54,7 +61,7 @@ and [readback](src/Otus/Semantics/Normal/Quote.agda) into raw syntax.
 
 The diagrams for dependent application connect
 [context substitution](src/Otus/Syntax/Typed/Properties/Subst.agda#L246-L256),
-[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L358-L368),
+[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L379-L389),
 and [semantic application](src/Otus/Semantics/Soundness/Rules/Pi.agda#L193-L205).
 
 ### Semantics

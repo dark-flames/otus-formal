@@ -44,6 +44,9 @@ module Nat where
   suc-+ m    zero = refl
   suc-+ m (suc n) = refl
 
+module Empty where
+  open import Data.Empty using (⊥) public
+
 module Unit where
   open import Data.Unit using (⊤; tt) public
 

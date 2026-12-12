@@ -151,7 +151,6 @@ rightPi (P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ) = let
   in typeSub Δ⊢A Γ⊢γ⇒Δ′ Δ⊨A Γ⊨γ⇒Δ ,
      typeSub Δ◁A⊢B (liftSb Γ⊢γ⇒Δ′ Δ⊢A) Δ◁A⊨B (subLift Γ⊢γ⇒Δ′ Δ⊢A Γ⊨γ⇒Δ Δ⊨A)
 rightPi (P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) = formedPi Γ⊢a∷A[id◀Z]
-rightPi (P.TmEqNatEta Γ⊢c∷Nat) = formedPi Γ⊢c∷Nat
 
 -- fundEq : Γ P.⊢ a ≡ⱼ b ∷ A → ValidTerm Γ a A
 fundEq tmEq with tmEq
@@ -220,10 +219,8 @@ fundEq tmEq with tmEq
   natElimTerm
     (tyErase Γ◁ℕ⊢A) (tmErase Γ⊢a∷A[id◀Z]) (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (TmSucc (tmErase Γ⊢c∷Nat))
     (fundType Γ◁ℕ⊢A) (fundTerm Γ⊢a∷A[id◀Z]) (fundTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (succTerm (tmErase Γ⊢c∷Nat) (fundTerm Γ⊢c∷Nat))
--- η rules
+-- Π-η
 ...| P.TmEqPiEta Γ⊢f∷PiAB = fundTerm Γ⊢f∷PiAB
-...| Γ⊢elim≡c@(P.TmEqNatEta Γ⊢c∷Nat) =
-  equalTerm (TmEqSym (tmEqErase Γ⊢elim≡c)) (fundTerm Γ⊢c∷Nat)
 
 -- fundSbEq : Γ P.⊢ γ ≡ⱼ δ ⇒ Δ → ValidSub Γ γ Δ
 fundSbEq sbEq with sbEq

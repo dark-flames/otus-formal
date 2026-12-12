@@ -119,9 +119,8 @@ tmEqErase tmEq with tmEq
     (tmErase Γ⊢a∷A[id◀Z])
     (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
     (tmErase Γ⊢c∷Nat)
--- η rules
+-- Π-η
 ...| P.TmEqPiEta Γ⊢f∷PiAB = TmEqPiEta (tmErase Γ⊢f∷PiAB)
-...| P.TmEqNatEta Γ⊢c∷Nat = TmEqNatEta (tmErase Γ⊢c∷Nat)
 
 -- sbEqErase  : Γ P.⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ
 sbEqErase sbEq with sbEq

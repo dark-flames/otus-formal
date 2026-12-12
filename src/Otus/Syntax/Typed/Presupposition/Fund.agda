@@ -126,9 +126,8 @@ tmEqFund eq with eq
 ...| T.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = TmEqPiBeta (tyFund Γ⊢A) (tmFund Γ◁A⊢b∷B) (tmFund Γ⊢a∷A)
 ...| T.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = TmEqNatElimZero (tyFund Γ◁ℕ⊢A) (tmFund Γ⊢a∷A[id◀Z]) (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
 ...| T.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷ℕ = TmEqNatElimSucc (tyFund Γ◁ℕ⊢A) (tmFund Γ⊢a∷A[id◀Z]) (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (tmFund Γ⊢c∷ℕ)
--- η rules
+-- Π-η
 ...| T.TmEqPiEta Γ⊢f∷PiAB = TmEqPiEta (tmFund Γ⊢f∷PiAB)
-...| T.TmEqNatEta Γ⊢c∷ℕ = TmEqNatEta (tmFund Γ⊢c∷ℕ)
 
 -- sbEqFund  : Γ T.⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ
 sbEqFund eq with eq

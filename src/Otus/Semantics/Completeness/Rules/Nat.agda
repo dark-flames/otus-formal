@@ -37,12 +37,6 @@ validSucc : Γ ⊨ a ≡ b ∷ Nat → Γ ⊨ Succ a ≡ Succ b ∷ Nat
 validSucc (_ , p) = univ₀ , λ env → let t = atNat (p env)
   in atType natTypes (related (ETmSucc (runₗ t)) (ETmSucc (runᵣ t)) (PERSuc (result t)))
 
-validNatEta : Γ ⊨ c ≡ c ∷ Nat → Γ ⊨ NatElim Nat Zero (Succ (Var 0)) c ≡ c ∷ Nat
-validNatEta (_ , p) = univ₀ , λ env → let
-    t = atNat (p env)
-    v , elim , eq = natEtaEval (result t)
-  in atType natTypes (related (ETmNatElim ETmZero (runₗ t) elim) (runᵣ t) eq)
-
 -- Work with evaluated closures so the same induction covers substituted motives.
 module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closure)
   (motive : ∀ {v w} → v ~ w ∈ ⟦Nat⟧ → Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u))
@@ -62,7 +56,7 @@ module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closur
         a , aₗ , aᵣ = Readback.readTerm u (result V) base x
         b , bₗ , bᵣ = Readback.readTerm u (result W) (result s) (suc (suc x))
         c , cₗ , cᵣ = n x
-      in readNatElim A a b c ,
+      in NatElim A a b c ,
         RbNNatElim (runₗ U) Aₗ (runₗ V) aₗ (runₗ W) (runₗ s) bₗ cₗ ,
         RbNNatElim (runᵣ U) Aᵣ (runᵣ V) aᵣ (runᵣ W) (runᵣ s) bᵣ cᵣ
 

@@ -3,37 +3,18 @@ module Otus.Semantics.Soundness.Nat where
 
 open import Otus.Utils
 open import Otus.Syntax
-open import Otus.Syntax.Typed.Cumulativity
 open import Otus.Semantics.Completeness.Relation.PER using (_~_∈_)
-open import Otus.Semantics.Normal.Quote
-
-open Product
-
-private
-  variable
-    Γ : Context
-    A a b c T : Term
-
-readNatElimSound : Γ ⊢ NatElim A a b c ∷ T
-  → Γ ⊢ NatElim A a b c ≡ⱼ readNatElim A a b c ∷ T
-readNatElimSound {A = A} {a} {b} p with natElimView A a b
-... | natRec = tmEqRefl p
-... | natEta = let
-    _ , _ , _ , Γ⊢c∷ℕ , steps = natElimTmInversion p
-    sb = section (tyNat (tmWfCtx Γ⊢c∷ℕ)) Γ⊢c∷ℕ
-    -- TmEqNatEta gives equality at Nat. The motive gives Nat [ idₛ ◀ c ]ₑ,
-    -- and steps carries equality at that type to the assigned type T.
-    eta = tmEqConv' (TmEqNatEta Γ⊢c∷ℕ) (tyEqNatSubst sb)
-  in convert TmEqConv TmEqCum steps eta
-
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Soundness.Weakening
 open import Otus.Semantics.Completeness.Relation.Nat
+
+open Product
 open PropositionalEq
 
 private
   variable
-    Δ : Context
+    Γ Δ : Context
+    a b : Term
     n : ℕ
     v w : Value
     e : Neutral

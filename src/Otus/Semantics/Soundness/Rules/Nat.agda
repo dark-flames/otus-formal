@@ -220,12 +220,12 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
       cn = TmEqNatElim eqM eqZ eqS eqN
       dist = TmEqNatElimSubst (TmNatElim Dty zty bty num) d
       conv = appFiberEq d NΔ Dty num
-      contract = readNatElimSound (proj₂ (tmEqWf cn))
       result : Σ[ n ∈ Term ] ⌈ NNatElim (⟨ A ⟩ ρ) zval (⟨ b ⟩ ρ) e ⌉ⁿ (ctxLength Ξ) ≡ᵣ n ×
         Ξ ⊢ NatElim D z′ b′ a [ drop k ]ₑ ≡ⱼ n ∷ D [ idₛ ◀ a ]ₑ [ drop k ]ₑ
-      result = readNatElim Nf zn sn cnf ,
-        RbNNatElim (EClosure₁ (run M)) rbM (EClosure₁ (run Z)) rbZ (EClosure₁ (run S)) (EClosure₂ sy) rbS rbN ,
-        TmEqTrans dist (TmEqConv (TmEqTrans cn contract) conv)
+      result = NatElim Nf zn sn cnf ,
+        RbNNatElim (EClosure₁ (run M)) rbM (EClosure₁ (run Z)) rbZ
+          (EClosure₁ (run S)) (EClosure₂ sy) rbS rbN ,
+        TmEqTrans dist (TmEqConv cn conv)
 
   neutralRead : ∀ {a e} → Δ ⊢ a ∷ Nat → NeutralAt Δ a Nat e →
     NeutralAt Δ (NatElim D z′ b′ a) (D [ idₛ ◀ a ]ₑ) (NNatElim (⟨ A ⟩ ρ) zval (⟨ b ⟩ ρ) e)

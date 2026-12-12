@@ -140,9 +140,8 @@ validTermEq tmEq with tmEq
     (validTerm Γ⊢a∷A[id◀Z])
     (validTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
     (validTerm Γ⊢c∷Nat)
--- η rules
+-- Π-η
 ...| P.TmEqPiEta Γ⊢f∷PiAB = piEta (validTerm Γ⊢f∷PiAB)
-...| P.TmEqNatEta Γ⊢c∷Nat = validNatEta (validTerm Γ⊢c∷Nat)
 
 -- elimSub : Δ P.⊢ NatElim A a b c ∷ T → Γ ⊨ γ ≡ γ ⇒ Δ →
 --   Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)

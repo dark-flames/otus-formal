@@ -196,7 +196,6 @@ tmEqWfTy tm with tm
     Γ⊢id◀sc⇒Γ◁ℕ = section (tyNat ⊢Γ) (TmSucc Γ⊢c∷ℕ)
   in tySubst Γ◁ℕ⊢A Γ⊢id◀sc⇒Γ◁ℕ
 ...| TmEqPiEta Γ⊢f∷PiAB = tmWfTy Γ⊢f∷PiAB
-...| TmEqNatEta Γ⊢c∷ℕ = tmWfTy Γ⊢c∷ℕ
 
 -- tmEqWf : Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A × Γ ⊢ b ∷ A
 tmEqWf eq with eq
@@ -621,22 +620,6 @@ tmEqWf eq with eq
         Γ ⊢ Lam ((f [ drop 1 ]ₑ) ∙ Var 0) ∷ Pi A B
       ∎
   in Γ⊢f∷PiAB , Γ⊢Lam[f[drop1]∙Var0]∷PiAB
-...| TmEqNatEta {Γ} {c} Γ⊢c∷ℕ = let
-    ⊢Γ = tmWfCtx Γ⊢c∷ℕ
-    Γ⊢ℕ = tyNat ⊢Γ
-    ⊢Γ◁ℕ = ctxExt Γ⊢ℕ
-    Γ◁ℕ⊢ℕ = tyNat ⊢Γ◁ℕ
-    Γ⊢Z∷ℕ = TmZero ⊢Γ
-    Γ⊢id◀c⇒Γ◁ℕ = section Γ⊢ℕ Γ⊢c∷ℕ
-    Γ⊢id◀Z⇒Γ◁ℕ = section Γ⊢ℕ Γ⊢Z∷ℕ
-    Γ◁ℕ◁ℕ⊢SVar0∷ℕ = TmSucc (natVarᶻ ⊢Γ◁ℕ)
-    Γ◁ℕ◁ℕ⊢SVar1∷ℕ = TmSucc (natVarˢ (natVarᶻ ⊢Γ) Γ◁ℕ⊢ℕ)
-    Γ◁ℕ◁ℕ⊢drop2⇒Γ = drop2 Γ⊢ℕ Γ◁ℕ⊢ℕ
-    Γ◁ℕ◁ℕ⊢SVar1∷ℕ[drop2] = TmTyConv Γ◁ℕ◁ℕ⊢SVar1∷ℕ (tyEqSym (tyEqNatSubst Γ◁ℕ◁ℕ⊢drop2⇒Γ))
-    Γ◁ℕ◁ℕ⊢drop2◀SVar1⇒Γ◁ℕ = SbExt Γ◁ℕ◁ℕ⊢drop2⇒Γ Γ⊢ℕ Γ◁ℕ◁ℕ⊢SVar1∷ℕ[drop2]
-    Γ◁ℕ◁ℕ⊢SVar0∷ℕ[drop2◀SVar1] = TmTyConv Γ◁ℕ◁ℕ⊢SVar0∷ℕ (tyEqSym (tyEqNatSubst Γ◁ℕ◁ℕ⊢drop2◀SVar1⇒Γ◁ℕ))
-    Γ⊢Z∷ℕ[id◀Z] = TmTyConv Γ⊢Z∷ℕ (tyEqSym (tyEqNatSubst Γ⊢id◀Z⇒Γ◁ℕ))
-  in TmTyConv (TmNatElim Γ◁ℕ⊢ℕ Γ⊢Z∷ℕ[id◀Z] Γ◁ℕ◁ℕ⊢SVar0∷ℕ[drop2◀SVar1] Γ⊢c∷ℕ) (tyEqNatSubst Γ⊢id◀c⇒Γ◁ℕ) , Γ⊢c∷ℕ
 
 -- sbEqWf : Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Γ ⊢ γ₁ ⇒ Δ × Γ ⊢ γ₂ ⇒ Δ
 sbEqWf {Γ}{γ₁} {γ₂} {Δ} eq with eq

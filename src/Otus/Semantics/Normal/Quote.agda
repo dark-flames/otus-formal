@@ -21,20 +21,6 @@ private
 
 infix 6 ⌈_⌉_≡ᵣ_ ⌈_⌉ⁿ_≡ᵣ_ ⌈_⌉ᵗʸ_≡ᵣ_
 
--- The open identity eliminator computes by the syntactic Nat-η rule.
-data NatElimView : Term → Term → Term → Set where
-  natEta : NatElimView Nat Zero (Succ (Var 0))
-  natRec : NatElimView A a b
-
-natElimView : ∀ A a b → NatElimView A a b
-natElimView Nat Zero (Succ (Var zero)) = natEta
-natElimView _ _ _ = natRec
-
-readNatElim : Term → Term → Term → Term → Term
-readNatElim A a b c with natElimView A a b
-... | natEta = c
-... | natRec = NatElim A a b c
-
 data ⌈_⌉_≡ᵣ_ : Normal → ℕ → Term → Set
 data ⌈_⌉ⁿ_≡ᵣ_ : Neutral → ℕ → Term → Set
 data ⌈_⌉ᵗʸ_≡ᵣ_ : VType → ℕ → Term → Set
@@ -61,13 +47,15 @@ data ⌈_⌉ⁿ_≡ᵣ_ where
   RbNVar : ⌈ NVar y ⌉ⁿ x ≡ᵣ Var (x ∸ (1 + y))
   RbNApp : ⌈ n ⌉ⁿ x ≡ᵣ f → ⌈ p ⌉ x ≡ᵣ a
       → ⌈ NApp n p  ⌉ⁿ x ≡ᵣ f ∙ a
-  -- Read the motive under one binder and the step under two. readNatElim
-  -- compares these readbacks and the base case with the Nat-η pattern.
+  -- A neutral scrutinee keeps the eliminator. Read the motive under
+  -- one binder and the step under two.
   RbNNatElim : ⟦ E ⟧⇐ [ ↑ NVar x ∷ VNat ]ₐ ⇝ U → ⌈ U ⌉ᵗʸ 1 + x ≡ᵣ A
       → ⟦ E ⟧⇐ [ VZero ]ₐ ⇝ V → ⌈ ↓ t ∷ V ⌉ x ≡ᵣ a
-      → ⟦ E ⟧⇐ [ VSucc (↑ NVar x ∷ VNat) ]ₐ ⇝ W → ⟦ e ⟧⇐ [ ↑ NVar x ∷ VNat ,, ↑ NVar (1 + x) ∷ U ]ₐ ⇝ u → ⌈ ↓ u ∷ W ⌉ 2 + x ≡ᵣ b
+      → ⟦ E ⟧⇐ [ VSucc (↑ NVar x ∷ VNat) ]ₐ ⇝ W
+      → ⟦ e ⟧⇐ [ ↑ NVar x ∷ VNat ,, ↑ NVar (1 + x) ∷ U ]ₐ ⇝ u
+      → ⌈ ↓ u ∷ W ⌉ 2 + x ≡ᵣ b
       → ⌈ n ⌉ⁿ x ≡ᵣ c
-      → ⌈ NNatElim E t e n  ⌉ⁿ x ≡ᵣ readNatElim A a b c
+      → ⌈ NNatElim E t e n ⌉ⁿ x ≡ᵣ NatElim A a b c
 
 
 -- data ⌈_⌉ᵗʸ_≡ᵣ_ : VType → ℕ → Term → Set
@@ -78,4 +66,3 @@ data ⌈_⌉ᵗʸ_≡ᵣ_ where
       → ⌈ VPi T E ⌉ᵗʸ x ≡ᵣ Pi A B
   RbNat : ⌈ VNat ⌉ᵗʸ x ≡ᵣ Nat
   RbUniv : ⌈ VUniv l ⌉ᵗʸ x ≡ᵣ Univ l
-  

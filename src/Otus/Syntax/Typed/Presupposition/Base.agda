@@ -171,11 +171,9 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ c ∷ Nat
     -- -----------------
     → Γ ⊢ NatElim A a b (Succ c) ≡ⱼ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ idₛ ◀ (Succ c) ]ₑ
----- η rules
+---- Π-η
   TmEqPiEta : Γ ⊢ f ∷ Pi A B
     → Γ ⊢ f ≡ⱼ Lam ((f [ drop 1 ]ₑ) ∙ Var 0) ∷ Pi A B
-  TmEqNatEta : Γ ⊢ c ∷ Nat
-    → Γ ⊢ NatElim Nat Zero (Succ (Var 0)) c ≡ⱼ c ∷ Nat
 
 open _⊢_≡ⱼ_∷_
 

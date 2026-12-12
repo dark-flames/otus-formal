@@ -53,7 +53,7 @@ and [readback](src/Otus/Semantics/Normal/Quote.agda) into raw syntax.
 
 The diagrams for dependent application connect
 [context substitution](src/Otus/Syntax/Typed/Properties/Subst.agda#L246-L256),
-[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L347-L357),
+[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L346-L356),
 and [semantic application](src/Otus/Semantics/Soundness/Rules/Pi.agda#L193-L205).
 
 ### Semantics

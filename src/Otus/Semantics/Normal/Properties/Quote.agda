@@ -59,10 +59,11 @@ quoteNeCong refl refl (RbNNatElim p₁ q₁ r₁ s₁ t₁ u₁ v₁ w₁) (RbNN
     argEq = cong₂ [_,,_]ₐ refl (cong₂ ↑_∷_ refl UxEq)
     uEq = evalClosureCong refl argEq u₁ u₂
     USEq = evalClosureCong refl refl t₁ t₂
-  in cong₄ readNatElim (quoteTyCong UxEq refl q₁ q₂)
-                   (quoteCong (cong₂ ↓_∷_ refl U0Eq) refl s₁ s₂)
-                   (quoteCong (cong₂ ↓_∷_ uEq USEq) refl v₁ v₂)
-                   (quoteNeCong refl refl w₁ w₂)
+    A₁≡A₂ = quoteTyCong UxEq refl q₁ q₂
+    a₁≡a₂ = quoteCong (cong₂ ↓_∷_ refl U0Eq) refl s₁ s₂
+    b₁≡b₂ = quoteCong (cong₂ ↓_∷_ uEq USEq) refl v₁ v₂
+    c₁≡c₂ = quoteNeCong refl refl w₁ w₂
+  in cong₄ NatElim A₁≡A₂ a₁≡a₂ b₁≡b₂ c₁≡c₂
 
 -- quoteTyCong : t₁ ≡ t₂ → x ≡ y
 --     → ⌈ t₁ ⌉ᵗʸ x ≡ᵣ a₁ → ⌈ t₂ ⌉ᵗʸ y ≡ᵣ a₂ 

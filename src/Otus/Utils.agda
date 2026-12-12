@@ -32,7 +32,7 @@ module Sum where
 module Nat where
   open import Data.Nat using (ℕ; suc; zero; _+_; _∸_; _≤_; _<′_; <′-base; <′-step)
     renaming (_⊔_ to _⊔ₙ_) public
-  open import Data.Nat.Properties using (+-suc; +-identityʳ; n∸n≡0; m+n∸n≡m; m∸n+n≡m) public
+  open import Data.Nat.Properties using (+-suc; +-identityʳ; m+n∸n≡m; m∸n+n≡m) public
   open import Data.Nat.Properties using (⊔-idem; ≤-refl; m≤n⇒m≤1+n; m≤m⊔n; m≤n⊔m) public
   open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 

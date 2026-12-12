@@ -28,13 +28,23 @@ evaluation, readback and both semantic `Fundamental.agda` files.
   Extend its existing submodules, then use `open import Otus.Utils`.
 - Keep `--safe --without-K`. No holes, postulates, fuel or termination overrides.
 - Keep universes predicative and cumulative. `U-in-U i` places `Uᵢ` at level `i + 1`.
-- Nat-η is intentional. Keep `TmEqNatEta`, `readNatElim` and `readNatElimSound`
-  aligned. For an open variable `c`, `NatElim Nat Zero (Succ (Var 0)) c`
-  reads back to `c`. Replacing the step with `Var 0` preserves the eliminator.
-- Match nearby patterns, constructor names and symbolic judgments. Name evidence
-  after its judgment, e.g. `Γ⊢a∷A`. Distinguish Agda `≡`, judgmental `≡ⱼ` and semantic `~`.
-- Reuse the `Reason` modules. For long proofs, name intermediate judgments,
-  repeat distant signatures as comments and draw commuting diagrams where useful.
+- When changing an equality rule, check readback on open neutral terms as
+  well as on constructors. Keep completeness and correctness in sync.
+
+## Write proofs for human readers
+
+- Write judgments and semantic relations as they would appear in a handwritten
+  proof. Use symbolic notation and lay out premises above the conclusion.
+  Match nearby constructor names and pattern matching.
+- Prefer Unicode names that mirror the proposition each proof establishes.
+  For example, use `Γ⊢a∷A` for `Γ ⊢ a ∷ A` and `ρ~θ` for `ρ ~ θ ∈ ⟦Ctx⟧ Γ`.
+  Distinguish Agda equality `≡`, judgmental equality `≡ⱼ` and semantic relations `~`.
+- Split long or deeply nested applications into named intermediate steps
+  with `let`. Bind the premises in proof order, then use them in the final
+  rule application. See [`completeness`](src/Otus/Semantics/Completeness.agda).
+- Reuse the `Reason` modules for equational chains. When a signature is far
+  from its definition, repeat it in a comment above the clauses.
+  Add commuting diagrams where they clarify a proof.
   See [liftSectionCommute](src/Otus/Syntax/Typed/Properties/Subst.agda#L246-L256).
 
 For NbE proof style, see the [paper](https://users-cs.au.dk/birke/papers/implementing-modal-dependent-type-theory-conf.pdf)

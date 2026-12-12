@@ -243,7 +243,15 @@ sbExpand {Γ} {γ} {Δ} {A} Γ⊢γ⇒Δ◁A = let
         (drop 1 ∘ γ) ◀ Var 0 [ γ ]ₑ
       ∎⇒ Δ ◁ A
 
-
+-- Read Γ ── γ ──→ Δ as Γ ⊢ γ ⇒ Δ. Write s(t) for the section idₛ ◀ t.
+--
+--                Γ ────────── γ ──────────→ Δ
+--                │                          │
+--   s(a [ γ ]ₑ)  ↓                          ↓  s(a)
+--          Γ ◁ A [ γ ]ₑ ──── lift γ ────→ Δ ◁ A
+--
+-- Both paths into Δ ◁ A act as γ on the old variables and send Var 0
+-- to a [ γ ]ₑ. These are the two equalities needed by SbEqExt.
 liftSectionCommute : Γ ⊢ γ ⇒ Δ → Δ ⊢ A → Δ ⊢ a ∷ A
     → Γ ⊢ lift γ ∘ idₛ ◀ a [ γ ]ₑ ≡ⱼ idₛ ◀ a ∘ γ ⇒ Δ ◁ A
 liftSectionCommute {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ⊢a∷A = let
@@ -295,8 +303,9 @@ liftSectionCommute {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ⊢a∷A = let
       idₛ ◀ a ∘ γ
     ∎⇒ Δ ◁ A
 
---- 
-
+-- The section duplicates the last variable. Lifting drop 1 then drops
+-- the original and keeps the copy. The composite is the identity by
+-- SbEqExtVar once its two components are drop 1 and Var 0.
 liftDropEq : Γ ⊢ A
     → Γ ◁ A ⊢ lift (drop 1) ∘ idₛ ◀ (Var 0) ≡ⱼ idₛ ⇒ Γ ◁ A
 liftDropEq {Γ} {A} Γ⊢A = let
@@ -345,6 +354,15 @@ liftDropEq {Γ} {A} Γ⊢A = let
       idₛ
     ∎⇒ Γ ◁ A
 
+-- Projecting away the new variable reverses the vertical arrows of
+-- the section square in liftSectionCommute.
+--
+--          Γ ◁ A [ γ ]ₑ ──── lift γ ────→ Δ ◁ A
+--                │                          │
+--        drop 1  ↓                          ↓  drop 1
+--                Γ ────────── γ ──────────→ Δ
+--
+-- The top path extends γ ∘ drop 1 by Var 0. SbEqDropExt forgets it.
 liftDropComm : Γ ⊢ γ ⇒ Δ → Δ ⊢ A
     → Γ ◁ A [ γ ]ₑ ⊢ drop 1 ∘ lift γ ≡ⱼ γ ∘ drop 1 ⇒ Δ
 liftDropComm {Γ} {γ} {Δ} {A} Γ⊢γ⇒Δ Δ⊢A = let
@@ -359,6 +377,16 @@ liftDropComm {Γ} {γ} {Δ} {A} Γ⊢γ⇒Δ Δ⊢A = let
       γ ∘ drop 1
     ∎⇒ Δ
 
+-- Here a can itself use the last variable. Replace that variable on
+-- either side of lift γ, keeping all the earlier variables fixed.
+--
+--                    Γ ◁ A [ γ ]ₑ ──── lift γ ────→ Δ ◁ A
+--                          │                          │
+--  drop 1 ◀ a [ lift γ ]ₑ  ↓                          ↓  drop 1 ◀ a
+--                    Γ ◁ A [ γ ]ₑ ──── lift γ ────→ Δ ◁ A
+--
+-- To type the left arrow, use liftDropComm to convert
+-- A [ drop 1 ]ₑ [ lift γ ]ₑ to A [ γ ]ₑ [ drop 1 ]ₑ.
 liftComm : Γ ⊢ γ ⇒ Δ → Δ ⊢ A → Δ ◁ A ⊢ a ∷ A [ drop 1 ]ₑ
     → Γ ◁ A [ γ ]ₑ ⊢ (drop 1 ◀ a) ∘ lift γ ≡ⱼ lift γ ∘ (drop 1 ◀ a [ lift γ ]ₑ) ⇒ Δ ◁ A
 liftComm {Γ} {γ} {Δ} {A} {a} Γ⊢γ⇒Δ Δ⊢A Δ◁A⊢a∷A[drop1] = let

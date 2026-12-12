@@ -344,6 +344,16 @@ tmEqWf eq with eq
     Γ⊢id◀a[γ]⇒Γ◁A[γ] = section Γ⊢A[γ] Γ⊢a[γ]∷A[γ]
     Γ◁A[γ]⊢liftγ⇒Δ◁A = liftSb Γ⊢γ⇒Δ Δ⊢A
     open TyEqReason
+    -- Substitution acts on B in the opposite direction to the context
+    -- maps in liftSectionCommute. Write s(t) for idₛ ◀ t.
+    --
+    --                B ─────────── [ s(a) ]ₑ ───────────→ B [ s(a) ]ₑ
+    --                │                                         │
+    --   [ lift γ ]ₑ  ↓                                         ↓  [ γ ]ₑ
+    --          B [ lift γ ]ₑ ── [ s(a [ γ ]ₑ) ]ₑ ───→ B [ s(a) ]ₑ [ γ ]ₑ
+    --
+    -- TmApp gives the path down then right. The other path gives the
+    -- type of the original application after γ, before replaying steps.
     Γ⊢liftγ∘id◀a[γ]≡id◀a∘γ⇒Δ◁A = liftSectionCommute Γ⊢γ⇒Δ Δ⊢A Δ⊢a∷A
     Γ⊢B[liftγ][id◀a]≡B[id◀a][γ] =
       Γ ⊢begin-ty

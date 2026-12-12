@@ -22,6 +22,8 @@ data Term where
     Pi      : Type → Type → Term
     Lam     : Term → Term
     _∙_     : Term → Term → Term
+    Id      : Type → Term → Term → Type
+    Refl    : Term
     Nat     : Term
     Zero    : Term
     Succ    : Term → Term

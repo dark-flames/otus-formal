@@ -15,7 +15,7 @@ open import Otus.Semantics.Soundness.Nat
 open Related
 open GluedTy
 open GluedTm
-open Layer using (PERUnivNat; PERUnivNe; PERUnivUniv; PERUnivPi)
+open Layer using (PERUnivId; PERUnivNat; PERUnivNe; PERUnivUniv; PERUnivPi)
 open Unit
 open Product
 open PropositionalEq
@@ -69,6 +69,8 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
   tm′ refl refl refl = tm
 
   -- ty : TypeRespect m
+  ty (PERUnivId _ _ _ _) e@(PERUnivId _ _ _ _) (PERUnivId _ _ _ _) t =
+    glueTy (formed t) (moveType e (quoteType t)) tt
   ty PERUnivNat PERUnivNat PERUnivNat t = t
   ty (PERUnivNe p) e@(PERUnivNe _) (PERUnivNe q) t = glueTy (formed t) (moveType e (quoteType t)) tt
   ty (PERUnivUniv p) (PERUnivUniv e) (PERUnivUniv q) t = glueTy (formed t) (quoteType t) tt
@@ -92,6 +94,8 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
   -- tm : ∀ {i T U T′ j U′ v w Γ a A} →
   --   (p : T ~ U ∈ᵣ Code i) (e : T ~ T′ ∈ᵣ Code m) (q : T′ ~ U′ ∈ᵣ Code j) →
   --   v ~ w ∈ᵣ El e → RealTm p Γ a A v → RealTm q Γ a A w
+  tm p@(PERUnivId _ _ _ _) e@(PERUnivId _ _ _ _) q@(PERUnivId _ _ _ _) vw t =
+    glueTm (typed t) (ty p e q (gluedType t)) (moveTerm e vw (termReadback t)) tt
   tm PERUnivNat PERUnivNat PERUnivNat vw t = glueTm (typed t) (gluedType t)
     (moveTerm {i = m} PERUnivNat vw (termReadback t)) (natRealRespect vw (termData t))
   tm p@(PERUnivNe _) e@(PERUnivNe _) q@(PERUnivNe _) vw t = glueTm (typed t) (ty p e q (gluedType t))

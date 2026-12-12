@@ -30,6 +30,7 @@ and enables `--safe` and `--without-K` for both commands.
 
 - Predicative, cumulative universes
 - Dependent functions (Π-types) with judgmental β and η
+- Intensional identity types with [type-directed endpoint readback](src/Otus/Examples/Identity.agda)
 - Explicit substitutions with weakening, extension, composition, and lifting
 - De Bruijn indices and a shared [raw syntax](src/Otus/Syntax/Untyped/Term.agda) for terms and types
 - [Judgmental equality](src/Otus/Syntax/Typed/Base.agda) for contexts, types, terms, and substitutions
@@ -53,7 +54,7 @@ and [readback](src/Otus/Semantics/Normal/Quote.agda) into raw syntax.
 
 The diagrams for dependent application connect
 [context substitution](src/Otus/Syntax/Typed/Properties/Subst.agda#L246-L256),
-[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L346-L356),
+[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L358-L368),
 and [semantic application](src/Otus/Semantics/Soundness/Rules/Pi.agda#L193-L205).
 
 ### Semantics

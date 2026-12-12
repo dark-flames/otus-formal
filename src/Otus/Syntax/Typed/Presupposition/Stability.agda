@@ -68,6 +68,8 @@ tmStability ⊢Γ≡Δ (TmApp Γ⊢f∷PiAB Γ⊢a∷A) = let
     Δ⊢f∷PiAB = tmStability ⊢Γ≡Δ Γ⊢f∷PiAB
     Δ⊢a∷A = tmStability ⊢Γ≡Δ Γ⊢a∷A
   in TmApp Δ⊢f∷PiAB Δ⊢a∷A
+tmStability eq (TmId Γ⊢A Γ⊢a Γ⊢b) = TmId (tmStability eq Γ⊢A) (tmStability eq Γ⊢a) (tmStability eq Γ⊢b)
+tmStability eq (TmRefl Γ⊢a) = TmRefl (tmStability eq Γ⊢a)
 tmStability ⊢Γ≡Δ (TmNat ⊢Γ) = let
     ⊢Δ = proj₂ (ctxEqWf ⊢Γ≡Δ)
   in TmNat ⊢Δ
@@ -136,6 +138,8 @@ tmEqStability ⊢Γ≡Δ eq with eq
     Δ⊢a≡b∷A = tmEqStability ⊢Γ≡Δ Γ⊢a≡b∷A
     Δ⊢PiAB = tyStability ⊢Γ≡Δ Γ⊢PiAB
   in TmEqApp Δ⊢PiAB Δ⊢f≡g∷PiAB Δ⊢a≡b∷A
+...| TmEqId A≡B a≡a′ b≡b′ =
+  TmEqId (tmEqStability ⊢Γ≡Δ A≡B) (tmEqStability ⊢Γ≡Δ a≡a′) (tmEqStability ⊢Γ≡Δ b≡b′)
 ...| TmEqSucc Γ⊢a≡b∷Nat = let
     Δ⊢a≡b∷Nat = tmEqStability ⊢Γ≡Δ Γ⊢a≡b∷Nat
   in TmEqSucc Δ⊢a≡b∷Nat
@@ -175,6 +179,8 @@ tmEqStability ⊢Γ≡Δ eq with eq
 ...| TmEqAppSubst Ξ⊢fa∷A Γ⊢γ⇒Ξ = let 
     Δ⊢γ⇒Ξ = sbStability ⊢Γ≡Δ Γ⊢γ⇒Ξ
   in TmEqAppSubst Ξ⊢fa∷A Δ⊢γ⇒Ξ
+...| TmEqIdSubst A a b Γ⊢γ = TmEqIdSubst A a b (sbStability ⊢Γ≡Δ Γ⊢γ)
+...| TmEqReflSubst a Γ⊢γ = TmEqReflSubst a (sbStability ⊢Γ≡Δ Γ⊢γ)
 ...| TmEqNatSubst Γ⊢γ⇒Ξ = let 
     Δ⊢γ⇒Ξ = sbStability ⊢Γ≡Δ Γ⊢γ⇒Ξ
   in TmEqNatSubst Δ⊢γ⇒Ξ

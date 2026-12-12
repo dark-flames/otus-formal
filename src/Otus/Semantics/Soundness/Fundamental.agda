@@ -10,6 +10,7 @@ open import Otus.Semantics.Soundness.Conversion
 open import Otus.Semantics.Soundness.Rules.Subst
 open import Otus.Semantics.Soundness.Rules.Universe
 open import Otus.Semantics.Soundness.Rules.Pi
+open import Otus.Semantics.Soundness.Rules.Id
 open import Otus.Semantics.Soundness.Rules.Nat
 
 open Product
@@ -73,6 +74,8 @@ fundTerm tm with tm
     (proj₂ (assignedPi Γ⊢f∷PiAB))
     (fundTerm Γ⊢f∷PiAB)
     (fundTerm Γ⊢a∷A)
+...| P.TmId A a b = idTerm (tmErase A) (tmErase a) (tmErase b) (fundTerm A) (fundTerm a) (fundTerm b)
+...| P.TmRefl a = reflTerm (tmErase a) (fundTerm a)
 ...| P.TmNat _ = natTerm
 ...| P.TmZero _ = zeroTerm
 ...| P.TmSucc Γ⊢a∷Nat = succTerm (tmErase Γ⊢a∷Nat) (fundTerm Γ⊢a∷Nat)
@@ -170,6 +173,7 @@ fundEq tmEq with tmEq
     (proj₂ (formedPi Γ⊢PiAB∈u))
     (fundEq Γ⊢f≡g∷PiAB)
     (fundEq Γ⊢a≡b∷A)
+...| P.TmEqId A a b = idTerm (leftTm A) (leftTm a) (leftTm b) (fundEq A) (fundEq a) (fundEq b)
 ...| P.TmEqSucc Γ⊢a≡b∷Nat = succTerm (leftTm Γ⊢a≡b∷Nat) (fundEq Γ⊢a≡b∷Nat)
 ...| P.TmEqNatElim Γ◁ℕ⊢A₁ _ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat =
   natElimTerm
@@ -193,6 +197,12 @@ fundEq tmEq with tmEq
     (fundTmSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ)
 ...| P.TmEqAppSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ =
   fundTmSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ
+...| P.TmEqIdSubst A a b s = let
+    id = TmId (tmErase A) (tmErase a) (tmErase b)
+    valid = idTerm (tmErase A) (tmErase a) (tmErase b) (fundTerm A) (fundTerm a) (fundTerm b)
+  in convertTerm (tyEqUSubst (sbErase s)) (termSub id (sbErase s) valid (fundSub s))
+...| P.TmEqReflSubst a s =
+  termSub (TmRefl (tmErase a)) (sbErase s) (reflTerm (tmErase a) (fundTerm a)) (fundSub s)
 ...| Γ⊢ℕγ≡ℕ@(P.TmEqNatSubst _) = equalTerm (TmEqSym (tmEqErase Γ⊢ℕγ≡ℕ)) natTerm
 ...| Γ⊢Zγ≡Z@(P.TmEqZeroSubst _) = equalTerm (TmEqSym (tmEqErase Γ⊢Zγ≡Z)) zeroTerm
 ...| P.TmEqSuccSubst Δ⊢Sa∷Nat Γ⊢γ⇒Δ =

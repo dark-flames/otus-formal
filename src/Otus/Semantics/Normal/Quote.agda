@@ -30,6 +30,9 @@ data ⌈_⌉ᵗʸ_≡ᵣ_ : VType → ℕ → Term → Set
 data ⌈_⌉_≡ᵣ_ where
   RbLam : App⟨ t ∣ ↑ NVar x ∷ T ⟩⇝ u → ⟦ E ⟧⇐ [ ↑ NVar x ∷ T ]ₐ ⇝ U → ⌈ ↓ u ∷ U ⌉ 1 + x ≡ᵣ a
       → ⌈ ↓ t ∷ VPi T E ⌉ x ≡ᵣ Lam a
+  RbRefl : ⌈ ↓ VRefl ∷ VId T t u ⌉ x ≡ᵣ Refl
+  RbNId : ⌈ n ⌉ⁿ x ≡ᵣ a
+      → ⌈ ↓ (↑ n ∷ V) ∷ VId T t u ⌉ x ≡ᵣ a
   RbZero : ⌈ ↓ VZero ∷ VNat ⌉ x ≡ᵣ Zero
   RbSucc : ⌈ ↓ t ∷ VNat ⌉ x ≡ᵣ a
       → ⌈ ↓ VSucc t ∷ VNat ⌉ x ≡ᵣ Succ a
@@ -64,5 +67,8 @@ data ⌈_⌉ᵗʸ_≡ᵣ_ where
       → ⌈ ↑ n ∷ T ⌉ᵗʸ x ≡ᵣ A
   RbPi : ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⟦ E ⟧⇐ [ ↑ NVar x ∷ T ]ₐ ⇝ U → ⌈ U ⌉ᵗʸ 1 + x ≡ᵣ B
       → ⌈ VPi T E ⌉ᵗʸ x ≡ᵣ Pi A B
+  -- At a function carrier the endpoints are both read back η-long.
+  RbId : ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⌈ ↓ t ∷ T ⌉ x ≡ᵣ a → ⌈ ↓ u ∷ T ⌉ x ≡ᵣ b
+      → ⌈ VId T t u ⌉ᵗʸ x ≡ᵣ Id A a b
   RbNat : ⌈ VNat ⌉ᵗʸ x ≡ᵣ Nat
   RbUniv : ⌈ VUniv l ⌉ᵗʸ x ≡ᵣ Univ l

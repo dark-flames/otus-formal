@@ -38,6 +38,8 @@ quoteCong refl refl (RbLam p₁ q₁ r₁) (RbLam p₂ q₂ r₂) = let
     pEq = appCong refl refl p₁ p₂
     CEq = evalClosureCong refl refl q₁ q₂
   in cong Lam (quoteCong (cong₂ ↓_∷_ pEq CEq) refl r₁ r₂)
+quoteCong refl refl RbRefl RbRefl = refl
+quoteCong refl refl (RbNId n) (RbNId m) = quoteNeCong refl refl n m
 quoteCong refl refl RbZero RbZero = refl
 quoteCong refl refl (RbSucc p₁) (RbSucc p₂) = 
   cong Succ (quoteCong refl refl p₁ p₂)
@@ -74,6 +76,8 @@ quoteTyCong refl refl (RbPi p₁ q₁ r₁) (RbPi p₂ q₂ r₂) = let
     UEq = evalClosureCong refl refl q₁ q₂
   in cong₂ Pi (quoteTyCong refl refl p₁ p₂)
               (quoteTyCong UEq refl r₁ r₂)
+quoteTyCong refl refl (RbId A a b) (RbId A′ a′ b′) =
+  cong₃ Id (quoteTyCong refl refl A A′) (quoteCong refl refl a a′) (quoteCong refl refl b b′)
 quoteTyCong refl refl RbNat RbNat = refl
 quoteTyCong refl refl RbUniv RbUniv = refl
 

@@ -12,6 +12,10 @@ module Algebra where
 module PropositionalEq where
   open import Relation.Binary.PropositionalEquality using (_≡_; refl; J; cong; cong₂; subst; subst₂)
     renaming (sym to ≡-sym; trans to ≡-trans; isEquivalence to ≡-isEquivalence) public
+  cong₃ : ∀ {A B C D : Set} (f : A → B → C → D) {a a′ b b′ c c′}
+      → a ≡ a′ → b ≡ b′ → c ≡ c′ → f a b c ≡ f a′ b′ c′
+  cong₃ f refl refl refl = refl
+
   cong₄ : ∀ {A B C D E : Set} (f : A → B → C → D → E) {a₁ a₂ : A} {b₁ b₂ : B} {c₁ c₂ : C} {d₁ d₂ : D}
       → a₁ ≡ a₂ → b₁ ≡ b₂ → c₁ ≡ c₂ → d₁ ≡ d₂ → f a₁ b₁ c₁ d₁ ≡ f a₂ b₂ c₂ d₂
   cong₄ f refl refl refl refl = refl

@@ -34,6 +34,8 @@ data Arguments : Set where
 data Value where
   VPi  : Value → Closure → Value
   VLam : Closure → Value
+  VId : VType → Value → Value → Value
+  VRefl : Value
   VNat : Value
   VZero : Value
   VSucc : Value → Value

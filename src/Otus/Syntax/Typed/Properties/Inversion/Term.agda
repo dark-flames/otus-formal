@@ -46,6 +46,15 @@ varTmInversion Γ⊢VarX∷T with P.varTmInversion (tmFund Γ⊢VarX∷T)
 ...| P.varExist Δ A Δ⊢A Γ⊢dropSX⇒Δ Γ⊢dropX⇒Δ◁A , A[dropSX]⇒T =
   varExist Δ A (tyErase Δ⊢A) (sbErase Γ⊢dropSX⇒Δ) (sbErase Γ⊢dropX⇒Δ◁A) , eraseConversion A[dropSX]⇒T
 
+idTmInversion : Γ ⊢ Id A a b ∷ T → (Γ ⊢ A) × (Γ ⊢ a ∷ A) × (Γ ⊢ b ∷ A)
+idTmInversion t = let Γ⊢A , Γ⊢a , Γ⊢b = P.idTmInversion (tmFund t)
+  in tyErase Γ⊢A , tmErase Γ⊢a , tmErase Γ⊢b
+
+reflTmInversion : Γ ⊢ Refl ∷ T →
+  Σ[ A ∈ Type ] Σ[ a ∈ Term ] (Γ ⊢ a ∷ A) × Conversion (_⊢_≡ⱼ_ Γ) (Id A a a) T
+reflTmInversion t = let A , a , Γ⊢a , steps = P.reflTmInversion (tmFund t)
+  in A , a , tmErase Γ⊢a , eraseConversion steps
+
 succTmInversion : Γ ⊢ Succ a ∷ T → Γ ⊢ a ∷ Nat × Conversion (_⊢_≡ⱼ_ Γ) Nat T
 succTmInversion Γ⊢Sa∷T with P.succTmInversion (tmFund Γ⊢Sa∷T)
 ...| Γ⊢a∷Nat , Nat⇒T = tmErase Γ⊢a∷Nat , eraseConversion Nat⇒T

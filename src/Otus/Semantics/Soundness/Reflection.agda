@@ -19,7 +19,7 @@ open PropositionalEq
 open Related
 open GluedTy
 open GluedTm
-open Layer using (PERUnivNat; PERUnivPi; PERUnivNe; PERUnivUniv)
+open Layer using (PERUnivId; PERUnivNat; PERUnivPi; PERUnivNe; PERUnivUniv)
 open Unit
 
 private
@@ -96,6 +96,8 @@ module FunctionReadback {u : Universe} {T U : Value} {E F : Closure} (dom : T ~ 
     in Lam n , RbLam ap (runₗ fibers) rb , tmEqConv' (TmEqTrans eta (TmEqLam eq)) view
 
 reflect : ∀ {u T U} → (p : T ~ U ∈ ⟦Univ⟧ u) → Reflects p
+reflect (PERUnivId _ _ _ _) ne a A n =
+  glueTm a A (λ r → let b , rb , eq = n r in b , RbNId rb , eq) tt
 reflect PERUnivNat ne a A n = let
     conv = readTyAt (formed A) (quoteType A) RbNat
     g = realNeutral (TmTyConv a conv) (neutralEq (tmEqRefl a) conv n)

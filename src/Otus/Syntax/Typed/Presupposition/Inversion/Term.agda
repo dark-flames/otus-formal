@@ -60,6 +60,19 @@ varTmInversion tm with tm
 ...| TmCum Γ⊢VarX∈u = let inv , steps = varTmInversion Γ⊢VarX∈u in inv , steps then raise
 ...| TmTyConv Γ⊢VarX∷G Γ⊢G≡T = let inv , steps = varTmInversion Γ⊢VarX∷G in inv , steps then equal Γ⊢G≡T
 
+idTmInversion : Γ ⊢ Id A a b ∷ T → (Γ ⊢ A) × (Γ ⊢ a ∷ A) × (Γ ⊢ b ∷ A)
+idTmInversion (TmId Γ⊢A Γ⊢a Γ⊢b) = tyRussel Γ⊢A , Γ⊢a , Γ⊢b
+idTmInversion (TmCum t) = idTmInversion t
+idTmInversion (TmTyConv t _) = idTmInversion t
+
+reflTmInversion : Γ ⊢ Refl ∷ T →
+  Σ[ A ∈ Type ] Σ[ a ∈ Term ] (Γ ⊢ a ∷ A) × Conversion (_⊢_≡ⱼ_ Γ) (Id A a a) T
+reflTmInversion (TmRefl Γ⊢a) = _ , _ , Γ⊢a , same
+reflTmInversion (TmCum t) = let A , a , Γ⊢a , steps = reflTmInversion t
+  in A , a , Γ⊢a , steps then raise
+reflTmInversion (TmTyConv t eq) = let A , a , Γ⊢a , steps = reflTmInversion t
+  in A , a , Γ⊢a , steps then equal eq
+
 succTmInversion : Γ ⊢ Succ a ∷ T → Γ ⊢ a ∷ Nat × Conversion (_⊢_≡ⱼ_ Γ) Nat T
 succTmInversion tm with tm
 ...| TmSucc Γ⊢a∷Nat = Γ⊢a∷Nat , same

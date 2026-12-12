@@ -14,7 +14,7 @@ open Product
 open PropositionalEq
 open Unit
 open Related
-open Layer using (PERUnivNat; PERUnivUniv; PERUnivPi; PERUnivNe)
+open Layer using (PERUnivId; PERUnivNat; PERUnivUniv; PERUnivPi; PERUnivNe)
 
 private
   variable
@@ -51,6 +51,7 @@ module Interpret (i : ℕ)
   (lower : ∀ {j v w} → j <′ i → v ~ w ∈ ⟦Univ⟧ (univ j) → Observations) where
 
   interpret : T ~ U ∈ ⟦Univ⟧ (univ i) → Observations
+  interpret (PERUnivId _ _ _ _) = observe (λ _ _ → ⊤) (λ _ _ _ _ → ⊤)
   interpret PERUnivNat = observe (λ _ _ → ⊤) (λ Γ a _ v → NatReal Γ a v)
   interpret (PERUnivNe _) = observe (λ _ _ → ⊤) (λ _ _ _ _ → ⊤)
   interpret (PERUnivUniv {j = j} lt) = observe (λ _ _ → ⊤) λ Γ a A v →

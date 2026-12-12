@@ -104,6 +104,9 @@ evalCong refl refl (ETmPi p₁ B) (ETmPi p₂ .B) =
 evalCong refl refl ETmLam ETmLam = refl
 evalCong refl refl (ETmApp p₁ q₁ r₁) (ETmApp p₂ q₂ r₂) = 
   appCong (evalCong refl refl p₁ p₂) (evalCong refl refl q₁ q₂) r₁ r₂
+evalCong refl refl (ETmId A a b) (ETmId A′ a′ b′) =
+  cong₃ VId (evalCong refl refl A A′) (evalCong refl refl a a′) (evalCong refl refl b b′)
+evalCong refl refl ETmRefl ETmRefl = refl
 evalCong refl refl ETmNat ETmNat = refl
 evalCong refl refl ETmZero ETmZero = refl
 evalCong refl refl (ETmSucc p₁) (ETmSucc p₂) = 

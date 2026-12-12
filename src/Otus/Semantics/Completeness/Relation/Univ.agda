@@ -24,6 +24,12 @@ private
 data PERNeutral : Rel Value 0ℓ where
   reflected : n ~ m ∈ Ne → (↑ n ∷ A) ~ (↑ m ∷ B) ∈ᵣ PERNeutral
 
+-- Refl can only inhabit an identity whose endpoints are related on
+-- each side. A neutral proof carries no such information about them.
+data PERId (R : Rel Value 0ℓ) (a b a′ b′ : Value) : Rel Value 0ℓ where
+  PERRefl : a ~ b ∈ᵣ R → a′ ~ b′ ∈ᵣ R → VRefl ~ VRefl ∈ᵣ PERId R a b a′ b′
+  PERIdNe : n ~ m ∈ Ne → (↑ n ∷ A) ~ (↑ m ∷ B) ∈ᵣ PERId R a b a′ b′
+
 -- Each universe only refers to interpretations of strictly smaller universes.
 -- The domain interpretation indexes the codomain of a dependent function.
 module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
@@ -32,6 +38,11 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
 
   -- data Types : Rel Value 0ℓ
   data Types where
+    -- Store the carrier laws for coherence across universe levels.
+    -- They are needed before the PER laws of this layer are available.
+    PERUnivId : ∀ {a b a′ b′} (dom : A ~ B ∈ᵣ Types) → IsPartialEquivalence (El dom)
+      → a ~ a′ ∈ᵣ El dom → b ~ b′ ∈ᵣ El dom
+      → VId A a b ~ VId B a′ b′ ∈ᵣ Types
     PERUnivNat : VNat ~ VNat ∈ᵣ Types
     PERUnivNe : ∀ {u u′} → n ~ m ∈ Ne → (↑ n ∷ VUniv u) ~ (↑ m ∷ VUniv u′) ∈ᵣ Types
     PERUnivUniv : j <′ i → VUniv (univ j) ~ VUniv (univ j) ∈ᵣ Types
@@ -41,6 +52,7 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
       → VPi A E ~ VPi B F ∈ᵣ Types
 
   -- El : A ~ B ∈ᵣ Types → Rel Value 0ℓ
+  El (PERUnivId {a = a} {b} {a′} {b′} dom _ _ _) = PERId (El dom) a b a′ b′
   El PERUnivNat = PERNat
   El (PERUnivNe eq) = PERNeutral
   El (PERUnivUniv {j = j} p) = lower j p
@@ -71,8 +83,14 @@ private
   El : ∀ {i A B} → A ~ B ∈ᵣ Ty i → Rel Value 0ℓ
   El {i} = At.El (univ i)
 
-open Layer using (PERUnivNat; PERUnivNe; PERUnivPi; PERUnivUniv)
+open Layer using (PERUnivId; PERUnivNat; PERUnivNe; PERUnivPi; PERUnivUniv)
 open Related
+
+private
+  across : ∀ {R : Rel Value 0ℓ} {a b a′ b′} → IsPartialEquivalence R →
+    R a a′ → R b b′ → R a b → R a′ b′
+  across laws a~a′ b~b′ a~b = let open IsPartialEquivalence laws
+    in trans (sym a~a′) (trans a~b b~b′)
 
 -- A shared endpoint fixes the element relation even if its typing evidence
 -- was constructed in a different universe or with a different codomain.
@@ -87,6 +105,9 @@ coherentᵣ′ : ∀ {T U T′ U′}
   → U ≡ U′ → (p : T ~ U ∈ᵣ Ty i) (q : T′ ~ U′ ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
 -- coherentₗ : ∀ {i A B j T v w}
 --   → (p : A ~ B ∈ᵣ Ty i) (q : A ~ T ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
+coherentₗ (PERUnivId p _ _ _) (PERUnivId q laws a~a′ b~b′) (PERRefl a~b _) =
+  let eq = coherentₗ p q a~b in PERRefl eq (across laws a~a′ b~b′ eq)
+coherentₗ (PERUnivId _ _ _ _) (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe n
 coherentₗ PERUnivNat PERUnivNat r = r
 coherentₗ (PERUnivNe _) (PERUnivNe _) r = r
 coherentₗ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
@@ -112,6 +133,11 @@ coherentₗ (PERUnivPi dom cod) (PERUnivPi dom′ cod′) f~g v~w′ = let
 
 -- coherentᵣ : ∀ {i A B j T v w}
 --   → (p : A ~ B ∈ᵣ Ty i) (q : T ~ B ∈ᵣ Ty j) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ El q
+coherentᵣ (PERUnivId p _ _ _) (PERUnivId q laws a~a′ b~b′) (PERRefl _ a′~b′) = let
+    open IsPartialEquivalence laws
+    eq = coherentᵣ p q a′~b′
+  in PERRefl (across laws (sym a~a′) (sym b~b′) eq) eq
+coherentᵣ (PERUnivId _ _ _ _) (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe n
 coherentᵣ PERUnivNat PERUnivNat r = r
 coherentᵣ (PERUnivNe _) (PERUnivNe _) r = r
 coherentᵣ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
@@ -153,6 +179,8 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   transEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ z ∈ᵣ El A~B → x ~ z ∈ᵣ El A~B
 
   -- symEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ x ∈ᵣ El A~B
+  symEl (PERUnivId _ _ _ _) (PERRefl l r) = PERRefl l r
+  symEl (PERUnivId _ _ _ _) (PERIdNe eq) = PERIdNe (~-sym Ne eq)
   symEl PERUnivNat = ~-sym ⟦Nat⟧
   symEl (PERUnivNe _) (reflected eq) = reflected (~-sym Ne eq)
   symEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
@@ -165,6 +193,8 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
     in related g∙v⇝b f∙w⇝a (codₗ (cod v~v) (cod v~w) b~a′)
 
   -- transEl : (A~B : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El A~B → y ~ z ∈ᵣ El A~B → x ~ z ∈ᵣ El A~B
+  transEl (PERUnivId _ _ _ _) (PERRefl l r) (PERRefl _ _) = PERRefl l r
+  transEl (PERUnivId _ _ _ _) (PERIdNe p) (PERIdNe q) = PERIdNe (~-trans Ne p q)
   transEl PERUnivNat = ~-trans ⟦Nat⟧
   transEl (PERUnivNe _) (reflected p) (reflected q) = reflected (~-trans Ne p q)
   transEl (PERUnivUniv p) = IsPartialEquivalence.trans (lowerPER _ p)
@@ -181,11 +211,16 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
       join = λ { refl → transEl (result (cod v~w)) }
     in related f∙v⇝a h∙w⇝c (join b≡b′ a~b-in-cod b′~c)
 
+  lawsEl : (p : A ~ B ∈ᵣ Ty i) → IsPartialEquivalence (El p)
+  lawsEl p = record { sym = symEl p ; trans = transEl p }
+
   symTy : A ~ B ∈ᵣ Ty i → B ~ A ∈ᵣ Ty i
   flipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El p → y ~ x ∈ᵣ El (symTy p)
   unflipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El (symTy p) → y ~ x ∈ᵣ El p
 
   -- symTy : A ~ B ∈ᵣ Ty i → B ~ A ∈ᵣ Ty i
+  symTy (PERUnivId dom _ a b) =
+    PERUnivId (symTy dom) (lawsEl (symTy dom)) (flipEl dom a) (flipEl dom b)
   symTy PERUnivNat = PERUnivNat
   symTy (PERUnivNe eq) = PERUnivNe (~-sym Ne eq)
   symTy (PERUnivUniv p) = PERUnivUniv p
@@ -193,6 +228,9 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
     in related (runᵣ fibers) (runₗ fibers) (symTy (result fibers))
 
   -- flipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El p → y ~ x ∈ᵣ El (symTy p)
+  flipEl (PERUnivId dom _ _ _) (PERRefl l r) =
+    PERRefl (flipEl dom (symEl dom r)) (flipEl dom (symEl dom l))
+  flipEl (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe (~-sym Ne n)
   flipEl PERUnivNat = symEl PERUnivNat
   flipEl (PERUnivNe eq) (reflected r) = reflected (~-sym Ne r)
   flipEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
@@ -202,6 +240,9 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
     in related (runᵣ app) (runₗ app) (flipEl (result (cod s)) (result app))
 
   -- unflipEl : (p : A ~ B ∈ᵣ Ty i) → x ~ y ∈ᵣ El (symTy p) → y ~ x ∈ᵣ El p
+  unflipEl (PERUnivId dom _ _ _) (PERRefl r l) =
+    PERRefl (symEl dom (unflipEl dom l)) (symEl dom (unflipEl dom r))
+  unflipEl (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe (~-sym Ne n)
   unflipEl PERUnivNat = symEl PERUnivNat
   unflipEl (PERUnivNe eq) (reflected r) = reflected (~-sym Ne r)
   unflipEl (PERUnivUniv p) = IsPartialEquivalence.sym (lowerPER _ p)
@@ -216,6 +257,10 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
   transTy′ : ∀ {B′} → B ≡ B′ → A ~ B ∈ᵣ Ty i → B′ ~ T ∈ᵣ Ty i → A ~ T ∈ᵣ Ty i
 
   -- transTy : A ~ B ∈ᵣ Ty i → B ~ T ∈ᵣ Ty i → A ~ T ∈ᵣ Ty i
+  transTy (PERUnivId p _ a b) (PERUnivId q _ a′ b′) = let
+      r = transTy p q
+    in PERUnivId r (lawsEl r) (transEl r (coherentₗ p r a) (coherentᵣ q r a′))
+                               (transEl r (coherentₗ p r b) (coherentᵣ q r b′))
   transTy PERUnivNat PERUnivNat = PERUnivNat
   transTy (PERUnivNe p) (PERUnivNe q) = PERUnivNe (~-trans Ne p q)
   transTy (PERUnivUniv p) (PERUnivUniv q) = PERUnivUniv p
@@ -249,8 +294,14 @@ module UnivProperties (u : Universe) = Properties (Universe.level u) (belowPER (
 ⟦El⟧ {u = u} p = record { rel = At.El u p ; isPER = record
   { sym = UnivProperties.symEl u p ; trans = UnivProperties.transEl u p } }
 
+idCode : ∀ {u A B a a′ b b′} (p : A ~ B ∈ ⟦Univ⟧ u) →
+  a ~ a′ ∈ ⟦El⟧ p → b ~ b′ ∈ ⟦El⟧ p → VId A a b ~ VId B a′ b′ ∈ ⟦Univ⟧ u
+idCode {u} p = PERUnivId p (UnivProperties.lawsEl u p)
+
 -- Cumulativity embeds type codes while preserving their element relation.
 liftTypes : ∀ {i A B} → A ~ B ∈ᵣ Ty i → A ~ B ∈ᵣ Ty (suc i)
+liftTypes (PERUnivId dom _ a b) = let larger = liftTypes dom
+  in idCode larger (coherentₗ dom larger a) (coherentₗ dom larger b)
 liftTypes PERUnivNat = PERUnivNat
 liftTypes (PERUnivNe p) = PERUnivNe p
 liftTypes (PERUnivUniv p) = PERUnivUniv (<′-step p)

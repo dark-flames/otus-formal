@@ -62,6 +62,9 @@ data  ⟦_⟧_⇝_ where
   ETmLam : ⟦ Lam a ⟧ ρ ⇝ VLam (⟨ a ⟩ ρ)
   ETmApp : ⟦ f ⟧ ρ ⇝ t → ⟦ a ⟧ ρ ⇝ u → App⟨ t ∣ u ⟩⇝ v
     → ⟦ f ∙ a ⟧ ρ ⇝ v
+  ETmId : ⟦ A ⟧ ρ ⇝ T → ⟦ a ⟧ ρ ⇝ t → ⟦ b ⟧ ρ ⇝ u
+    → ⟦ Id A a b ⟧ ρ ⇝ VId T t u
+  ETmRefl : ⟦ Refl ⟧ ρ ⇝ VRefl
   ETmNat : ⟦ Nat ⟧ ρ ⇝ VNat
   ETmZero : ⟦ Zero ⟧ ρ ⇝ VZero
   ETmSucc : ⟦ a ⟧ ρ ⇝ t 

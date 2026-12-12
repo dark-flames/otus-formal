@@ -14,7 +14,7 @@ open import Otus.Semantics.Completeness.Relation.Univ
 open Product
 open PropositionalEq
 open Related
-open Layer using (PERUnivNat; PERUnivNe; PERUnivUniv; PERUnivPi)
+open Layer using (PERUnivId; PERUnivNat; PERUnivNe; PERUnivUniv; PERUnivPi)
 
 private
   variable
@@ -40,6 +40,11 @@ module Compatibility (i : ℕ)
   readTerm : (p : T ~ U ∈ᵣ PERUniv (univ i)) → t ~ u ∈ᵣ At.El (univ i) p → (↓ t ∷ T) ~ (↓ u ∷ U) ∈ Nf
 
   -- readType : (p : T ~ U ∈ᵣ PERUniv (univ i)) → T ~ U ∈ᵣ TypeReadback
+  readType (PERUnivId dom _ a b) x = let
+      A , Aₗ , Aᵣ = readType dom x
+      l , lₗ , lᵣ = readTerm dom a x
+      r , rₗ , rᵣ = readTerm dom b x
+    in Id A l r , RbId Aₗ lₗ rₗ , RbId Aᵣ lᵣ rᵣ
   readType PERUnivNat x = Nat , RbNat , RbNat
   readType (PERUnivNe p) x = let a , l , r = p x in a , RbNTy l , RbNTy r
   readType (PERUnivUniv p) x = _ , RbUniv , RbUniv
@@ -54,6 +59,7 @@ module Compatibility (i : ℕ)
 
   -- reflectNe : (p : T ~ U ∈ᵣ PERUniv (univ i)) → n ~ m ∈ Ne →
   --   (↑ n ∷ T) ~ (↑ m ∷ U) ∈ᵣ At.El (univ i) p
+  reflectNe (PERUnivId _ _ _ _) eq = PERIdNe eq
   reflectNe PERUnivNat eq = PERNatRefl eq
   reflectNe (PERUnivNe p) eq = reflected eq
   reflectNe (PERUnivUniv p) eq rewrite below≡ p = PERUnivNe eq
@@ -65,6 +71,8 @@ module Compatibility (i : ℕ)
     in related (EAppN (runₗ fibers)) (EAppN (runᵣ fibers)) (reflectNe (result fibers) appNe)
 
   -- readTerm : (p : T ~ U ∈ᵣ PERUniv (univ i)) → t ~ u ∈ᵣ At.El (univ i) p → (↓ t ∷ T) ~ (↓ u ∷ U) ∈ Nf
+  readTerm (PERUnivId _ _ _ _) (PERRefl _ _) x = Refl , RbRefl , RbRefl
+  readTerm (PERUnivId _ _ _ _) (PERIdNe n) x = let a , l , r = n x in a , RbNId l , RbNId r
   readTerm PERUnivNat = natReadback
   readTerm (PERUnivNe _) (reflected p) x = let a , l , r = p x in a , RbNe l , RbNe r
   -- Elements of this universe are types at the smaller level witnessed by p.

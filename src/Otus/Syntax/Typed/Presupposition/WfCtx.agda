@@ -35,6 +35,8 @@ tmWfCtx tm with tm
 ...| TmPi Γ⊢A∷U _ = tmWfCtx Γ⊢A∷U
 ...| TmLam _ Γ◁A⊢b∷B = proj₁ (ctxExtInversion (tmWfCtx Γ◁A⊢b∷B))
 ...| TmApp _ Γ⊢a∷A = tmWfCtx Γ⊢a∷A
+...| TmId Γ⊢A _ _ = tmWfCtx Γ⊢A
+...| TmRefl Γ⊢a = tmWfCtx Γ⊢a
 ...| TmNat ⊢Γ = ⊢Γ
 ...| TmZero ⊢Γ = ⊢Γ
 ...| TmSucc Γ⊢a∷Nat = tmWfCtx Γ⊢a∷Nat
@@ -62,6 +64,7 @@ tmEqWfCtx tm with tm
 ...| TmEqLam _ Γ◁A⊢a≡b∷B = proj₁ (ctxExtInversion (tmEqWfCtx Γ◁A⊢a≡b∷B))
 ...| TmEqApp _ _ Γ⊢a≡b∷A = tmEqWfCtx Γ⊢a≡b∷A
 ...| TmEqPi _ Γ⊢A≡B∷U _ = tmEqWfCtx Γ⊢A≡B∷U
+...| TmEqId A≡B _ _ = tmEqWfCtx A≡B
 ...| TmEqSucc Γ⊢a≡b∷Nat = tmEqWfCtx Γ⊢a≡b∷Nat
 ...| TmEqNatElim _ _ _ _ Γ⊢c₁≡c₂∷Nat = tmEqWfCtx Γ⊢c₁≡c₂∷Nat
 ...| TmEqSubst _ Γ⊢γ₁≡γ₂⇒Δ = sbEqWfCtx Γ⊢γ₁≡γ₂⇒Δ
@@ -72,6 +75,8 @@ tmEqWfCtx tm with tm
 ...| TmEqSubstVarDrop _ Γ⊢dropX⇒Δ = sbWfCtx Γ⊢dropX⇒Δ
 ...| TmEqLamSubst _ Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| TmEqAppSubst _ Γ⇒Δ = sbWfCtx Γ⇒Δ
+...| TmEqIdSubst _ _ _ Γ⊢γ = sbWfCtx Γ⊢γ
+...| TmEqReflSubst _ Γ⊢γ = sbWfCtx Γ⊢γ
 ...| TmEqNatSubst Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| TmEqZeroSubst Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| TmEqSuccSubst _ Γ⇒Δ = sbWfCtx Γ⇒Δ

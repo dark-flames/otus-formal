@@ -53,6 +53,8 @@ tmFund tm with tm
     _ , Γ⊢A = ctxExtInversion ⊢Γ◁A
   in TmLam Γ⊢A Γ◁A⊢b∷B'
 ...| T.TmApp Γ⊢f∷PiAB Γ⊢a∷A = TmApp (tmFund Γ⊢f∷PiAB) (tmFund Γ⊢a∷A)
+...| T.TmId Γ⊢A Γ⊢a Γ⊢b = TmId (tmFund Γ⊢A) (tmFund Γ⊢a) (tmFund Γ⊢b)
+...| T.TmRefl Γ⊢a = TmRefl (tmFund Γ⊢a)
 ...| T.TmNat ⊢Γ = TmNat (ctxFund ⊢Γ)
 ...| T.TmZero ⊢Γ = TmZero (ctxFund ⊢Γ)
 ...| T.TmSucc Γ⊢a∷ℕ = TmSucc (tmFund Γ⊢a∷ℕ)
@@ -100,6 +102,7 @@ tmEqFund eq with eq
     _ , Γ⊢A = ctxExtInversion (tmEqWfCtx Γ◁A⊢C≡D∷U')
   in TmEqPi Γ⊢A Γ⊢A≡B∷U' Γ◁A⊢C≡D∷U'
 ...| T.TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = TmEqApp (tyFund Γ⊢PiAB) (tmEqFund Γ⊢f≡g∷PiAB) (tmEqFund Γ⊢a≡b∷A)
+...| T.TmEqId A≡B a≡a′ b≡b′ = TmEqId (tmEqFund A≡B) (tmEqFund a≡a′) (tmEqFund b≡b′)
 ...| T.TmEqSucc Γ⊢a≡b∷Nat = TmEqSucc (tmEqFund Γ⊢a≡b∷Nat)
 ...| T.TmEqNatElim Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat = let
     Γ◁ℕ⊢A₁≡A₂' = tyEqFund Γ◁ℕ⊢A₁≡A₂
@@ -116,6 +119,9 @@ tmEqFund eq with eq
 ...| T.TmEqLamSubst Δ⊢Lama∷PiAB Γ⊢γ⇒Δ = TmEqLamSubst (tmFund Δ⊢Lama∷PiAB) (sbFund Γ⊢γ⇒Δ)
 ...| T.TmEqPiSubst Δ⊢PiAB∷U Γ⊢γ⇒Δ = TmEqPiSubst (tmFund Δ⊢PiAB∷U) (sbFund Γ⊢γ⇒Δ)
 ...| T.TmEqAppSubst Δ⊢fa∷A Γ⊢γ⇒Δ = TmEqAppSubst (tmFund Δ⊢fa∷A) (sbFund Γ⊢γ⇒Δ)
+...| T.TmEqIdSubst Δ⊢A Δ⊢a Δ⊢b Γ⊢γ =
+  TmEqIdSubst (tmFund Δ⊢A) (tmFund Δ⊢a) (tmFund Δ⊢b) (sbFund Γ⊢γ)
+...| T.TmEqReflSubst Δ⊢a Γ⊢γ = TmEqReflSubst (tmFund Δ⊢a) (sbFund Γ⊢γ)
 ...| T.TmEqNatSubst Γ⊢γ⇒Δ = TmEqNatSubst (sbFund Γ⊢γ⇒Δ)
 ...| T.TmEqZeroSubst Γ⊢γ⇒Δ = TmEqZeroSubst (sbFund Γ⊢γ⇒Δ)
 ...| T.TmEqSuccSubst Δ⊢Succa∷Nat Γ⊢γ⇒Δ = TmEqSuccSubst (tmFund Δ⊢Succa∷Nat) (sbFund Γ⊢γ⇒Δ)

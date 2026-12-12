@@ -104,6 +104,8 @@ tmWfTy tm with tm
     Γ⊢A , Γ◁A⊢B = piTyInversion Γ⊢PiAB
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A Γ⊢a∷A
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
+...| TmId Γ⊢A _ _ = tyUniv (tmWfCtx Γ⊢A)
+...| TmRefl Γ⊢a = let tyJdg u Γ⊢A = tmWfTy Γ⊢a in tyJdg u (TmId Γ⊢A Γ⊢a Γ⊢a)
 ...| TmNat ⊢Γ = tyUniv ⊢Γ
 ...| TmZero ⊢Γ = tyNat ⊢Γ
 ...| TmSucc Γ⊢a∷Nat = tmWfTy Γ⊢a∷Nat
@@ -139,6 +141,7 @@ tmEqWfTy tm with tm
     Γ⊢A , Γ◁A⊢B = piTyInversion Γ⊢PiAB
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A (proj₁ (tmEqWf Γ⊢a≡b∷A))
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
+...| TmEqId A≡B _ _ = tyUniv (tmEqWfCtx A≡B)
 ...| TmEqSucc Γ⊢a≡b∷Nat = let
     ⊢Γ = tmEqWfCtx Γ⊢a≡b∷Nat
   in tyNat ⊢Γ
@@ -170,6 +173,9 @@ tmEqWfTy tm with tm
 ...| TmEqAppSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ = let
     Δ⊢A = tmWfTy Δ⊢f∙a∷A
   in tySubst Δ⊢A Γ⊢γ⇒Δ
+...| TmEqIdSubst _ _ _ Γ⊢γ = tyUniv (sbWfCtx Γ⊢γ)
+...| TmEqReflSubst Δ⊢a Γ⊢γ = let tyJdg u Δ⊢A = tmWfTy Δ⊢a
+  in tySubst (tyJdg u (TmId Δ⊢A Δ⊢a Δ⊢a)) Γ⊢γ
 ...| TmEqNatSubst Γ⊢γ⇒Δ = let
     ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
   in tyUniv ⊢Γ
@@ -224,6 +230,12 @@ tmEqWf eq with eq
     Γ⊢B[id◀a]≡B[id◀b] = tyEqSubst₂ Γ◁A⊢B (section Γ⊢A Γ⊢a∷A) Γ⊢id◀a≡id◀b⇒Γ◁A
     Γ⊢gb∷B[id◀a] = TmTyConv Γ⊢gb∷B[id◀b] (tyEqSym Γ⊢B[id◀a]≡B[id◀b])
   in Γ⊢fa∷B[id◀a] , Γ⊢gb∷B[id◀a]
+...| TmEqId A≡B a≡a′ b≡b′ = let
+    Γ⊢A , Γ⊢B = tmEqWf A≡B
+    Γ⊢a , Γ⊢a′ = tmEqWf a≡a′
+    Γ⊢b , Γ⊢b′ = tmEqWf b≡b′
+    conv = tyEqRussel A≡B
+  in TmId Γ⊢A Γ⊢a Γ⊢b , TmId Γ⊢B (TmTyConv Γ⊢a′ conv) (TmTyConv Γ⊢b′ conv)
 ...| TmEqSucc Γ⊢a≡b∷Nat = let
     Γ⊢a∷Nat , Γ⊢b∷Nat = tmEqWf Γ⊢a≡b∷Nat
   in TmSucc Γ⊢a∷Nat , TmSucc Γ⊢b∷Nat
@@ -380,6 +392,15 @@ tmEqWf eq with eq
         Γ ⊢ (f [ γ ]ₑ) ∙ (a [ γ ]ₑ) ∷ T [ γ ]ₑ
       ∎
   in (TmSubst Δ⊢f∙a∷T Γ⊢γ⇒Δ) , Γ⊢f[γ]∙a[γ]∷T[γ]
+...| TmEqIdSubst Δ⊢A Δ⊢a Δ⊢b Γ⊢γ = let
+    conv = tyEqUSubst Γ⊢γ
+    Γ⊢Aγ = TmTyConv (TmSubst Δ⊢A Γ⊢γ) conv
+  in TmTyConv (TmSubst (TmId Δ⊢A Δ⊢a Δ⊢b) Γ⊢γ) conv ,
+     TmId Γ⊢Aγ (TmSubst Δ⊢a Γ⊢γ) (TmSubst Δ⊢b Γ⊢γ)
+...| TmEqReflSubst Δ⊢a Γ⊢γ = let
+    tyJdg u Δ⊢A = tmWfTy Δ⊢a
+    conv = tyEqJdg u (TmEqIdSubst Δ⊢A Δ⊢a Δ⊢a Γ⊢γ)
+  in TmSubst (TmRefl Δ⊢a) Γ⊢γ , tmTyConv' (TmRefl (TmSubst Δ⊢a Γ⊢γ)) conv
 ...| TmEqNatSubst Γ⊢γ⇒Δ = let
     ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
     ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ

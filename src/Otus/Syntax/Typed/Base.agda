@@ -68,6 +68,10 @@ data _⊢_∷_ where
     → Γ ⊢ Lam b ∷ Pi A B
   TmApp : Γ ⊢ f ∷ Pi A B → Γ ⊢ a ∷ A
     → Γ ⊢ f ∙ a ∷ B [ idₛ ◀ a ]ₑ
+  TmId : Γ ⊢ A ∈ᵤ u → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A
+    → Γ ⊢ Id A a b ∈ᵤ u
+  TmRefl : Γ ⊢ a ∷ A
+    → Γ ⊢ Refl ∷ Id A a a
   TmNat : ⊢ Γ
     → Γ ⊢ Nat ∈ᵤ univ₀
   TmZero : ⊢ Γ
@@ -121,6 +125,8 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ Pi A C ≡ⱼ Pi B D ∷ Univ (u₁ ⊔ᵤ u₂)
   TmEqApp : Γ ⊢ Pi A B → Γ ⊢ f ≡ⱼ g ∷ Pi A B → Γ ⊢ a ≡ⱼ b ∷ A
     → Γ ⊢ f ∙ a ≡ⱼ g ∙ b ∷ B [ idₛ ◀ a ]ₑ
+  TmEqId : Γ ⊢ A ≡ⱼ B ∈ᵤ u → Γ ⊢ a₁ ≡ⱼ a₂ ∷ A → Γ ⊢ b₁ ≡ⱼ b₂ ∷ A
+    → Γ ⊢ Id A a₁ b₁ ≡ⱼ Id B a₂ b₂ ∈ᵤ u
   TmEqSucc : Γ ⊢ a ≡ⱼ b ∷ Nat
     → Γ ⊢ Succ a ≡ⱼ Succ b ∷ Nat
   TmEqNatElim : Γ ◁ Nat ⊢ A₁ ≡ⱼ A₂ 
@@ -148,6 +154,10 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ Pi A B [ γ ]ₑ ≡ⱼ Pi (A [ γ ]ₑ) (B [ lift γ ]ₑ) ∷ Univ u 
   TmEqAppSubst : Δ ⊢ f ∙ a ∷ A → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ f ∙ a [ γ ]ₑ ≡ⱼ (f [ γ ]ₑ) ∙ (a [ γ ]ₑ) ∷ (A [ γ ]ₑ)
+  TmEqIdSubst : Δ ⊢ A ∈ᵤ u → Δ ⊢ a ∷ A → Δ ⊢ b ∷ A → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Id A a b [ γ ]ₑ ≡ⱼ Id (A [ γ ]ₑ) (a [ γ ]ₑ) (b [ γ ]ₑ) ∈ᵤ u
+  TmEqReflSubst : Δ ⊢ a ∷ A → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Refl [ γ ]ₑ ≡ⱼ Refl ∷ Id A a a [ γ ]ₑ
   TmEqNatSubst : Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Nat [ γ ]ₑ ≡ⱼ Nat ∷ Univ univ₀
   TmEqZeroSubst : Γ ⊢ γ ⇒ Δ

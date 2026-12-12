@@ -12,7 +12,7 @@ open import Otus.Semantics.Soundness.Relation
 
 open GluedTy
 open GluedTm
-open Layer using (PERUnivNat; PERUnivUniv; PERUnivPi; PERUnivNe)
+open Layer using (PERUnivId; PERUnivNat; PERUnivUniv; PERUnivPi; PERUnivNe)
 open Product
 open PropositionalEq
 open Unit
@@ -30,6 +30,7 @@ typeChange {u} {Γ = Γ} {A} {B} p eq (glueTy _ read h) = glueTy (proj₂ (tyEqW
   where
     change : ∀ {T U} (p : T ~ U ∈ ⟦Univ⟧ u) → Observations.typeShape (gluing p) Γ A →
       Observations.typeShape (gluing p) Γ B
+    change (PERUnivId _ _ _ _) _ = tt
     change PERUnivNat _ = tt
     change (PERUnivNe _) _ = tt
     change (PERUnivUniv _) _ = tt
@@ -42,6 +43,7 @@ typeWeak {u} {Γ = Γ} {A = X} {Δ} {n} p (glueTy A read h) r = glueTy (tySubst 
   where
     weak : ∀ {T U} (p : T ~ U ∈ ⟦Univ⟧ u) → Observations.typeShape (gluing p) Γ X →
       Observations.typeShape (gluing p) Δ (X [ drop n ]ₑ)
+    weak (PERUnivId _ _ _ _) _ = tt
     weak PERUnivNat _ = tt
     weak (PERUnivNe _) _ = tt
     weak (PERUnivUniv _) _ = tt
@@ -55,6 +57,7 @@ termChange {u} {Γ = Γ} {a} {b} {A} {B} {v} p eq AB t = glueTm (TmTyConv (proj�
   where
     change : ∀ {T U} (p : T ~ U ∈ ⟦Univ⟧ u) → RealTm p Γ a A v →
       Observations.termShape (gluing p) Γ b B v
+    change (PERUnivId _ _ _ _) _ = tt
     change PERUnivNat t = natRealEq (TmEqSym (TmEqConv eq (readTyAt (formed (gluedType t)) (quoteType (gluedType t)) RbNat))) (termData t)
     change (PERUnivNe _) t = tt
     change (PERUnivUniv {j = j} lt) t with termData t
@@ -72,6 +75,7 @@ termWeak {u} {Γ = Γ} {a} {A} {v} {Δ} {n} p t r = glueTm (TmSubst (typed t) (w
   where
     weak : ∀ {T U} (p : T ~ U ∈ ⟦Univ⟧ u) → RealTm p Γ a A v →
       Observations.termShape (gluing p) Δ (a [ drop n ]ₑ) (A [ drop n ]ₑ) v
+    weak (PERUnivId _ _ _ _) _ = tt
     weak PERUnivNat t = natRealWk (termData t) r
     weak (PERUnivNe _) t = tt
     weak (PERUnivUniv lt) t with termData t

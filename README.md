@@ -1,34 +1,34 @@
 # otus-formal
 
-Otus is a variant of Martin-Löf type theory (MLTT) with dependent functions,
-natural numbers, cumulative universes, and explicit substitutions. This Agda
-formalization develops its [syntactic metatheory](src/Otus/Syntax.agda) and
-proves [normalization by evaluation (NbE)](src/Otus/Semantics.agda) complete
-and correct.
+Otus is a variant of Martin-Löf type theory (MLTT) formalized in Agda.
+The development connects its [syntax](src/Otus/Syntax.agda) and
+[semantics](src/Otus/Semantics.agda) through normalization by evaluation (NbE).
+Two terms of the same type in the same context are judgmentally equal
+if and only if they have the same normal form.
 
 ## Check the proofs
 
 Use [Agda 2.9.0](https://github.com/agda/agda/releases/tag/v2.9.0) and the
 [Agda standard library 2.4.1](https://github.com/agda/agda-stdlib/releases/tag/v2.4.1).
 Add the absolute path to `standard-library.agda-lib` to the `libraries` file
-in the directory printed by `agda --print-agda-app-dir`. This release uses
-the library name `standard-library-2.4` in [otus.agda-lib](otus.agda-lib).
+in the directory printed by `agda --print-agda-app-dir`.
 
-Run `make` from the repository root to check both developments through
-[Entry](src/Entry.agda), or `agda --build-library` to check every module.
-The library enables `--without-K` and `--safe` by default.
+Run either command from the repository root.
 
-To use Otus from another project, register `otus.agda-lib` in the same
-`libraries` file and add `otus` to your project's `depend` field.
-`open import Entry` brings two modules into scope. Use `Syntax.ctxExt` for
-context formation and `Semantics.ctxExt` for semantic context equality.
-The main NbE theorems are `Semantics.completeness` and `Semantics.correctness`.
+```sh
+make                  # Check syntax and semantics through src/Entry.agda
+agda --build-library  # Check every module
+```
 
-## Syntax and metatheory
+[otus.agda-lib](otus.agda-lib) declares the dependency `standard-library-2.4`
+and enables `--safe` and `--without-K` for both commands.
+
+## The Otus type system
 
 The [raw syntax](src/Otus/Syntax/Untyped/Term.agda) uses de Bruijn indices.
-Types are terms (`Type = Term`). The [typing rules](src/Otus/Syntax/Typed/Base.agda)
-define four kinds of judgment, each with its own judgmental equality.
+Types and terms share the same syntax (`Type = Term`). The
+[typing rules](src/Otus/Syntax/Typed/Base.agda) distinguish four judgments,
+each with its own judgmental equality.
 
 | Judgment | Meaning | Equality |
 | --- | --- | --- |
@@ -37,7 +37,24 @@ define four kinds of judgment, each with its own judgmental equality.
 | `Γ ⊢ a ∷ A` | `a` has type `A` in `Γ` | `Γ ⊢ a ≡ⱼ b ∷ A` |
 | `Γ ⊢ γ ⇒ Δ` | `γ` assigns terms in `Γ` to the variables of `Δ` | `Γ ⊢ γ ≡ⱼ δ ⇒ Δ` |
 
-For example, `TmSubst` applies a substitution to both a term and its type.
+### Predicative, cumulative universes
+
+- **Predicativity** places each universe `Univ u` in the next universe
+  `Univ (lsuc u)` by `TmUniv`.
+- **Cumulativity** lets a type inhabit higher universes. From `Γ ⊢ A ∷ Univ u`,
+  `TmCum` derives `Γ ⊢ A ∷ Univ (lsuc u)` for the same `A`.
+
+### Dependent functions
+
+In `Pi A B`, the codomain `B` may depend on the argument bound in `Γ ◁ A`.
+If `A` and `B` inhabit universes at levels `u` and `v` in their respective
+contexts, `TmPi` places `Pi A B` at their maximum `u ⊔ᵤ v`.
+Functions satisfy judgmental β and η (`TmEqPiBeta` and `TmEqPiEta`).
+
+### Explicit substitutions
+
+Substitution is part of the syntax. The rule `TmSubst` applies `γ` to both
+a term and its type.
 
 ```text
   Δ ⊢ a ∷ A       Γ ⊢ γ ⇒ Δ
@@ -45,39 +62,66 @@ For example, `TmSubst` applies a substitution to both a term and its type.
   Γ ⊢ a [ γ ]ₑ ∷ A [ γ ]ₑ
 ```
 
-The main syntactic results include regularity, inversion, and stability.
+For example, applying `f ∷ Pi A B` to `a ∷ A` gives `f ∙ a` the type
+`B [ idₛ ◀ a ]ₑ`. Under a binder, `lift γ` preserves the new variable
+`Var 0` and weakens the terms supplied by `γ`.
 
-- [`tmWfTy`](src/Otus/Syntax/Typed/Properties/Core.agda) derives `Γ ⊢ A` from
-  `Γ ⊢ a ∷ A`. In the same module, `lamTmInversion` recovers the typing of a
-  lambda's body even after conversion or universe cumulativity.
-- [`tmStability`](src/Otus/Syntax/Typed/Properties/Context.agda) transports
-  typing across equal contexts.
-- [`liftDropComm`](src/Otus/Syntax/Typed/Properties/Subst.agda) shows how
-  substitution commutes with weakening under a binder.
+## Normalization by evaluation
+
+The [NbE judgments](src/Otus/Semantics/Normal/Normalization.agda) relate
+terms and types to their normal forms. For terms, `Γ ⊢ a ∷ A ⇓ n` records
+three steps.
+
+1. Reflect `Γ` into an environment with a fresh neutral variable for each binding.
+2. [Evaluate](src/Otus/Semantics/Normal/Eval.agda) `A` and `a` in that environment.
+3. [Read back](src/Otus/Semantics/Normal/Quote.agda) the value of `a` at the
+   evaluated type to obtain `n`. At a function type, `RbLam` applies the value
+   to a fresh variable and reads back the result under a lambda.
+
+For types, `Γ ⊢ A ⇓ᵗʸ N` reads back the value of `A` directly. Both judgments
+return a raw `Term`. The readback rules determine the shape of normal forms.
+
+## Core theorems
+
+### Syntax
+
+| Property | Statement | Proofs |
+| --- | --- | --- |
+| Regularity | From `Γ ⊢ a ∷ A` recover both `⊢ Γ` and `Γ ⊢ A`. | [`tmWfCtx`](src/Otus/Syntax/Typed/Properties/Presupposition.agda), [`tmWfTy`](src/Otus/Syntax/Typed/Properties/Core.agda) |
+| Inversion | From `Γ ⊢ Lam b ∷ T` recover `Γ ◁ A ⊢ b ∷ B` and a conversion from `Pi A B` to `T`. | [`lamTmInversion`](src/Otus/Syntax/Typed/Properties/Core.agda) |
+| Stability | From `⊢ Γ ≡ⱼ Δ` and `Γ ⊢ a ∷ A` derive `Δ ⊢ a ∷ A`. | [`tmStability`](src/Otus/Syntax/Typed/Properties/Context.agda) |
 
 The NbE proofs use a second presentation of the rules with explicit
-well-formedness premises. For a lambda, [`tmFund`](src/Otus/Syntax/Typed/Presupposition/Fund.agda)
-recovers `Γ ⊢ A` from the typing derivation `Γ ◁ A ⊢ b ∷ B` of its body.
+well-formedness premises. [`tmFund`](src/Otus/Syntax/Typed/Presupposition/Fund.agda)
+supplies these premises for a typing derivation, and
 [`tmErase`](src/Otus/Syntax/Typed/Presupposition/Erase.agda) translates back.
 
-## Semantics and normalization
+### Semantics
 
-Two well-typed terms of the same type in the same context are judgmentally
-equal if and only if they have the same normal form.
-
-The [NbE judgment](src/Otus/Semantics/Normal/Normalization.agda) `Γ ⊢ a ∷ A ⇓ n`
-means that evaluating `a` in context `Γ` and reading back its value at type `A`
-produces the term `n`. For types, `Γ ⊢ A ⇓ᵗʸ N` gives the readback `N` of `A`.
-
-| Terms | Types | Result |
+| Property | Statement | Terms and types |
 | --- | --- | --- |
-| [`completeness`](src/Otus/Semantics/Completeness.agda) | `completenessTy` | Judgmentally equal inputs have a unique common readback. |
-| [`correctness`](src/Otus/Semantics/Soundness.agda) | `correctnessTy` | Each well-typed input is judgmentally equal to its readback. |
-| [`normalization`](src/Otus/Semantics/Normalization.agda) | `normalizationTy` | Every well-typed term and every well-formed type has a unique readback. |
+| Completeness | Judgmentally equal inputs have a unique common readback. | [`completeness`](src/Otus/Semantics/Completeness.agda), `completenessTy` |
+| Correctness | Each well-typed input is judgmentally equal to its readback. | [`correctness`](src/Otus/Semantics/Soundness.agda), `correctnessTy` |
+| Normalization | Every well-typed term and every well-formed type has a unique readback. | [`normalization`](src/Otus/Semantics/Normalization.agda), `normalizationTy` |
 
-The normalization proofs apply completeness to the reflexive equality of
-a term or type with itself. Determinism gives uniqueness under Agda's
-`_≡_` on raw syntax. Use `proj₁` to extract the normal form from the proof.
+Completeness interprets types as [partial equivalence relations](src/Otus/Semantics/Completeness/Relation/Univ.agda)
+on values. Correctness uses a [gluing relation](src/Otus/Semantics/Soundness/Relation.agda)
+to connect values to well-typed syntax.
+
+If `Γ ⊢ a ∷ A` and `Γ ⊢ b ∷ A` and both read back to `n`, correctness gives
+`Γ ⊢ a ≡ⱼ n ∷ A` and `Γ ⊢ b ≡ⱼ n ∷ A`. Symmetry and transitivity then give
+`Γ ⊢ a ≡ⱼ b ∷ A`.
+
+Normalization follows by applying completeness to reflexive equality.
+Determinism (`nbeDet` and `nbeTyDet`) gives uniqueness under Agda's `_≡_`
+on raw syntax.
+
+## Extract normal forms
+
+To use Otus in another project, register `otus.agda-lib` in the same
+`libraries` file and add `otus` to your project's `depend` field.
+[Entry](src/Entry.agda) exposes `Syntax` and `Semantics`. The first
+projection of each normalization proof gives the normal form.
 
 ```agda
 open import Entry
@@ -89,21 +133,3 @@ nf p = proj₁ (Semantics.normalization p)
 nfTy : ∀ {Γ A} → Γ Syntax.⊢ A → Syntax.Type
 nfTy p = proj₁ (Semantics.normalizationTy p)
 ```
-
-## Nat-η from syntax to readback
-
-Let `Γ = ε ◁ Nat` and `c = Var 0`. The rule [`TmEqNatEta`](src/Otus/Syntax/Typed/Base.agda)
-makes the identity recursor judgmentally equal to its argument even on an open term.
-
-```text
-Γ ⊢ NatElim Nat Zero (Succ (Var 0)) c ≡ⱼ c ∷ Nat
-```
-
-Inside the step branch, `Var 0` names the recursive result.
-[`readNatElim`](src/Otus/Semantics/Normal/Quote.agda) recognizes the identity
-recursor when the step takes the successor of that result.
-
-| Input | Readback |
-| --- | --- |
-| `NatElim Nat Zero (Succ (Var 0)) c` | `c` |
-| `NatElim Nat Zero (Var 0) c` | `NatElim Nat Zero (Var 0) c` |

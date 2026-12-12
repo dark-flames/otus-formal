@@ -143,11 +143,11 @@ natElimSubst {Δ} {A} {a} {b} {c} {Γ} {γ} (u , dom) (_ , z) (_ , s) (_ , n) g 
         lift₂ : ∀ {w j v} → ⟦ ⟨ b ⟩ θ′ ⟧⇐ [ w ,, j ]ₐ ⇝ v →
           ⟦ ⟨ b [ lift (lift γ) ]ₑ ⟩ θ ⟧⇐ [ w ,, j ]ₐ ⇝ v
         lift₂ = λ { (EClosure₂ d) → EClosure₂ (ETmSubst (evalLift (evalLift r)) d) }
-        module Rec = Elimination u (⟨ A ⟩ ρ′) (⟨ A [ lift γ ]ₑ ⟩ θ) (left base) (right base)
+        module NatRec = Elimination u (⟨ A ⟩ ρ′) (⟨ A [ lift γ ]ₑ ⟩ θ) (left base) (right base)
           (⟨ b ⟩ ρ′) (⟨ b [ lift (lift γ) ]ₑ ⟩ θ)
           (λ p → let m = C.motive p in related (runₗ m) (lift₁ (runᵣ m)) (result m))
           C.base (λ p q → let s = C.step p q in related (runₗ s) (lift₂ (runᵣ s)) (result s))
-        ih = Rec.elim (result t)
+        ih = NatRec.elim (result t)
         ty = underSb l r (underSb (ESbExt ESbId (runₗ t)) (ESbExt ESbId (runᵣ t)) (C.family (result t)))
       in atType ty (related (ETmSubst l (ETmNatElim (runₗ base) (runₗ t) (runₗ ih)))
                             (ETmNatElim (ETmSubst r (runᵣ base)) (ETmSubst r (runᵣ t)) (runᵣ ih)) (result ih))

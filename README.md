@@ -30,8 +30,8 @@ and enables `--safe` and `--without-K` for both commands.
 
 - Predicative, cumulative universes
 - Dependent functions (Π-types) with judgmental β and η
-- Dependent pairs and singleton tuples with judgmental β and η
-- Empty tuples with no η rule
+- [Dependent telescopes and records](src/Otus/Syntax/Typed/Telescope.agda), including the empty telescope
+- [Tuples, indexed projections and suffixes](src/Otus/Syntax/Typed/Tuple.agda) with η for nonempty tuples
 - Intensional identity types with [based path induction and large elimination](src/Otus/Examples/Identity.agda)
 - Explicit substitutions with weakening, extension, composition, and lifting
 - De Bruijn indices and a shared [raw syntax](src/Otus/Syntax/Untyped/Term.agda) for terms and types
@@ -50,6 +50,13 @@ of `p`. The [motive](src/Otus/Syntax/Typed/Properties/Identity.agda)
 takes an endpoint and a path to it. Its universe is independent of the
 carrier universe. Only `Refl` triggers computation. A neutral proof
 leaves `J` stuck even when both endpoints coincide.
+
+[Telescopes](src/Otus/Syntax/Untyped/Telescope.agda) bind fields from
+left to right. `Sig` and `Tuple` elaborate to right-nested dependent pairs
+ending in a singleton. `Proj r k` selects field `k` (starting at zero)
+and `Tail r k` returns the fields after it. The last split always returns
+the empty tuple as its suffix. A neutral field of empty tuple type
+[stays neutral](src/Otus/Examples/Sigma.agda).
 
 ## Core theorems
 

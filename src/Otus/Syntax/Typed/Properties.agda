@@ -10,3 +10,4 @@ open import Otus.Syntax.Typed.Properties.Subst public
 open import Otus.Syntax.Typed.Properties.Identity public
 open import Otus.Syntax.Typed.Properties.Sigma public
 open import Otus.Syntax.Typed.Properties.Core public
+open import Otus.Syntax.Typed.Properties.Family public

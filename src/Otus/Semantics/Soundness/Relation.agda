@@ -71,7 +71,6 @@ module Interpret (i : ℕ)
 
 private
   lower : ∀ i {j v w} → j <′ i → v ~ w ∈ ⟦Univ⟧ (univ j) → Observations
-  lower zero ()
   lower (suc i) <′-base = Interpret.interpret i (lower i)
   lower (suc i) (<′-step lt) = lower i lt
 

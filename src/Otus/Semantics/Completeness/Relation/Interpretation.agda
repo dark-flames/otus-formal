@@ -82,7 +82,6 @@ module Compatibility (i : ℕ)
 
 private
   smaller : ∀ i {j T U} → j <′ i → T ~ U ∈ᵣ PERUniv (univ j) → T ~ U ∈ᵣ TypeReadback
-  smaller zero ()
   smaller (suc i) <′-base = Compatibility.readType i (smaller i)
   smaller (suc i) (<′-step p) = smaller i p
 

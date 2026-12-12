@@ -50,7 +50,6 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → Rel Value 0ℓ) where
 
 private
   below : ∀ i j → j <′ i → Rel Value 0ℓ
-  below zero j ()
   below (suc i) .i <′-base = Layer.Types i (below i)
   below (suc i) j (<′-step p) = below i j p
 
@@ -225,7 +224,6 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → IsPartialEquiva
 
 private
   belowPER : ∀ i j (p : j <′ i) → IsPartialEquivalence (below i j p)
-  belowPER zero j ()
   belowPER (suc i) .i <′-base = record
     { sym = Properties.symTy i (belowPER i)
     ; trans = Properties.transTy i (belowPER i)

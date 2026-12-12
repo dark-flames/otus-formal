@@ -16,7 +16,6 @@ data Env : Set
 VType : Set
 VType = Value
 
-infix 10 [_]ₐ [_,,_]ₐ
 infixl 9 ⟨_⟩_ ↑_∷_
 infixl 8 ↓_∷_
 infixl 7 _++_

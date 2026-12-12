@@ -124,7 +124,6 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
 
 private
   lowerRespect : ∀ i {j} → j <′ i → TypeRespect j
-  lowerRespect zero ()
   lowerRespect (suc i) <′-base = Respect.ty i (lowerRespect i)
   lowerRespect (suc i) (<′-step lt) = lowerRespect i lt
 

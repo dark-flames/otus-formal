@@ -8,14 +8,17 @@ and correct.
 
 ## Check the proofs
 
-Tested with Agda 2.6.4.3 and the Agda standard library 2.1.
-Register `standard-library.agda-lib` with Agda, then run `make` from the
-repository root. The [entry point](src/Entry.agda) checks both developments.
+Use [Agda 2.9.0](https://github.com/agda/agda/releases/tag/v2.9.0) and the
+[Agda standard library 2.4.1](https://github.com/agda/agda-stdlib/releases/tag/v2.4.1).
+Add the absolute path to `standard-library.agda-lib` to the `libraries` file
+in the directory printed by `agda --print-agda-app-dir`. This release uses
+the library name `standard-library-2.4` in [otus.agda-lib](otus.agda-lib).
 
-For an explicit check in safe mode without axiom K, run
+Run `make` from the repository root to check both developments through
+[Entry](src/Entry.agda). To check every module in safe mode without axiom K, run
 
 ```sh
-agda --safe --without-K -i src src/Entry.agda
+agda --safe --without-K --build-library
 ```
 
 ## Syntax and metatheory

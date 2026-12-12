@@ -55,8 +55,9 @@ data Dom where
   VFree : ℕ → Value → Computation
   VRet : Value → Computation
 
--- Every neutral computation starts at a force. The two frames
--- are ordered, including when a let produces another function.
+-- Object heads are variables or stuck splices. Meta values start at
+-- variables, computations at force. Preserve the order of app and let
+-- frames even when a let produces another function.
 data Neutral where
   NVar : ∀ {ι} → ℕ → Neutral (bindable ι)
   NFst NSnd : ∀ {ι} → Neutral (bindable ι) → Neutral (bindable ι)

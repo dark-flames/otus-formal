@@ -11,7 +11,7 @@ infixl 9 _◀ᵣ_
 infixl 10 _[_]ₜ _[_]ᵣ
 
 -- Telescopes and records are lists in the metatheory. Sig and Tuple
--- embed them as values. Computation also uses them as binder lists.
+-- embed them at their own stage. Computations bind meta telescopes.
 data Tele (ι : Stage) : Set where
   εₜ : Tele ι
   _▷_ : Entry ι → Tele ι → Tele ι

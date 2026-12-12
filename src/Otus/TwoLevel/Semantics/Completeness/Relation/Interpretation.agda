@@ -61,7 +61,7 @@ module Compatibility (i : ℕ)
   readType (PERUnivNe p) x = let a , l , r = p x in a , RbNTy l , RbNTy r
   readType (PERUnivUniv p) x = _ , RbUniv , RbUniv
   -- Level x is fresh on both sides. Read the two codomains at that variable
-  -- one binder deeper, so the resulting Pi π types share a body.
+  -- one binder deeper, so the resulting Π types share a body.
   readType (PERUnivPi {π = π} dom cod) x = let
       fresh = reflectNe dom (varNe x)
       fibers = cod fresh

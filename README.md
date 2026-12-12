@@ -111,6 +111,34 @@ The [examples](src/Otus/CBPV/Examples.agda) exhibit this case and refute
 η for `F` and the empty tuple, associativity of let, and commuting let
 with application. Run `agda --build-library` to check this calculus too.
 
+## Two-level type theory
+
+[Otus.TwoLevel](src/Otus/TwoLevel.agda) combines object MLTT with meta
+CBPV in [one staged context](src/Otus/TwoLevel/Syntax/Untyped/Term.agda).
+Object terms and meta values can bind variables. Both kinds of binder
+advance the same de Bruijn index. Computations have their own sort.
+The [completeness](src/Otus/TwoLevel/Semantics/Completeness.agda),
+[correctness](src/Otus/TwoLevel/Semantics/Soundness.agda) and
+[normalization](src/Otus/TwoLevel/Semantics/Normalization.agda) theorems
+cover all three sorts, for both terms and types.
+
+The [bridge](src/Otus/TwoLevel/Bridge.agda) defines `Lift Θ` as
+`LiftT (Sig Θ)`. Splicing a quotation recovers the object record.
+A neutral code stays distinct from a quotation of its splice.
+[Readback](src/Otus/TwoLevel/Semantics/Normal/Quote.agda) expands
+functions and nonempty records inside quotations at the current depth.
+
+In the [staging example](src/Otus/TwoLevel/Examples.agda),
+`Mixed.Generator` passes a quoted object variable through a computation.
+`returned` recovers its value from the return equation. Only that value
+is spliced back under the object binder. `Mixed.FunctionField` tests
+readback with three binders and an empty captured environment.
+`DependentCode` extracts an open identity proof from a code for a
+dependent pair and shows that path induction stays stuck.
+Run `agda --build-library` to check the examples, including the
+[CBPV counterexamples](src/Otus/TwoLevel/Examples/Computation.agda)
+in the combined theory.
+
 ## Extract normal forms
 
 To use Otus in another project, register `otus.agda-lib` in the same

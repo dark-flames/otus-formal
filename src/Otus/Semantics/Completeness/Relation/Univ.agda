@@ -91,6 +91,16 @@ coherentᵣ′ : ∀ {T U T′ U′}
 coherentₗ PERUnivNat PERUnivNat r = r
 coherentₗ (PERUnivNe _) (PERUnivNe _) r = r
 coherentₗ (PERUnivUniv p) (PERUnivUniv q) r rewrite below≡ p | below≡ q = r
+-- For Π, start at the top left. The caller supplies arguments related
+-- by dom′, but f~g expects dom. The results travel the other way.
+--
+--     v ~ w ∈ᵣ El dom′  ───── coherentₗ ─────→  v ~ w ∈ᵣ El dom
+--                                                     │
+--                                                     ↓  f~g
+--  a ~ b ∈ᵣ El (result fibers′) ←─ coherentₗ′ ─ a ~ b ∈ᵣ El (result fibers)
+--
+-- The primed transport also takes an equality between the two left
+-- endpoints. For coherentᵣ below, the shared endpoint is on the right.
 coherentₗ (PERUnivPi dom cod) (PERUnivPi dom′ cod′) f~g v~w′ = let
     v~w = coherentₗ dom′ dom v~w′
     related f∙v⇝a g∙w⇝b a~b = f~g v~w

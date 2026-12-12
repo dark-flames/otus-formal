@@ -6,6 +6,10 @@ The development connects its [syntax](src/Otus/Syntax.agda) and
 Two terms of the same type in the same context are judgmentally equal
 if and only if they have the same normal form.
 
+The proofs are written to be read step by step. Equational reasoning
+shows the intermediate judgments, and diagrams beside the proofs explain
+how the steps fit together.
+
 ## Check the proofs
 
 Use [Agda 2.9.0](https://github.com/agda/agda/releases/tag/v2.9.0) and the
@@ -66,6 +70,13 @@ For example, applying `f ∷ Pi A B` to `a ∷ A` gives `f ∙ a` the type
 `B [ idₛ ◀ a ]ₑ`. Under a binder, `lift γ` preserves the new variable
 `Var 0` and weakens the terms supplied by `γ`.
 
+To follow this example through the proofs, start with the
+[context square](src/Otus/Syntax/Typed/Properties/Subst.agda#L246-L256)
+in `liftSectionCommute`. Substituting into `B` reverses the arrows in
+[the corresponding square of types](src/Otus/Syntax/Typed/Properties/Core.agda#L347-L357).
+The same equality lets [`appTerm`](src/Otus/Semantics/Soundness/Rules/Pi.agda#L193-L205)
+relate application to evaluation in an extended environment.
+
 ## Normalization by evaluation
 
 The [NbE judgments](src/Otus/Semantics/Normal/Normalization.agda) relate
@@ -105,8 +116,14 @@ supplies these premises for a typing derivation, and
 | Normalization | Every well-typed term and every well-formed type has a unique readback. | [`normalization`](src/Otus/Semantics/Normalization.agda), `normalizationTy` |
 
 Completeness interprets types as [partial equivalence relations](src/Otus/Semantics/Completeness/Relation/Univ.agda)
-on values. Correctness uses a [gluing relation](src/Otus/Semantics/Soundness/Relation.agda)
-to connect values to well-typed syntax.
+on values. The diagram in [`complete`](src/Otus/Semantics/Completeness/Validity.agda#L151-L160)
+shows how related values yield a single readback.
+
+Correctness uses a [gluing relation](src/Otus/Semantics/Soundness/Relation.agda)
+to connect values to well-typed syntax. The diagram in
+[`readInstance`](src/Otus/Semantics/Soundness/Environment.agda#L173-L183)
+shows how determinism aligns the evaluation from the gluing proof with
+the one in the NbE judgment.
 
 If `Γ ⊢ a ∷ A` and `Γ ⊢ b ∷ A` and both read back to `n`, correctness gives
 `Γ ⊢ a ≡ⱼ n ∷ A` and `Γ ⊢ b ≡ⱼ n ∷ A`. Symmetry and transitivity then give

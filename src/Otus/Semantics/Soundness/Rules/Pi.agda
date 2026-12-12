@@ -150,6 +150,16 @@ lamTerm {Γ} {A} {b} {B} Aty body va vb {Δ} {σ} {ρ} env
     s = envTyped env
     lam = TmLam body
     t = TmSubst lam s
+    -- Write δ = σ ∘ drop k for the weakened substitution witnessed by sg,
+    -- and a for the argument realized by w′. There are two ways to reach
+    -- the body in the extended environment.
+    --
+    --   b [ lift δ ]ₑ [ idₛ ◀ a ]ₑ     after β
+    --     ≡ⱼ⟨ sub ⟩
+    --   b [ δ ◀ a ]ₑ                   from bodyInst
+    --
+    -- instantiateFamily aligns the two types in the same way. The realizer
+    -- raw starts at the bottom, so termChange uses contract backwards.
     action : Observations.termShape (gluing p) Δ (Lam b [ σ ]ₑ) (Pi A B [ σ ]ₑ) (VLam (⟨ b ⟩ ρ))
     action = λ wk arg _ fn w X _ → let
         g = wkSub wk
@@ -180,6 +190,17 @@ lamTerm {Γ} {A} {b} {B} Aty body va vb {Δ} {σ} {ρ} env
     norm = FunctionReadback.normal dom cod (reflect dom) t I.type action
   in instanceTm (ETmPi l _) ETmLam (realizes p h (glueTm t I.type norm action))
 
+-- The codomain B appears in three forms. Write s(t) for idₛ ◀ t.
+--
+--   B [ lift σ ]ₑ [ s(a [ σ ]ₑ) ]ₑ    type of (f [ σ ]ₑ) ∙ (a [ σ ]ₑ)
+--     ≡ⱼ⟨ appFiberEq ⟩
+--   B [ s(a) ]ₑ [ σ ]ₑ                type of (f ∙ a) [ σ ]ₑ
+--     ≡ⱼ⟨ sectionSubst ⟩
+--   B [ σ ◀ a [ σ ]ₑ ]ₑ               type from envExtend
+--
+-- Start with X from the extended environment. Use sectionSubst backwards
+-- to obtain X′ at the middle type. The function's termData then uses
+-- appFiberEq to accept that type as the result of application.
 appTerm : Γ ⊢ f ∷ Pi A B → Γ ⊢ a ∷ A → ValidType (Γ ◁ A) B →
   ValidTerm Γ f (Pi A B) → ValidTerm Γ a A → ValidTerm Γ (f ∙ a) (B [ idₛ ◀ a ]ₑ)
 appTerm f a vb vf va env with vf env | va env

@@ -96,6 +96,14 @@ validSym (u , Γ⊨a≡b∷A) = u , λ ρ~θ → let
     w~v = UnivProperties.flipEl u (result Aθ~Aρ) v~w
   in atType (symTypes Aθ~Aρ) (related ⟦b⟧ρ⇝w ⟦a⟧θ⇝v w~v)
 
+-- Use ρ on both sides of the first premise so both runs of b use ρ.
+--
+--       ⟦ a ⟧ ρ       ⟦ b ⟧ ρ       ⟦ b ⟧ ρ       ⟦ c ⟧ θ
+--          ↓             ↓             ↓             ↓
+--          v      ~      w      ≡      w′     ~      z
+--
+-- evalCong gives the middle equality. Before transEl can compose the
+-- two relations, retypeₗ moves v ~ w from Aρ~Aρ to Aρ~Aθ.
 validTrans : Γ ⊨ a ≡ b ∷ A → Γ ⊨ b ≡ c ∷ A → Γ ⊨ a ≡ c ∷ A
 validTrans (u , Γ⊨a≡b∷A) (u′ , Γ⊨b≡c∷A) = u′ , λ ρ~θ → let
     ρ~ρ = envTrans ρ~θ (envSym ρ~θ)
@@ -106,6 +114,13 @@ validTrans (u , Γ⊨a≡b∷A) (u′ , Γ⊨b≡c∷A) = u′ , λ ρ~θ → le
     v~z = UnivProperties.transEl u′ (result Aρ~Aθ) (retypeₗ Aρ~Aρ Aρ~Aθ v~w) w~z
   in atType Aρ~Aθ (related ⟦a⟧ρ⇝v ⟦c⟧θ⇝z v~z)
 
+-- Keep v and w fixed. Write El(p) for the element relation selected by
+-- the type evaluations in p.
+--
+--    El(Aρ~Aθ) ─── retypeₗ ──→ El(Aρ~Bθ) ─── retypeᵣ ──→ El(Bρ~Bθ)
+--
+-- The middle witness comes from Γ⊨A≡B. It shares its left endpoint
+-- with the source and its right endpoint with the target.
 validConv : Γ ⊨ a ≡ b ∷ A → Γ ⊨ A ≡ B → Γ ⊨ a ≡ b ∷ B
 validConv (u , Γ⊨a≡b∷A) (u′ , Γ⊨A≡B) = u′ , λ ρ~θ → let
     atType Aρ~Aθ (related ⟦a⟧ρ⇝v ⟦b⟧θ⇝w v~w) = Γ⊨a≡b∷A ρ~θ
@@ -133,6 +148,15 @@ validCtxExt (ctxValid ρ x ↑Γ⇝ρ ∥ρ∥≡x ρ~ρ) (u , Γ⊨A) with Γ�
     ρ′~ρ′ = PEREnvExt ρ~ρ (pack A~A) varX~varX
   in ctxValid _ (suc x) ↑Γ◁A⇝ρ′ (ESExt ∥ρ∥≡x) ρ′~ρ′
 
+-- Instantiate validity at the reflected environment ρ on both sides.
+-- Each row gives one NbE derivation at depth x.
+--
+--    a ─── runₗ ──→ v ─── read at T ──→ c
+--                   ~                   ║
+--    b ─── runᵣ ──→ w ─── read at U ──→ c
+--
+-- The middle column uses the element relation selected by A~A.
+-- Readback.readTerm turns that relation into a single raw term c.
 complete : ⊨ Γ → Γ ⊨ a ≡ b ∷ A → Σ[ c ∈ Term ] (Γ ⊢ a ∷ A ⇓ c) × (Γ ⊢ b ∷ A ⇓ c)
 complete (ctxValid ρ x ↑Γ⇝ρ ∥ρ∥≡x ρ~ρ) (u , Γ⊨a≡b∷A) = let
     atType A~A a~b = Γ⊨a≡b∷A ρ~ρ

@@ -97,6 +97,16 @@ envExtend s A ty a = let
     vars = TmEqSym (TmEqConv (TmEqSubstVarExt var ext) (tyEqTrans (tyEqSubstSubst A (display A) ext) conv))
   in extendEnv ext (envChange (SbEqSym dropExt) s) ty (changeReal vars (tyEqSym conv) a)
 
+-- ValidTerm takes the top row of this diagram to the bottom row.
+-- The horizontal lines are relations between syntax and semantics.
+--
+--               σ ───────── GluedEnv Δ Γ ───────── ρ
+--               │                                  │
+--    substitute ↓                                  ↓ evaluate
+--     a [ σ ]ₑ ∷ A [ σ ]ₑ ─── Realizer Δ ─── (value, tyValue)
+--
+-- A TermInstance packages the two evaluations on the right together
+-- with the realizer relating their results to the substituted syntax.
 record TermInstance (Δ : Context) (σ : Substitution) (ρ : Env) (a A : Term) : Set where
   constructor instanceTm
   field
@@ -160,6 +170,16 @@ extend {Γ} (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ id~ρ) Γ⊢A Γ⊨A 
     id~ρ′ = envChange (SbEqExtVar Γ◁A⊢Var0) (envExtend drop1~ρ Γ⊢A ⟦A⟧⇝T realVar)
   in ctxInstance _ (ECExt ↑Γ⇝ρ ⟦A⟧⇝T ∥ρ∥≡∥Γ∥) (ESExt ∥ρ∥≡∥Γ∥) id~ρ′
 
+-- The supplied NbE derivation gives the top row. Instantiating validity
+-- at idₛ gives the evaluations in the bottom row and a realizer for v.
+--
+--    θ ─── evaluate a, A ──→ (w, U) ─── read at x ─────→ b
+--    ≡                         ≡                         ║
+--    ρ ─── evaluate a, A ──→ (v, T) ─── read at ∥Γ∥ ───→ b
+--
+-- Determinism gives the vertical equalities and x ≡ ∥Γ∥ in Agda.
+-- After transport, readAt gives a [ idₛ ]ₑ ≡ⱼ b at A [ idₛ ]ₑ.
+-- readTmId removes the identity substitution from the judgment.
 readInstance : Γ ⊢ a ∷ A → ValidCtx Γ → ValidTerm Γ a A → Γ ⊢ a ∷ A ⇓ b → Γ ⊢ a ≡ⱼ b ∷ A
 readInstance {b = b} Γ⊢a∷A (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ id~ρ) Γ⊨a∷A
              (nbe ↑Γ⇝θ ∥θ∥≡x ⟦A⟧θ⇝U ⟦a⟧θ⇝w ⌈w⌉≡b) with Γ⊨a∷A id~ρ
@@ -168,8 +188,6 @@ readInstance {b = b} Γ⊢a∷A (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ i
     x≡∥Γ∥ = envLenCong θ≡ρ ∥θ∥≡x ∥ρ∥≡∥Γ∥
     w≡v = evalCong refl θ≡ρ ⟦a⟧θ⇝w ⟦a⟧ρ⇝v
     U≡T = evalCong refl θ≡ρ ⟦A⟧θ⇝U ⟦A⟧ρ⇝T
-    -- The supplied NbE derivation used θ. Transport its readback to the value,
-    -- type and depth of the identity instance before using the realizer.
     ⌈v⌉≡b = subst₂ (λ q k → ⌈ q ⌉ k ≡ᵣ b) (cong₂ ↓_∷_ w≡v U≡T) x≡∥Γ∥ ⌈w⌉≡b
   in readTmId Γ⊢a∷A (readAt (typed real-a) (termReadback real-a) ⌈v⌉≡b)
 

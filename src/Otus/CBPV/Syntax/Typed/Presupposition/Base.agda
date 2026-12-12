@@ -129,9 +129,9 @@ data _⊢_≡ⱼ_∷_ where
   TmEqTrans : Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ b ≡ⱼ c ∷ A
     → Γ ⊢ a ≡ⱼ c ∷ A
 ---- Congruence
-  TmEqLam : Γ ⊢ A → Γ ◁ A ⊢ a ≡ⱼ b ∷ B -- todo : `Γ ⊢ A` required by context conv (tc)
+  TmEqLam : Γ ⊢ A → Γ ◁ A ⊢ a ≡ⱼ b ∷ B -- The left domain supports context conversion.
     → Γ ⊢ Lam a ≡ⱼ Lam b ∷ Pi A B
-  TmEqPi : Γ ⊢ A → Γ ⊢ A ≡ⱼ B ∷ Univ u₁ → Γ ◁ A ⊢ C ≡ⱼ D ∷ Univ u₂ -- todo : `Γ ⊢ A` required by context conv (tc)
+  TmEqPi : Γ ⊢ A → Γ ⊢ A ≡ⱼ B ∷ Univ u₁ → Γ ◁ A ⊢ C ≡ⱼ D ∷ Univ u₂ -- The left domain supports context conversion.
     → Γ ⊢ Pi A C ≡ⱼ Pi B D ∷ Univ (u₁ ⊔ᵤ u₂)
   TmEqApp : Γ ⊢ Pi A B → Γ ⊢ f ≡ⱼ g ∷ Pi A B → Γ ⊢ a ≡ⱼ b ∷ A
     → Γ ⊢ f ∙ a ≡ⱼ g ∙ b ∷ B [ idₛ ◀ a ]ₑ

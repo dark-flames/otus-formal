@@ -27,10 +27,11 @@ data  ⟦_⟧ˢ_⇝_ : Substitution → Env → Env → Set
 data  ⟦_⟧_⇝_ : ∀ {s} → Tm s → Env → Dom s → Set
 data  ⟦_⟧⇐_⇝_ : ∀ {s} → Closure s → Arguments → Dom s → Set
 
----- eliminator
+-- Eliminators
 data Split : Value → Value → Value → Set
 data App⟨_∣_⟩⇝_ : Computation → Value → Computation → Set
 data Forced : Value → Computation → Set
+
 -- data ∥_∥≡_ : Env → ℕ → Set
 data ∥_∥≡_ where
   ESEmpty : ∥ [] ∥≡ 0
@@ -99,7 +100,7 @@ data Split where
   EPairN : ⟦ E ⟧⇐ [ ↑ NFst n ∷ T ]ₐ ⇝ W′
     → Split (↑ n ∷ VSigma T E) (↑ NFst n ∷ T) (↑ NSnd n ∷ W′)
 
--- data App⟨_∣_⟩⇝_ : Value → Value → Value → Set
+-- data App⟨_∣_⟩⇝_ : Computation → Value → Computation → Set
 data App⟨_∣_⟩⇝_ where
   EAppBeta : ⟦ e ⟧⇐ [ t ]ₐ ⇝ u
     → App⟨ VLam e ∣ t ⟩⇝ u

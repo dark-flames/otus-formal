@@ -41,7 +41,7 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → ∀ {s} → Rel (Dom s) 0
   data Types : ∀ {s} → Rel (Dom s) 0ℓ
   El : ∀ {s} {A B : Dom s} → A ~ B ∈ᵣ Types → Rel (Dom s) 0ℓ
 
-  -- data Types : Rel Value 0ℓ
+  -- data Types : ∀ {s} → Rel (Dom s) 0ℓ
   data Types where
     PERUnivSig₀ : VSig₀ ~ VSig₀ ∈ᵣ Types
     PERUnivSig₁ : A ~ B ∈ᵣ Types → VSig₁ A ~ VSig₁ B ∈ᵣ Types
@@ -58,7 +58,7 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → ∀ {s} → Rel (Dom s) 0
           Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) Types)
       → VPi A E ~ VPi B F ∈ᵣ Types
 
-  -- El : A ~ B ∈ᵣ Types → Rel Value 0ℓ
+  -- El : ∀ {s} {A B : Dom s} → A ~ B ∈ᵣ Types → Rel (Dom s) 0ℓ
   El PERUnivSig₀ = PEREmpty
   -- Nonempty records are compared by their projections. In the
   -- dependent case the first projections determine the second PER.

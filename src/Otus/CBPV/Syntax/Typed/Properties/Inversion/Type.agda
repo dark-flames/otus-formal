@@ -22,3 +22,9 @@ sigmaTyInversion (tyJdg _ p) = sigmaTmInversion p
 
 sig₁TyInversion : Γ ⊢ Sig₁ A → Γ ⊢ A
 sig₁TyInversion (tyJdg _ p) = sig₁TmInversion p
+
+uTyInversion : Γ ⊢ U B → Γ ⊢ B
+uTyInversion (tyJdg _ p) = uTmInversion p
+
+freeTyInversion : ∀ {n} → Γ ⊢ Free n A → Γ ⊢ A
+freeTyInversion (tyJdg _ p) = freeTmInversion p

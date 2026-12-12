@@ -88,38 +88,28 @@ sndTmInversion t with P.sndTmInversion (tmFund t)
 -- Recover the premises at the original type even after a chain
 -- of conversion and cumulativity steps.
 uTmInversion : ∀ {X} → Γ ⊢ U X ∷ T → Γ ⊢ X
-uTmInversion (TmU x) = tyJdg _ x
-uTmInversion (TmCum t) = uTmInversion t
-uTmInversion (TmTyConv t _) = uTmInversion t
+uTmInversion t = tyErase (P.uTmInversion (tmFund t))
 
 freeTmInversion : ∀ {n} → Γ ⊢ Free n A ∷ T → Γ ⊢ A
-freeTmInversion (TmFree a) = tyJdg _ a
-freeTmInversion (TmCum t) = freeTmInversion t
-freeTmInversion (TmTyConv t _) = freeTmInversion t
+freeTmInversion t = tyErase (P.freeTmInversion (tmFund t))
 
 thunkTmInversion : ∀ {t} → Γ ⊢ Thunk t ∷ T →
   Σ[ X ∈ Comp ] (Γ ⊢ t ∷ X) × Conversion (_⊢_≡ⱼ_ Γ) (U X) T
-thunkTmInversion (TmThunk t) = _ , t , same
-thunkTmInversion (TmCum p) = let X , t , h = thunkTmInversion p in X , t , h then raise
-thunkTmInversion (TmTyConv p e) = let X , t , h = thunkTmInversion p in X , t , h then equal e
+thunkTmInversion p = let X , x , h = P.thunkTmInversion (tmFund p)
+  in X , tmErase x , eraseConversion h
 
 forceTmInversion : Γ ⊢ Force a ∷ T →
   Σ[ X ∈ Comp ] (Γ ⊢ X) × (Γ ⊢ a ∷ U X) × Conversion (_⊢_≡ⱼ_ Γ) X T
-forceTmInversion (TmForce X a) = _ , X , a , same
-forceTmInversion (TmCum p) = let X , x , a , h = forceTmInversion p in X , x , a , h then raise
-forceTmInversion (TmTyConv p e) = let X , x , a , h = forceTmInversion p in X , x , a , h then equal e
+forceTmInversion p = let X , x , a , h = P.forceTmInversion (tmFund p)
+  in X , tyErase x , tmErase a , eraseConversion h
 
 retTmInversion : ∀ {n} → Γ ⊢ Ret n a ∷ T →
   Σ[ A ∈ Val ] (Γ ⊢ a ∷ A) × Conversion (_⊢_≡ⱼ_ Γ) (Free n A) T
-retTmInversion (TmRet a) = _ , a , same
-retTmInversion (TmCum p) = let A , a , h = retTmInversion p in A , a , h then raise
-retTmInversion (TmTyConv p e) = let A , a , h = retTmInversion p in A , a , h then equal e
+retTmInversion p = let A , a , h = P.retTmInversion (tmFund p)
+  in A , tmErase a , eraseConversion h
 
 bindTmInversion : ∀ {n X t k} → Γ ⊢ Bind n A X t k ∷ T →
   (Γ ⊢ A) × (Γ ⊢ X) × (Γ ⊢ t ∷ Free n A) ×
     (Γ ⊢ k ∷ Cont A X) × Conversion (_⊢_≡ⱼ_ Γ) X T
-bindTmInversion (TmBind A X t k) = A , X , t , k , same
-bindTmInversion (TmCum p) = let A , X , t , k , h = bindTmInversion p
-  in A , X , t , k , h then raise
-bindTmInversion (TmTyConv p e) = let A , X , t , k , h = bindTmInversion p
-  in A , X , t , k , h then equal e
+bindTmInversion p = let A , X , t , k , h = P.bindTmInversion (tmFund p)
+  in tyErase A , tyErase X , tmErase t , tmErase k , eraseConversion h

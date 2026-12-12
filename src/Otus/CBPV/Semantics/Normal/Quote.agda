@@ -58,7 +58,8 @@ data ⌈_⌉ⁿ_≡ᵣ_ where
     App⟨ w ∣ ↑ NVar x ∷ T ⟩⇝ v → ⌈ ↓ v ∷ V ⌉ suc x ≡ᵣ k
     → ⌈ NLet j T V n w ⌉ⁿ x ≡ᵣ Bind j A X a (Lam k)
   RbNApp : ⌈ n ⌉ⁿ x ≡ᵣ f → ⌈ p ⌉ x ≡ᵣ a
-      → ⌈ NApp n p  ⌉ⁿ x ≡ᵣ f ∙ a
+      → ⌈ NApp n p ⌉ⁿ x ≡ᵣ f ∙ a
+
 -- data ⌈_⌉ᵗʸ_≡ᵣ_ : ∀ {s} → Dom s → ℕ → Tm s → Set
 data ⌈_⌉ᵗʸ_≡ᵣ_ where
   RbNTy : ⌈ n ⌉ⁿ x ≡ᵣ A

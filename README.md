@@ -86,6 +86,31 @@ shows how related values share a readback. The
 [correctness diagram](src/Otus/Semantics/Soundness/Environment.agda#L171-L181)
 connects that readback to the original term.
 
+## Dependent call-by-push-value
+
+[Otus.CBPV](src/Otus/CBPV.agda) is a separate calculus. Its
+[syntax](src/Otus/CBPV/Syntax/Untyped/Term.agda) indexes terms by polarity.
+Only values occur in contexts and substitutions. The cumulative universes
+`Uv` and `Uc` are connected by `U`, which turns a computation type into
+a value type. Both polarities have [completeness](src/Otus/CBPV/Semantics/Completeness.agda),
+[correctness](src/Otus/CBPV/Semantics/Soundness.agda) and
+[unique normalization](src/Otus/CBPV/Semantics/Normalization.agda).
+
+[Computation](src/Otus/CBPV/Computation.agda) takes a first field and a
+possibly empty tail. `CompPi A Θ X` curries over `A ▷ Θ`. For `F A Θ`,
+the kernel stores the number of additional results and a payload type.
+A single result uses its own type. Multiple results share the dependent
+tuple representation. Their arity distinguishes them from a single tuple.
+`Let A Θ X t h` binds each field in `h`. The proof of `LetBeta` recovers
+simultaneous substitution by the returned fields.
+
+A [stuck let](src/Otus/CBPV/Semantics/Normal/Quote.agda) retains its payload
+type and result type `X` for readback. An outer application can change the
+final type, while the continuation still needs η-expansion at `X`.
+The [examples](src/Otus/CBPV/Examples.agda) exhibit this case and refute
+η for `F` and the empty tuple, associativity of let, and commuting let
+with application. Run `agda --build-library` to check this calculus too.
+
 ## Extract normal forms
 
 To use Otus in another project, register `otus.agda-lib` in the same

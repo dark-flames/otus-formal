@@ -10,8 +10,8 @@ infixl 8 _◁ₜ_
 infixl 9 _◀ᵣ_
 infixl 10 _[_]ₜ _[_]ᵣ
 
--- Telescopes and records are lists in the metatheory. Only Sig and
--- Tuple embed them as a type and a term, respectively.
+-- Telescopes and records are lists in the metatheory. Sig and Tuple
+-- embed them as values. Computation also uses them as binder lists.
 data Tele : Set where
   εₜ : Tele
   _▷_ : Val → Tele → Tele

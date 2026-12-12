@@ -67,14 +67,28 @@ equal if and only if they have the same normal form.
 
 The [NbE judgment](src/Otus/Semantics/Normal/Normalization.agda) `Γ ⊢ a ∷ A ⇓ n`
 means that evaluating `a` in context `Γ` and reading back its value at type `A`
-produces the term `n`.
+produces the term `n`. For types, `Γ ⊢ A ⇓ᵗʸ N` gives the readback `N` of `A`.
 
-- [`completeness`](src/Otus/Semantics/Completeness.agda) proves that
-  judgmentally equal terms have a unique common normal form.
-- [`correctness`](src/Otus/Semantics/Soundness.agda) proves that each
-  well-typed term is judgmentally equal to its readback.
+| Terms | Types | Result |
+| --- | --- | --- |
+| [`completeness`](src/Otus/Semantics/Completeness.agda) | `completenessTy` | Judgmentally equal inputs have a unique common readback. |
+| [`correctness`](src/Otus/Semantics/Soundness.agda) | `correctnessTy` | Each well-typed input is judgmentally equal to its readback. |
+| [`normalization`](src/Otus/Semantics/Normalization.agda) | `normalizationTy` | Every well-typed term and every well-formed type has a unique readback. |
 
-The corresponding theorems for types are `completenessTy` and `correctnessTy`.
+The normalization proofs apply completeness to the reflexive equality of
+a term or type with itself. Determinism gives uniqueness under Agda's
+`_≡_` on raw syntax. Use `proj₁` to extract the normal form from the proof.
+
+```agda
+open import Entry
+open import Data.Product using (proj₁)
+
+nf : ∀ {Γ a A} → Γ Syntax.⊢ a ∷ A → Syntax.Term
+nf p = proj₁ (Semantics.normalization p)
+
+nfTy : ∀ {Γ A} → Γ Syntax.⊢ A → Syntax.Type
+nfTy p = proj₁ (Semantics.normalizationTy p)
+```
 
 ## Nat-η from syntax to readback
 

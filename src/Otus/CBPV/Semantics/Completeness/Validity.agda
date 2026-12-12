@@ -132,7 +132,7 @@ validConv (u , Γ⊨a≡b∷A) (u′ , Γ⊨A≡B) = u′ , λ ρ~θ → let
   in atType Bρ~Bθ (related ⟦a⟧ρ⇝v ⟦b⟧θ⇝w v~w∈B)
 
 univTypes : ∀ u → ρ ∣ θ ⊨[ lsuc u ] Univ {s} u ≡ Univ u
-univTypes (univ i) = related ETmUniv ETmUniv (W′-in-U i)
+univTypes (univ i) = related ETmUniv ETmUniv (universeCode i)
 
 asTypes : ∀ {s u′ ρ θ u} {A B : Tm s} → ρ ∣ θ ⊨[ u′ ] A ≡ B ∷ Univ u → ρ ∣ θ ⊨[ u ] A ≡ B
 asTypes (atType (related ETmUniv ETmUniv p) (related l r eq)) = related l r (decodeUniv p eq)

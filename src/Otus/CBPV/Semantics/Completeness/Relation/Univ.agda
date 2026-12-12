@@ -377,8 +377,8 @@ raiseTypes {i = i} {j} i⊆j p = tyConv (m∸n+n≡m i⊆j) (iter (j ∸ i) p)
     tyConv refl q = q
 
 -- Here <′-base witnesses i <′ suc i.
-W′-in-U : ∀ i → VUniv {s} (univ i) ~ VUniv (univ i) ∈ᵣ Ty (suc i)
-W′-in-U i = PERUnivUniv <′-base
+universeCode : ∀ i → VUniv {s} (univ i) ~ VUniv (univ i) ∈ᵣ Ty (suc i)
+universeCode i = PERUnivUniv <′-base
 
 decodeUniv : ∀ {i j s} {B : Dom s} {v w} → (p : VUniv (univ j) ~ B ∈ᵣ Ty i) → v ~ w ∈ᵣ El p → v ~ w ∈ᵣ Ty j
 decodeUniv {s = s} (PERUnivUniv p) r rewrite below≡ {s = s} p = r

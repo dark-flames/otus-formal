@@ -182,7 +182,7 @@ validTermEq tmEq with tmEq
 ...| P.TmEqSubstSubst Ξ⊢a∷A Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
   tmSubstSubst (validTerm Ξ⊢a∷A) (validSub Δ⊢δ⇒Ξ) (validSub Γ⊢γ⇒Δ)
 ...| P.TmEqUSubst {u = univ i} Γ⊢γ⇒Δ = lsuc (lsuc (univ i)) , λ ρ~θ → let γ~γ = validSub Γ⊢γ⇒Δ ρ~θ
-  in asTerms (related (ETmSubst (runₗ γ~γ) ETmUniv) ETmUniv (W′-in-U i))
+  in asTerms (related (ETmSubst (runₗ γ~γ) ETmUniv) ETmUniv (universeCode i))
 -- β rules
 ...| P.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = piBeta (validType Γ⊢A) (validTerm Γ◁A⊢b∷B) (validTerm Γ⊢a∷A)
 ...| P.TmEqFst₁Beta a =

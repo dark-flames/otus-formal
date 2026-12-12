@@ -189,6 +189,7 @@ private
       b = tmTyConv' (tupleAt t (SbExt g D a) xs) conv
     in TmEqFstBeta D′ C′ a b , TmEqConv (TmEqSndBeta D′ C′ a b) conv
 
+module _ where
   -- When the original term is a literal, β replaces each projected
   -- prefix by its actual fields before descending into the suffix.
   betaStep : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Fields Γ γ (A ▷ Θ) (a ▹ xs) →
@@ -203,6 +204,7 @@ private
       conv = tyEqSubst₂ (tySig tail) ext step
     in head , TmEqTrans (TmEqConv y conv) m
 
+private
   record LiteralAt (Γ : Context) (γ : Substitution) (r : Val) (xs : Rec) (Θ : Tele) (u : Universe) : Set where
     constructor literalAt
     field
@@ -252,7 +254,7 @@ TmEqTailTail : Γ ⊢ r ∷ Sig Θ → Suffix Θ (suc i + j) (A ▷ Ω) →
   Γ ⊢ Tail (Tail r i) j ≡ⱼ Tail r (suc i + j) ∷ Sig (Ω [ prefix r (suc (suc i + j)) ]ₜ)
 TmEqTailTail {r = r} {i = i} {j} p path rewrite TailTail r i j = tmEqRefl (TmTail p path)
 
-private
+module _ where
   -- Push a substitution through both observations at once. When the
   -- remaining shape is binary, FstSubst changes the type of Snd.
   observeSubst : Ξ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Δ ⊢ δ ⇒ Ξ → Δ ⊢ r ∷ Sig (A ▷ Θ) [ δ ]ₑ →
@@ -291,6 +293,7 @@ private
       tail = TmEqTrans (TmEqSndSubst D′ C′ q g) (TmEqConv (TmEqSnd D″ C″ step) conv)
     in first , TmEqConv tail (tyEqSubst₁ (instantiateFamily d D C f) g)
 
+private
   atSubst : Δ ⊢ₜ Θ ∈ᵤ u → Δ ⊢ r ∷ Sig Θ → Suffix Θ k Ω → Γ ⊢ γ ⇒ Δ →
     Σ[ Ξ ∈ Context ] (Ξ ⊢ₜ Ω ∈ᵤ u) × (Δ ⊢ prefix r k ⇒ Ξ) ×
       (Δ ⊢ dropFields r k ∷ Sig Ω [ prefix r k ]ₑ) ×

@@ -6,6 +6,7 @@ open import Otus.CBPV.Semantics.Completeness.Validity public
 open import Otus.CBPV.Semantics.Completeness.Rules.Subst public
 open import Otus.CBPV.Semantics.Completeness.Rules.Sigma public
 open import Otus.CBPV.Semantics.Completeness.Rules.Pi public
+open import Otus.CBPV.Semantics.Completeness.Rules.Adjunction public
 open import Otus.CBPV.Semantics.Completeness.Fundamental public
 
 open import Otus.Utils

@@ -46,6 +46,10 @@ teleSubst (TeleEmpty _) g = TeleEmpty (sbWfCtx g)
 teleSubst (TeleCons A t) g =
   TeleCons (TmTyConv (TmSubst A g) (tyEqUSubst g)) (teleSubst t (liftSb g (tyRussel A)))
 
+liftTele : Δ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Γ ◁ₜ (Θ [ γ ]ₜ) ⊢ liftₜ Θ γ ⇒ Δ ◁ₜ Θ
+liftTele (TeleEmpty _) g = g
+liftTele (TeleCons A t) g = liftTele t (liftSb g (tyRussel A))
+
 TmSig : Γ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ Sig Θ ∈ᵤ u
 TmSig {u = univ i} (TeleEmpty wf) = tyUnivConv (liftTyUniv i (TmSig₀ wf)) (PropositionalEq.cong univ (+-identityʳ i))
 TmSig (TeleCons A (TeleEmpty _)) = TmSig₁ A

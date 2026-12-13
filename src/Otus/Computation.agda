@@ -4,6 +4,13 @@ module Otus.Computation where
 open import Otus.Utils
 open import Otus.Syntax
 
+-- The object and computation instances share their derivations in Syntax.
+open Otus.Syntax public using
+  ( liftₜ; liftTele; CompPi; CLam; CApp; CExpand
+  ; TmCompPi; TmCLam; TmCApp; TmEqCLam; TmEqCApp; CompPiBeta; CompPiEta
+  ; tyEqCompPi; tyEqCompPiSubst; TmEqCLamSubst; TmEqCAppSubst
+  )
+
 open Product
 open PropositionalEq using (_≡_; refl; cong; ≡-trans; ≡-sym)
 
@@ -288,14 +295,6 @@ TmEqReturnSubst {xs = xs} {γ = γ} r@(recAt t (cons _ rest)) g
   TmEqTrans (TmEqRetSubst (packed r) g)
     (tmEqConv' (TmEqRet (packSub r g)) (tyEqFreeSubst (tyRussel (payload t)) g))
 
-liftₜ : Tele 𝕞 → Substitution → Substitution
-liftₜ εₜ γ = γ
-liftₜ (A ▷ Θ) γ = liftₜ Θ (lift 𝕞 γ)
-
-liftTele : Δ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Γ ◁ₜ (Θ [ γ ]ₜ) ⊢ liftₜ Θ γ ⇒ Δ ◁ₜ Θ
-liftTele (TeleEmpty _) g = g
-liftTele (TeleCons A t) g = liftTele t (liftSb g (tyRussel A))
-
 private
   unpackLift : Ξ ⊢ₜ Θ ∈ᵤ u → Δ ⊢ γ ⇒ Ξ → Γ ⊢ δ ⇒ Δ → Γ ⊢ σ ≡ⱼ γ ∘ δ ⇒ Ξ →
     Γ ⊢ r ∷ Sig Θ [ σ ]ₑ →
@@ -366,189 +365,3 @@ TmEqLetSubst {Θ = Θ} {γ = γ} t f X b g rewrite lenSub Θ (lift 𝕞 γ) = le
     eq = TmEqBind (tyEqRussel (payloadSub t g)) (tyEqRefl (tySubst X g))
                   (tmEqRefl fs) (bodySub t X b g)
   in TmEqTrans push eq
-
--- Multi-argument functions curry one value binder at a time. The
--- empty case only ends the folds. Public forms require a first field.
-private
-  arrows : Tele 𝕞 → Comp → Comp
-  arrows εₜ X = X
-  arrows (A ▷ Θ) X = Pi computation A (arrows Θ X)
-
-  abstractAll : Tele 𝕞 → Comp → Comp
-  abstractAll εₜ b = b
-  abstractAll (A ▷ Θ) b = Lam computation (abstractAll Θ b)
-
-  applyAll : Comp → Rec 𝕞 → Comp
-  applyAll f εᵣ = f
-  applyAll f (a ▹ xs) = applyAll (f ∙[ computation ] a) xs
-
-  expand : Tele 𝕞 → Comp → Comp
-  expand εₜ f = f
-  expand (A ▷ Θ) f = Lam computation (expand Θ ((f [ drop 1 ]ₑ) ∙[ computation ] Var 0))
-
-CompPi : Val → Tele 𝕞 → Comp → Comp
-CompPi A Θ X = Pi computation A (arrows Θ X)
-
-CLam : Tele 𝕞 → Comp → Comp
-CLam Θ b = Lam computation (abstractAll Θ b)
-
-CApp : Comp → Val → Rec 𝕞 → Comp
-CApp f a xs = applyAll (f ∙[ computation ] a) xs
-
-private
-  form : Γ ⊢ₜ Θ ∈ᵤ u → Γ ◁ₜ Θ ⊢ X ∈ᵤ u → Γ ⊢ arrows Θ X ∈ᵤ u
-  form (TeleEmpty _) X = X
-  form {u = u} (TeleCons A t) X = tyUnivConv (TmPi A (form t X)) (⊔ᵤ-idem u)
-
-  formed : Γ ⊢ₜ Θ ∈ᵤ u → Γ ◁ₜ Θ ⊢ X → Γ ⊢ arrows Θ X
-  formed (TeleEmpty _) X = X
-  formed (TeleCons A t) X = tyPi (tyRussel A) (formed t X)
-
-  abstractEq : Γ ⊢ₜ Θ ∈ᵤ u → Γ ◁ₜ Θ ⊢ f ≡ⱼ h ∷ X →
-    Γ ⊢ abstractAll Θ f ≡ⱼ abstractAll Θ h ∷ arrows Θ X
-  abstractEq (TeleEmpty _) b = b
-  abstractEq (TeleCons _ t) b = TmEqLam (abstractEq t b)
-
-  abstractTm : Γ ⊢ₜ Θ ∈ᵤ u → Γ ◁ₜ Θ ⊢ h ∷ X → Γ ⊢ abstractAll Θ h ∷ arrows Θ X
-  abstractTm t b = proj₁ (tmEqWf (abstractEq t (tmEqRefl b)))
-
-  applyEq : Δ ⊢ₜ Θ ∈ᵤ u → Δ ◁ₜ Θ ⊢ X → Γ ⊢ γ ⇒ Δ →
-    Γ ⊢ f ≡ⱼ h ∷ arrows Θ X [ γ ]ₑ → FieldsEq Γ γ Θ xs ys →
-    Γ ⊢ applyAll f xs ≡ⱼ applyAll h ys ∷ X [ γ ◀ᵣ xs ]ₑ
-  applyEq (TeleEmpty _) X g e (feNil _) = e
-  applyEq t@(TeleCons A tail) X g e (feCons a xs) = let
-      D = tyRussel A
-      x = proj₁ (tmEqWf a)
-      view = tyEqPiSubst (formed t X) g
-      app = TmEqApp (proj₂ (tyEqWf view)) (TmEqConv e view) a
-      coe = instantiateFamily g D (formed tail X) x
-    in applyEq tail X (SbExt g D x) (TmEqConv app coe) xs
-
-TmCompPi : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ◁ₜ (A ▷ Θ) ⊢ X ∈ᵤ v → Γ ⊢ CompPi A Θ X ∈ᵤ (u ⊔ᵤ v)
-TmCompPi t X = form (teleCum t u₁⊆u₁⊔u₂) (liftTy X u₂⊆u₁⊔u₂)
-
-TmEqCLam : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ◁ₜ (A ▷ Θ) ⊢ f ≡ⱼ h ∷ X →
-  Γ ⊢ CLam Θ f ≡ⱼ CLam Θ h ∷ CompPi A Θ X
-TmEqCLam = abstractEq
-
-TmCLam : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ◁ₜ (A ▷ Θ) ⊢ h ∷ X →
-  Γ ⊢ CLam Θ h ∷ CompPi A Θ X
-TmCLam = abstractTm
-
-TmEqCApp : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ◁ₜ (A ▷ Θ) ⊢ X →
-  Γ ⊢ f ≡ⱼ h ∷ CompPi A Θ X → FieldsEq Γ idₛ (A ▷ Θ) (a ▹ xs) (b ▹ ys) →
-  Γ ⊢ CApp f a xs ≡ⱼ CApp h b ys ∷ X [ idₛ ◀ᵣ (a ▹ xs) ]ₑ
-TmEqCApp t X e args = applyEq t X (SbId (teleCtx t)) (tmEqConv' e (tyEqSubstId (formed t X))) args
-
-TmCApp : Γ ◁ₜ (A ▷ Θ) ⊢ X → Γ ⊢ f ∷ CompPi A Θ X → Γ ⊢ᵣ (a ▹ xs) ∷ (A ▷ Θ) →
-  Γ ⊢ CApp f a xs ∷ X [ idₛ ◀ᵣ (a ▹ xs) ]ₑ
-TmCApp X f (recAt t args) = proj₁ (tmEqWf (TmEqCApp t X (tmEqRefl f) (fieldsRefl args)))
-
-private
-  applyBeta : Δ ⊢ₜ Θ ∈ᵤ u → Δ ◁ₜ Θ ⊢ t ∷ X → Γ ⊢ γ ⇒ Δ →
-    Γ ⊢ f ≡ⱼ abstractAll Θ t [ γ ]ₑ ∷ arrows Θ X [ γ ]ₑ → Fields Γ γ Θ xs →
-    Γ ⊢ applyAll f xs ≡ⱼ t [ γ ◀ᵣ xs ]ₑ ∷ X [ γ ◀ᵣ xs ]ₑ
-  applyBeta (TeleEmpty _) _ _ e (nil _) = e
-  applyBeta t@(TeleCons A tail) b g e (cons a xs) = let
-      D = tyRussel A
-      C = formed tail (tmWfTy b)
-      k = abstractTm tail b
-      l = liftSb g D
-      sec = section (tySubst D g) a
-      view = tyEqPiSubst (tyPi D C) g
-      fn = TmEqConv (TmEqTrans e (TmEqLamSubst (TmLam k) g)) view
-      app = TmEqApp (proj₂ (tyEqWf view)) fn (tmEqRefl a)
-      beta = TmEqPiBeta (tySubst D g) (TmSubst k l) a
-      start = TmEqConv (TmEqTrans app beta) (instantiateFamily g D C a)
-      square = instantiateLift g D a
-      push = TmEqTrans (TmEqSubstSubst k l sec) (tmEqSubst₂ k square)
-      step′ = TmEqTrans start (TmEqConv push (tyEqSubst₂ C (SbComp l sec) square))
-    in applyBeta tail b (SbExt g D a) step′ xs
-
-  expandEta : Γ ⊢ₜ Θ ∈ᵤ u → Γ ◁ₜ Θ ⊢ X → Γ ⊢ f ∷ arrows Θ X →
-    Γ ⊢ f ≡ⱼ expand Θ f ∷ arrows Θ X
-  expandEta (TeleEmpty _) X f = tmEqRefl f
-  expandEta (TeleCons A t) X f = let
-      D = tyRussel A
-      C = formed t X
-      d = display D
-      a = TmVarᶻ D
-      fn = TmTyConv (TmSubst f d) (tyEqPiSubst (tyPi D C) d)
-      coe = tyEqTrans (instantiateFamily d D C a)
-              (tyEqTrans (tyEqSubst₂ C (SbExt d D a) (SbEqExtVar a)) (tyEqSubstId C))
-      app = TmTyConv (TmApp fn a) coe
-    in TmEqTrans (TmEqPiEta f) (TmEqLam (expandEta t X app))
-
-CompPiBeta : Γ ◁ₜ (A ▷ Θ) ⊢ h ∷ X → Γ ⊢ᵣ (a ▹ xs) ∷ (A ▷ Θ) →
-  Γ ⊢ CApp (CLam Θ h) a xs ≡ⱼ h [ idₛ ◀ᵣ (a ▹ xs) ]ₑ ∷ X [ idₛ ◀ᵣ (a ▹ xs) ]ₑ
-CompPiBeta b (recAt t args) = let
-    fn = abstractTm t b
-    e = tmEqConv' (TmEqSym (TmEqSubstId fn)) (tyEqSubstId (tmWfTy fn))
-  in applyBeta t b (SbId (teleCtx t)) e args
-
-CExpand : Val → Tele 𝕞 → Comp → Comp
-CExpand A Θ f = expand (A ▷ Θ) f
-
-CompPiEta : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ◁ₜ (A ▷ Θ) ⊢ X → Γ ⊢ f ∷ CompPi A Θ X →
-  Γ ⊢ f ≡ⱼ CExpand A Θ f ∷ CompPi A Θ X
-CompPiEta = expandEta
-
-private
-  arrowsCong : TeleEq Γ Θ Ω → Γ ◁ₜ Θ ⊢ X ≡ⱼ Y → Γ ⊢ arrows Θ X ≡ⱼ arrows Ω Y
-  arrowsCong (teEmpty _) e = e
-  arrowsCong (teCons d t) e = tyEqPi (proj₁ (tyEqWf d)) d (arrowsCong t e)
-
-  arrowsSub : Δ ⊢ₜ Θ ∈ᵤ u → Δ ◁ₜ Θ ⊢ X → Γ ⊢ γ ⇒ Δ →
-    Γ ⊢ arrows Θ X [ γ ]ₑ ≡ⱼ arrows (Θ [ γ ]ₜ) (X [ liftₜ Θ γ ]ₑ)
-  arrowsSub (TeleEmpty _) X g = tyEqRefl (tySubst X g)
-  arrowsSub t@(TeleCons A tail) X g = let
-      D = tyRussel A
-      rest = arrowsSub tail X (liftSb g D)
-    in tyEqTrans (tyEqPiSubst (formed t X) g) (tyEqPi₂ (tySubst D g) rest)
-
-  abstractSub : Δ ⊢ₜ Θ ∈ᵤ u → Δ ◁ₜ Θ ⊢ h ∷ X → Γ ⊢ γ ⇒ Δ →
-    Γ ⊢ abstractAll Θ h [ γ ]ₑ ≡ⱼ abstractAll (Θ [ γ ]ₜ) (h [ liftₜ Θ γ ]ₑ) ∷ arrows Θ X [ γ ]ₑ
-  abstractSub (TeleEmpty _) b g = tmEqRefl (TmSubst b g)
-  abstractSub t@(TeleCons A tail) b g = let
-      rest = abstractSub tail b (liftSb g (tyRussel A))
-      view = tyEqPiSubst (formed t (tmWfTy b)) g
-    in TmEqTrans (TmEqLamSubst (abstractTm t b) g) (tmEqConv' (TmEqLam rest) view)
-
-  applySub : Ξ ⊢ₜ Θ ∈ᵤ u → Ξ ◁ₜ Θ ⊢ X → Δ ⊢ δ ⇒ Ξ →
-    Δ ⊢ f ∷ arrows Θ X [ δ ]ₑ → Fields Δ δ Θ xs → Γ ⊢ γ ⇒ Δ →
-    Γ ⊢ f [ γ ]ₑ ≡ⱼ h ∷ arrows Θ X [ δ ]ₑ [ γ ]ₑ →
-    Γ ⊢ applyAll f xs [ γ ]ₑ ≡ⱼ applyAll h (xs [ γ ]ᵣ) ∷ X [ δ ◀ᵣ xs ]ₑ [ γ ]ₑ
-  applySub (TeleEmpty _) X d f (nil _) g e = e
-  applySub t@(TeleCons A tail) X d f (cons a xs) g e = let
-      D = tyRussel A
-      C = formed tail X
-      D′ = tySubst D d
-      C′ = tySubst C (liftSb d D)
-      view = tyEqPiSubst (formed t X) d
-      app = TmApp (TmTyConv f view) a
-      conv = instantiateFamily d D C a
-      view′ = tyEqPiSubst (tyPi D′ C′) g
-      fn = TmEqConv (TmEqConv e (tyEqSubst₁ view g)) view′
-      step′ = TmEqApp (proj₂ (tyEqWf view′)) fn (tmEqRefl (TmSubst a g))
-      push = TmEqTrans (TmEqAppSubst app g) (TmEqConv step′ (fiberSubst g D′ C′ a))
-    in applySub tail X (SbExt d D a) (TmTyConv app conv) xs g (TmEqConv push (tyEqSubst₁ conv g))
-
-tyEqCompPi : TeleEq Γ (A ▷ Θ) (B ▷ Ω) → Γ ◁ₜ (A ▷ Θ) ⊢ X ≡ⱼ Y →
-  Γ ⊢ CompPi A Θ X ≡ⱼ CompPi B Ω Y
-tyEqCompPi = arrowsCong
-
-tyEqCompPiSubst : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Δ ◁ₜ (A ▷ Θ) ⊢ X → Γ ⊢ γ ⇒ Δ →
-  Γ ⊢ CompPi A Θ X [ γ ]ₑ ≡ⱼ CompPi (A [ γ ]ₑ) (Θ [ lift 𝕞 γ ]ₜ) (X [ liftₜ (A ▷ Θ) γ ]ₑ)
-tyEqCompPiSubst = arrowsSub
-
-TmEqCLamSubst : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Δ ◁ₜ (A ▷ Θ) ⊢ h ∷ X → Γ ⊢ γ ⇒ Δ →
-  Γ ⊢ CLam Θ h [ γ ]ₑ ≡ⱼ CLam (Θ [ lift 𝕞 γ ]ₜ) (h [ liftₜ (A ▷ Θ) γ ]ₑ) ∷ CompPi A Θ X [ γ ]ₑ
-TmEqCLamSubst = abstractSub
-
-TmEqCAppSubst : Δ ◁ₜ (A ▷ Θ) ⊢ X → Δ ⊢ f ∷ CompPi A Θ X →
-  Δ ⊢ᵣ (a ▹ xs) ∷ (A ▷ Θ) → Γ ⊢ γ ⇒ Δ →
-  Γ ⊢ CApp f a xs [ γ ]ₑ ≡ⱼ CApp (f [ γ ]ₑ) (a [ γ ]ₑ) (xs [ γ ]ᵣ)
-    ∷ X [ idₛ ◀ᵣ (a ▹ xs) ]ₑ [ γ ]ₑ
-TmEqCAppSubst X f (recAt t xs) g = let
-    fn = tmTyConv' f (tyEqSubstId (formed t X))
-  in applySub t X (SbId (teleCtx t)) fn xs g (tmEqRefl (TmSubst fn g))

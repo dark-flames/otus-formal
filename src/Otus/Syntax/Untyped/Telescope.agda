@@ -34,6 +34,10 @@ _[_]ₜ : Tele ι → Substitution → Tele ι
 εₜ [ γ ]ₜ = εₜ
 (A ▷ Θ) [ γ ]ₜ = A [ γ ]ₑ ▷ Θ [ liftAt A γ ]ₜ
 
+liftₜ : Tele ι → Substitution → Substitution
+liftₜ εₜ γ = γ
+liftₜ (A ▷ Θ) γ = liftₜ Θ (liftAt A γ)
+
 _[_]ᵣ : Rec ι → Substitution → Rec ι
 εᵣ [ γ ]ᵣ = εᵣ
 (a ▹ xs) [ γ ]ᵣ = a [ γ ]ₑ ▹ xs [ γ ]ᵣ

@@ -31,7 +31,7 @@ their laws in the same [typing and equality judgments](src/Otus/Syntax/Typed/Bas
 
 | Stage | Terms and types | May bind a variable | Selected forms |
 | --- | --- | --- | --- |
-| Object | `Obj = Tm obj` | Yes | `Pi object`, `Id`, `Refl`, `J`, `Nat`, `NatElim`, `Splice` |
+| Object | `Obj = Tm obj` | Yes | `ObjPi`, `Id`, `Refl`, `J`, `Nat`, `NatElim`, `Splice` |
 | Meta | `Val = Tm val` | Yes | `U`, `Thunk`, `Lift`, `Quote` |
 | Meta | `Comp = Tm cmp` | No | `CompPi`, `Force`, `F`, `Return`, `Let` |
 
@@ -40,6 +40,11 @@ index counts both kinds of binder. Explicit substitutions and the
 [evaluation environment](src/Otus/Semantics/Normal/Domain.agda) extend with
 object terms or meta values. An object function accepts an object argument.
 A computation function accepts a meta value. Both have judgmental β and η.
+[Multi-argument functions](src/Otus/Syntax/Typed/Function.agda) curry a
+nonempty telescope with the same derivation for `ObjPi` and `CompPi`.
+The [object example](src/Otus/Examples/Sigma.agda) applies a function to
+a number, a path from that number to itself and an empty tuple. The result
+is the path.
 
 - [Telescopes](src/Otus/Syntax/Typed/Telescope.agda) bind dependent fields
   from left to right. [Tuples](src/Otus/Syntax/Typed/Tuple.agda) have η

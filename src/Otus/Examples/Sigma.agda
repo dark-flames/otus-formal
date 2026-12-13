@@ -190,3 +190,48 @@ module OpenTuple where
 
   fieldIsNotTail : Γ ⊢ Proj r 2 ≡ⱼ Tail r 2 ∷ Sig₀ → ⊥
   fieldIsNotTail eq = noFieldEta (TmEqTrans eq t3)
+
+-- Curry the same telescope. The function returns its second argument,
+-- a path whose type depends on the first argument, under one more binder.
+module DependentFunction where
+  tail = B ▷ Sig₀ ▷ εₜ
+  X = B [ drop 1 ]ₑ [ drop 1 ]ₑ
+  f = OLam tail (Var 1)
+  P = ObjPi Nat tail X
+  args = Refl ▹ Tuple₀ ▹ εᵣ
+  σ = idₛ ◀ᵣ Literal.xs
+
+  body : ε ◁ₜ Θ ⊢ Var 1 ∷ X
+  body = TmVarˢ (TmVarᶻ (tyRussel ⊢B)) (tySig₀ (ctxExt (tyRussel ⊢B)))
+
+  ⊢P : ε ⊢ P
+  ⊢P with tmWfTy body
+  ... | tyJdg _ D = tyRussel (TmObjPi ⊢Θ D)
+
+  ⊢f : ε ⊢ f ∷ P
+  ⊢f = TmOLam ⊢Θ body
+
+  partial : ε ⊢ OApp f Zero εᵣ ∷ ObjPi B (Sig₀ ▷ εₜ) X [ idₛ ◀ Zero ]ₑ
+  partial = TmApp ⊢f (TmZero CEmp)
+
+  applied : ε ⊢ OApp f Zero args ∷ X [ σ ]ₑ
+  applied = TmOApp (tmWfTy body) ⊢f Literal.⊢xs
+
+  β : ε ⊢ OApp f Zero args ≡ⱼ Var 1 [ σ ]ₑ ∷ X [ σ ]ₑ
+  β = ObjPiBeta body Literal.⊢xs
+
+  η : ε ⊢ f ≡ⱼ OExpand Nat tail f ∷ P
+  η = ObjPiEta ⊢Θ (tmWfTy body) ⊢f
+
+  read : ε ⊢ OApp f Zero args ∷ X [ σ ]ₑ ⇓ Refl
+  read = let
+      g = ESbExt (ESbExt (ESbExt ESbId ETmZero) ETmRefl) ETmTuple₀
+      path = ETmId ETmNat ETmVarᶻ ETmVarᶻ
+      ty = ETmSubst g (ETmSubst (ESbDropₛ ESbId) (ETmSubst (ESbDropₛ ESbId) path))
+      a = ETmApp ETmLam ETmZero (EAppBeta (EClosure₁ ETmLam))
+      b = ETmApp a ETmRefl (EAppBeta (EClosure₁ ETmLam))
+      run = ETmApp b ETmTuple₀ (EAppBeta (EClosure₁ (ETmVarˢ ETmVarᶻ _)))
+    in nbe ECEmpty ESEmpty ty run RbRefl
+
+  computes : ε ⊢ OApp f Zero args ≡ⱼ Refl ∷ X [ σ ]ₑ
+  computes = correctness applied read

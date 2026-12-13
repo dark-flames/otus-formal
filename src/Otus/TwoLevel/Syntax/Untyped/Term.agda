@@ -67,6 +67,13 @@ data Tm where
   Refl   : Obj
   J      : Obj → Obj → Obj → Obj → Obj → Obj → Obj
 
+  -- The motive binds the predecessor. The step also binds its
+  -- induction hypothesis. Both bindings live at the object stage.
+  Nat     : Obj
+  Zero    : Obj
+  Succ    : Obj → Obj
+  NatElim : Obj → Obj → Obj → Obj → Obj
+
   LiftT  : Obj → Val
   Quote  : Obj → Val
   Splice : Val → Obj

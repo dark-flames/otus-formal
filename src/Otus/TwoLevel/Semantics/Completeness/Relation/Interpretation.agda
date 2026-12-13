@@ -3,6 +3,7 @@ module Otus.TwoLevel.Semantics.Completeness.Relation.Interpretation where
 
 open import Otus.Utils
 open import Otus.TwoLevel.Syntax.Untyped
+open import Otus.TwoLevel.Semantics.Completeness.Relation.Nat
 open import Otus.TwoLevel.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Completeness.Relation.PER
@@ -13,7 +14,7 @@ open import Otus.TwoLevel.Semantics.Completeness.Relation.Univ
 open Product
 open PropositionalEq
 open Related
-open Layer using (PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivNe; PERUnivUniv; PERUnivPi)
+open Layer using (PERUnivNat; PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivNe; PERUnivUniv; PERUnivPi)
 
 private
   variable
@@ -24,6 +25,12 @@ private
 
 TypeReadback : ∀ {s} → Dom s → Dom s → Set
 TypeReadback T W′ = ∀ x → Σ[ A ∈ Tm _ ] ⌈ T ⌉ᵗʸ x ≡ᵣ A × ⌈ W′ ⌉ᵗʸ x ≡ᵣ A
+
+private
+  natReadback : t ~ u ∈ ⟦Nat⟧ → (↓ t ∷ VNat) ~ (↓ u ∷ VNat) ∈ Nf
+  natReadback PERZero x = Zero , RbZero , RbZero
+  natReadback (PERSuc p) x = let a , l , r = natReadback p x in Succ a , RbSucc l , RbSucc r
+  natReadback (PERNatRefl p) x = let a , l , r = p x in a , RbNNat l , RbNNat r
 
 fstNe : n ~ m ∈ Ne → NFst n ~ NFst m ∈ Ne
 fstNe eq x = let a , l , r = eq x in Fst a , RbNFst l , RbNFst r
@@ -43,6 +50,7 @@ module Compatibility (i : ℕ)
   readTerm : (p : T ~ W′ ∈ᵣ PERUniv (univ i)) → t ~ u ∈ᵣ At.El (univ i) p → (↓ t ∷ T) ~ (↓ u ∷ W′) ∈ Nf
 
   -- readType : (p : T ~ W′ ∈ᵣ PERUniv (univ i)) → T ~ W′ ∈ᵣ TypeReadback
+  readType PERUnivNat x = Nat , RbNat , RbNat
   readType PERUnivSig₀ x = Sig₀ , RbSig₀ , RbSig₀
   readType (PERUnivSig₁ p) x = let A , l , r = readType p x in Sig₁ A , RbSig₁ l , RbSig₁ r
   readType (PERUnivSigma dom cod) x = let
@@ -71,6 +79,7 @@ module Compatibility (i : ℕ)
 
   -- reflectNe : (p : T ~ W′ ∈ᵣ PERUniv (univ i)) → n ~ m ∈ Ne →
   --   (↑ n ∷ T) ~ (↑ m ∷ W′) ∈ᵣ At.El (univ i) p
+  reflectNe PERUnivNat eq = PERNatRefl eq
   reflectNe PERUnivSig₀ n = PEREmptyNe n
   reflectNe (PERUnivSig₁ p) n = _ , _ , ESingleN , ESingleN , reflectNe p (fstNe n)
   reflectNe (PERUnivSigma dom cod) n = let
@@ -92,6 +101,7 @@ module Compatibility (i : ℕ)
     in related (EAppN (runₗ fibers)) (EAppN (runᵣ fibers)) (reflectNe (result fibers) appNe)
 
   -- readTerm : (p : T ~ W′ ∈ᵣ PERUniv (univ i)) → t ~ u ∈ᵣ At.El (univ i) p → (↓ t ∷ T) ~ (↓ u ∷ W′) ∈ Nf
+  readTerm PERUnivNat = natReadback
   readTerm PERUnivSig₀ PERNil x = Tuple₀ , RbTuple₀ , RbTuple₀
   readTerm PERUnivSig₀ (PEREmptyNe n) x = let a , l , r = n x in a , RbN₀ l , RbN₀ r
   readTerm (PERUnivSig₁ dom) (_ , _ , l , r , h) x = let a , u , v = readTerm dom h x

@@ -42,6 +42,11 @@ data ⌈_⌉_≡ᵣ_ where
   RbRefl : ⌈ ↓ VRefl ∷ VId T t u ⌉ x ≡ᵣ Refl
   RbNId : ⌈ n ⌉ⁿ x ≡ᵣ a
       → ⌈ ↓ (↑ n ∷ V) ∷ VId T t u ⌉ x ≡ᵣ a
+  RbZero : ⌈ ↓ VZero ∷ VNat ⌉ x ≡ᵣ Zero
+  RbSucc : ⌈ ↓ t ∷ VNat ⌉ x ≡ᵣ a
+      → ⌈ ↓ VSucc t ∷ VNat ⌉ x ≡ᵣ Succ a
+  RbNNat : ⌈ n ⌉ⁿ x ≡ᵣ a
+      → ⌈ ↓ (↑ n ∷ T) ∷ VNat ⌉ x ≡ᵣ a
   RbQuote : ⌈ ↓ v ∷ T ⌉ x ≡ᵣ a → ⌈ ↓ VQuote v ∷ VLift T ⌉ x ≡ᵣ Quote a
   RbNLift : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ ↓ (↑ n ∷ V) ∷ VLift T ⌉ x ≡ᵣ a
   RbThunk : Forced v t → ⌈ ↓ t ∷ T ⌉ x ≡ᵣ a
@@ -63,6 +68,15 @@ data ReadMotive where
 
 -- data ⌈_⌉ⁿ_≡ᵣ_ : ∀ {s} → Neutral s → ℕ → Tm s → Set
 data ⌈_⌉ⁿ_≡ᵣ_ where
+  -- The motive binds one fresh object. The step binds both the
+  -- predecessor at level x and the hypothesis at level x + 1.
+  RbNNatElim : ⟦ E ⟧⇐ [ ↑ NVar x ∷ VNat ]ₐ ⇝ W′ → ⌈ W′ ⌉ᵗʸ 1 + x ≡ᵣ A
+      → ⟦ E ⟧⇐ [ VZero ]ₐ ⇝ V → ⌈ ↓ t ∷ V ⌉ x ≡ᵣ a
+      → ⟦ E ⟧⇐ [ VSucc (↑ NVar x ∷ VNat) ]ₐ ⇝ W
+      → ⟦ e ⟧⇐ [ ↑ NVar x ∷ VNat ,, ↑ NVar (1 + x) ∷ W′ ]ₐ ⇝ u
+      → ⌈ ↓ u ∷ W ⌉ 2 + x ≡ᵣ b
+      → ⌈ n ⌉ⁿ x ≡ᵣ c
+      → ⌈ NNatElim E t e n ⌉ⁿ x ≡ᵣ NatElim A a b c
   -- Convert the variable’s level y to a de Bruijn index at depth x.
   RbNVar : ⌈ NVar {ι} y ⌉ⁿ x ≡ᵣ Var (x ∸ (1 + y))
   RbNFst : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ NFst n ⌉ⁿ x ≡ᵣ Fst a
@@ -94,6 +108,7 @@ data ⌈_⌉ᵗʸ_≡ᵣ_ where
   RbId : ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⌈ ↓ t ∷ T ⌉ x ≡ᵣ a → ⌈ ↓ u ∷ T ⌉ x ≡ᵣ b
       → ⌈ VId T t u ⌉ᵗʸ x ≡ᵣ Id A a b
   RbLift : ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⌈ VLift T ⌉ᵗʸ x ≡ᵣ LiftT A
+  RbNat : ⌈ VNat ⌉ᵗʸ x ≡ᵣ Nat
   RbU : ⌈ T ⌉ᵗʸ x ≡ᵣ X → ⌈ VU T ⌉ᵗʸ x ≡ᵣ U X
   RbFree : ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⌈ VFree j T ⌉ᵗʸ x ≡ᵣ Free j A
   RbUniv : ⌈ VUniv {s} l ⌉ᵗʸ x ≡ᵣ Univ l

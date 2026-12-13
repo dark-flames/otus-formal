@@ -75,6 +75,24 @@ tmStability eq (TmRefl Γ⊢a) = TmRefl (tmStability eq Γ⊢a)
 tmStability eq (TmJ A a b P d p) =
   TmJ (tmStability eq A) (tmStability eq a) (tmStability eq b)
       (tmStability eq P) (tmStability eq d) (tmStability eq p)
+tmStability ⊢Γ≡Δ (TmNat ⊢Γ) = let
+    ⊢Δ = proj₂ (ctxEqWf ⊢Γ≡Δ)
+  in TmNat ⊢Δ
+tmStability ⊢Γ≡Δ (TmZero ⊢Γ) = let
+    ⊢Δ = proj₂ (ctxEqWf ⊢Γ≡Δ)
+  in TmZero ⊢Δ
+tmStability ⊢Γ≡Δ (TmSucc Γ⊢a∷Nat) = let
+    Δ⊢a∷Nat = tmStability ⊢Γ≡Δ Γ⊢a∷Nat
+  in TmSucc Δ⊢a∷Nat
+tmStability ⊢Γ≡Δ (TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷ℕ) = let
+    ⊢Γ , ⊢Δ = ctxEqWf ⊢Γ≡Δ
+    ⊢Γ◁ℕ≡ⱼΔ◁ℕ = ctxEqExtRefl ⊢Γ≡Δ (tyNat ⊢Γ) (tyNat ⊢Δ)
+    Δ◁ℕ⊢A = tyStability ⊢Γ◁ℕ≡ⱼΔ◁ℕ Γ◁ℕ⊢A
+    ⊢Γ◁ℕ◁A≡ⱼΔ◁ℕ◁A = ctxEqExtRefl ⊢Γ◁ℕ≡ⱼΔ◁ℕ Γ◁ℕ⊢A Δ◁ℕ⊢A
+    Δ⊢a∷A[id◀Z] = tmStability ⊢Γ≡Δ Γ⊢a∷A[id◀Z]
+    Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] = tmStability ⊢Γ◁ℕ◁A≡ⱼΔ◁ℕ◁A Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]
+    Δ⊢c∷Nat = tmStability ⊢Γ≡Δ Γ⊢c∷ℕ
+  in TmNatElim Δ◁ℕ⊢A Δ⊢a∷A[id◀Z] Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] Δ⊢c∷Nat
 tmStability eq (TmLiftT p) = TmLiftT (tmStability eq p)
 tmStability eq (TmQuote p) = TmQuote (tmStability eq p)
 tmStability eq (TmSplice p q) = TmSplice (tyStability eq p) (tmStability eq q)
@@ -151,6 +169,19 @@ tmEqStability ⊢Γ≡Δ eq with eq
 ...| TmEqJ A a b P d p =
   TmEqJ (tmEqStability ⊢Γ≡Δ A) (tmEqStability ⊢Γ≡Δ a) (tmEqStability ⊢Γ≡Δ b)
         (tmEqStability ⊢Γ≡Δ P) (tmEqStability ⊢Γ≡Δ d) (tmEqStability ⊢Γ≡Δ p)
+...| TmEqSucc Γ⊢a≡b∷Nat = let
+    Δ⊢a≡b∷Nat = tmEqStability ⊢Γ≡Δ Γ⊢a≡b∷Nat
+  in TmEqSucc Δ⊢a≡b∷Nat
+...| TmEqNatElim Γ◁ℕ⊢A₁ Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat = let
+    ⊢Γ , ⊢Δ = ctxEqWf ⊢Γ≡Δ
+    ⊢Γ◁ℕ≡ⱼΔ◁ℕ = ctxEqExtRefl ⊢Γ≡Δ (tyNat ⊢Γ) (tyNat ⊢Δ)
+    Δ◁ℕ⊢A₁ = tyStability ⊢Γ◁ℕ≡ⱼΔ◁ℕ Γ◁ℕ⊢A₁
+    ⊢Γ◁ℕ◁A₁≡ⱼΔ◁ℕ◁A₁ = ctxEqExtRefl ⊢Γ◁ℕ≡ⱼΔ◁ℕ Γ◁ℕ⊢A₁ Δ◁ℕ⊢A₁
+    Δ◁ℕ⊢A₁≡A₂ = tyEqStability ⊢Γ◁ℕ≡ⱼΔ◁ℕ Γ◁ℕ⊢A₁≡A₂
+    Δ⊢a₁≡a₂∷A₁[id◀Z] = tmEqStability ⊢Γ≡Δ Γ⊢a₁≡a₂∷A₁[id◀Z]
+    Δ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] = tmEqStability ⊢Γ◁ℕ◁A₁≡ⱼΔ◁ℕ◁A₁ Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]
+    Δ⊢c₁≡c₂∷Nat = tmEqStability ⊢Γ≡Δ Γ⊢c₁≡c₂∷Nat
+  in TmEqNatElim Δ◁ℕ⊢A₁ Δ◁ℕ⊢A₁≡A₂ Δ⊢a₁≡a₂∷A₁[id◀Z] Δ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Δ⊢c₁≡c₂∷Nat
 ...| TmEqLiftT p = TmEqLiftT (tmEqStability ⊢Γ≡Δ p)
 ...| TmEqQuote p = TmEqQuote (tmEqStability ⊢Γ≡Δ p)
 ...| TmEqSplice p q = TmEqSplice (tyStability ⊢Γ≡Δ p) (tmEqStability ⊢Γ≡Δ q)
@@ -163,6 +194,18 @@ tmEqStability ⊢Γ≡Δ eq with eq
 ...| TmEqIdSubst A a b Γ⊢γ = TmEqIdSubst A a b (sbStability ⊢Γ≡Δ Γ⊢γ)
 ...| TmEqReflSubst a Γ⊢γ = TmEqReflSubst a (sbStability ⊢Γ≡Δ Γ⊢γ)
 ...| TmEqJSubst t s = TmEqJSubst t (sbStability ⊢Γ≡Δ s)
+...| TmEqNatSubst Γ⊢γ⇒Ξ = let
+    Δ⊢γ⇒Ξ = sbStability ⊢Γ≡Δ Γ⊢γ⇒Ξ
+  in TmEqNatSubst Δ⊢γ⇒Ξ
+...| TmEqZeroSubst Γ⊢γ⇒Ξ = let
+    Δ⊢γ⇒Ξ = sbStability ⊢Γ≡Δ Γ⊢γ⇒Ξ
+  in TmEqZeroSubst Δ⊢γ⇒Ξ
+...| TmEqSuccSubst Ξ⊢Succ-a∷ℕ Γ⊢γ⇒Ξ = let
+    Δ⊢γ⇒Ξ = sbStability ⊢Γ≡Δ Γ⊢γ⇒Ξ
+  in TmEqSuccSubst Ξ⊢Succ-a∷ℕ Δ⊢γ⇒Ξ
+...| TmEqNatElimSubst Ξ⊢NatElim∷A[id◀c] Γ⊢γ⇒Ξ = let
+    Δ⊢γ⇒Ξ = sbStability ⊢Γ≡Δ Γ⊢γ⇒Ξ
+  in TmEqNatElimSubst Ξ⊢NatElim∷A[id◀c] Δ⊢γ⇒Ξ
 ...| TmEqLiftTSubst p q = TmEqLiftTSubst p (sbStability ⊢Γ≡Δ q)
 ...| TmEqQuoteSubst p q = TmEqQuoteSubst p (sbStability ⊢Γ≡Δ q)
 ...| TmEqSpliceSubst p q r = TmEqSpliceSubst p q (sbStability ⊢Γ≡Δ r)
@@ -174,6 +217,23 @@ tmEqStability ⊢Γ≡Δ eq with eq
 ...| TmEqBindSubst p q r u v = TmEqBindSubst p q r u (sbStability ⊢Γ≡Δ v)
 ...| TmEqIdBeta A a P d =
   TmEqIdBeta (tmStability ⊢Γ≡Δ A) (tmStability ⊢Γ≡Δ a) (tmStability ⊢Γ≡Δ P) (tmStability ⊢Γ≡Δ d)
+...| TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = let
+    ⊢Γ , ⊢Δ = ctxEqWf ⊢Γ≡Δ
+    ⊢Γ◁ℕ≡ⱼΔ◁ℕ = ctxEqExtRefl ⊢Γ≡Δ (tyNat ⊢Γ) (tyNat ⊢Δ)
+    Δ◁ℕ⊢A = tyStability ⊢Γ◁ℕ≡ⱼΔ◁ℕ Γ◁ℕ⊢A
+    ⊢Γ◁ℕ◁A≡ⱼΔ◁ℕ◁A = ctxEqExtRefl ⊢Γ◁ℕ≡ⱼΔ◁ℕ Γ◁ℕ⊢A Δ◁ℕ⊢A
+    Δ⊢a∷A[id◀Z] = tmStability ⊢Γ≡Δ Γ⊢a∷A[id◀Z]
+    Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] = tmStability ⊢Γ◁ℕ◁A≡ⱼΔ◁ℕ◁A Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]
+  in TmEqNatElimZero Δ◁ℕ⊢A Δ⊢a∷A[id◀Z] Δ◁ℕ◁A⊢b∷A[drop2◀SVar1]
+...| TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷ℕ = let
+    ⊢Γ , ⊢Δ = ctxEqWf ⊢Γ≡Δ
+    ⊢Γ◁ℕ≡ⱼΔ◁ℕ = ctxEqExtRefl ⊢Γ≡Δ (tyNat ⊢Γ) (tyNat ⊢Δ)
+    Δ◁ℕ⊢A = tyStability ⊢Γ◁ℕ≡ⱼΔ◁ℕ Γ◁ℕ⊢A
+    ⊢Γ◁ℕ◁A≡ⱼΔ◁ℕ◁A = ctxEqExtRefl ⊢Γ◁ℕ≡ⱼΔ◁ℕ Γ◁ℕ⊢A Δ◁ℕ⊢A
+    Δ⊢a∷A[id◀Z] = tmStability ⊢Γ≡Δ Γ⊢a∷A[id◀Z]
+    Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] = tmStability ⊢Γ◁ℕ◁A≡ⱼΔ◁ℕ◁A Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]
+    Δ⊢c∷Nat = tmStability ⊢Γ≡Δ Γ⊢c∷ℕ
+  in TmEqNatElimSucc Δ◁ℕ⊢A Δ⊢a∷A[id◀Z] Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] Δ⊢c∷Nat
 ...| TmEqSpliceBeta p = TmEqSpliceBeta (tmStability ⊢Γ≡Δ p)
 ...| TmEqForceBeta p = TmEqForceBeta (tmStability ⊢Γ≡Δ p)
 ...| TmEqBindBeta p q r u = TmEqBindBeta (tyStability ⊢Γ≡Δ p) (tyStability ⊢Γ≡Δ q) (tmStability ⊢Γ≡Δ r) (tmStability ⊢Γ≡Δ u)

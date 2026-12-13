@@ -2,6 +2,7 @@
 module Otus.TwoLevel.Semantics.Soundness where
 
 open import Otus.TwoLevel.Semantics.Soundness.Weakening public
+open import Otus.TwoLevel.Semantics.Soundness.Nat public
 open import Otus.TwoLevel.Semantics.Soundness.Relation public
 open import Otus.TwoLevel.Semantics.Soundness.Stability public
 open import Otus.TwoLevel.Semantics.Soundness.Coherence public

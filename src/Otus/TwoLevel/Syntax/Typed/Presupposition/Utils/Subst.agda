@@ -39,6 +39,15 @@ sectionEq Γ⊢A Γ⊢a≡b∷A = let
     Γ⊢a≡b∷A[id] = TmEqConv Γ⊢a≡b∷A (tyEqSym Γ⊢A[id]≡A)
   in SbEqExt (sbEqRefl (SbId ⊢Γ)) Γ⊢A Γ⊢a≡b∷A[id]
 
+natVarᶻ : ⊢ Γ  → Γ ◁ Nat ⊢ Var 0 ∷ Nat
+natVarᶻ ⊢Γ = let
+    Γ⊢ℕ = tyNat ⊢Γ
+  in TmTyConv (TmVarᶻ Γ⊢ℕ) (tyEqNatSubst (display Γ⊢ℕ))
+
+natVarˢ : Γ ⊢ Var x ∷ Nat → Γ ⊢ A
+    → Γ ◁ A ⊢ Var (suc x) ∷ Nat
+natVarˢ Γ⊢Var-x∷ℕ Γ⊢A = TmTyConv (TmVarˢ Γ⊢Var-x∷ℕ Γ⊢A) (tyEqNatSubst (display Γ⊢A))
+
 drop2 : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ◁ A ◁ B ⊢ drop 2 ⇒ Γ
 drop2 Γ⊢A Γ◁A⊢B = SbDropˢ (display Γ⊢A) Γ◁A⊢B
 

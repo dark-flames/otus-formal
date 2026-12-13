@@ -3,6 +3,7 @@ module Otus.TwoLevel.Semantics.Completeness.Relation.Univ where
 
 open import Otus.Utils
 open import Otus.TwoLevel.Syntax.Untyped
+open import Otus.TwoLevel.Semantics.Completeness.Relation.Nat
 open import Otus.TwoLevel.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Completeness.Relation.PER
@@ -60,6 +61,7 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → ∀ {s} → Rel (Dom s) 0
 
   -- data Types : ∀ {s} → Rel (Dom s) 0ℓ
   data Types where
+    PERUnivNat : VNat ~ VNat ∈ᵣ Types
     PERUnivSig₀ : VSig₀ {ι} ~ VSig₀ ∈ᵣ Types
     PERUnivSig₁ : A ~ B ∈ᵣ Types → VSig₁ A ~ VSig₁ B ∈ᵣ Types
     PERUnivSigma : (dom : A ~ B ∈ᵣ Types)
@@ -82,6 +84,7 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → ∀ {s} → Rel (Dom s) 0
       → VPi π A E ~ VPi π B F ∈ᵣ Types
 
   -- El : ∀ {s} {A B : Dom s} → A ~ B ∈ᵣ Types → Rel (Dom s) 0ℓ
+  El PERUnivNat = PERNat
   El PERUnivSig₀ = PEREmpty
   -- Nonempty records are compared by their projections. In the
   -- dependent case the first projections determine the second PER.
@@ -122,7 +125,7 @@ private
   El : ∀ {i s} {A B : Dom s} → A ~ B ∈ᵣ Ty i → Rel (Dom s) 0ℓ
   El {i} = At.El (univ i)
 
-open Layer using (PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivNe; PERUnivPi; PERUnivUniv)
+open Layer using (PERUnivNat; PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivNe; PERUnivPi; PERUnivUniv)
 open Related
 
 -- A shared endpoint fixes the element relation even if its typing evidence
@@ -152,6 +155,7 @@ coherentₗ (PERUnivLift p) (PERUnivLift q) (PERQuote h) = PERQuote (coherentₗ
 coherentₗ (PERUnivLift p) (PERUnivLift q) (PERLiftNe n h) = PERLiftNe n (coherentₗ p q h)
 coherentₗ (PERF p) (PERF q) (returns h) = returns (coherentₗ p q h)
 coherentₗ (PERF p) (PERF q) (blocked n) = blocked n
+coherentₗ PERUnivNat PERUnivNat r = r
 coherentₗ PERUnivSig₀ PERUnivSig₀ r = r
 coherentₗ (PERUnivSig₁ p) (PERUnivSig₁ q) (a , b , l , r , h) =
   a , b , l , r , coherentₗ p q h
@@ -193,6 +197,7 @@ coherentᵣ (PERUnivLift p) (PERUnivLift q) (PERQuote h) = PERQuote (coherentᵣ
 coherentᵣ (PERUnivLift p) (PERUnivLift q) (PERLiftNe n h) = PERLiftNe n (coherentᵣ p q h)
 coherentᵣ (PERF p) (PERF q) (returns h) = returns (coherentᵣ p q h)
 coherentᵣ (PERF p) (PERF q) (blocked n) = blocked n
+coherentᵣ PERUnivNat PERUnivNat r = r
 coherentᵣ PERUnivSig₀ PERUnivSig₀ r = r
 coherentᵣ (PERUnivSig₁ p) (PERUnivSig₁ q) (a , b , l , r , h) =
   a , b , l , r , coherentᵣ p q h
@@ -247,6 +252,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
   symEl (PERUnivLift p) (PERLiftNe n h) = PERLiftNe (~-sym Ne n) (symEl p h)
   symEl (PERF p) (returns h) = returns (symEl p h)
   symEl (PERF p) (blocked n) = blocked (~-sym Ne n)
+  symEl PERUnivNat = ~-sym ⟦Nat⟧
   symEl PERUnivSig₀ PERNil = PERNil
   symEl PERUnivSig₀ (PEREmptyNe n) = PEREmptyNe (~-sym Ne n)
   symEl (PERUnivSig₁ p) (a , b , l , r , h) = b , a , r , l , symEl p h
@@ -274,6 +280,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
   transEl (PERUnivLift p) (PERLiftNe a h) (PERLiftNe b k) = PERLiftNe (~-trans Ne a b) (transEl p h k)
   transEl (PERF p) (returns h) (returns k) = returns (transEl p h k)
   transEl (PERF p) (blocked a) (blocked b) = blocked (~-trans Ne a b)
+  transEl PERUnivNat = ~-trans ⟦Nat⟧
   transEl PERUnivSig₀ PERNil PERNil = PERNil
   transEl PERUnivSig₀ (PEREmptyNe n) (PEREmptyNe m) = PEREmptyNe (~-trans Ne n m)
   transEl (PERUnivSig₁ p) (a , _ , l , m , h) (_ , b , m′ , r , h′)
@@ -313,6 +320,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
     PERUnivId (symTy dom) (lawsEl (symTy dom)) (flipEl dom a) (flipEl dom b)
   symTy (PERUnivLift p) = PERUnivLift (symTy p)
   symTy (PERF p) = PERF (symTy p)
+  symTy PERUnivNat = PERUnivNat
   symTy PERUnivSig₀ = PERUnivSig₀
   symTy (PERUnivSig₁ p) = PERUnivSig₁ (symTy p)
   symTy (PERUnivSigma p f) = PERUnivSigma (symTy p) λ r → let s = f (unflipEl p r)
@@ -331,6 +339,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
   flipEl (PERUnivLift p) (PERLiftNe n h) = PERLiftNe (~-sym Ne n) (flipEl p h)
   flipEl (PERF p) (returns h) = returns (flipEl p h)
   flipEl (PERF p) (blocked n) = blocked (~-sym Ne n)
+  flipEl PERUnivNat = symEl PERUnivNat
   flipEl PERUnivSig₀ = symEl PERUnivSig₀
   flipEl (PERUnivSig₁ p) (a , b , l , r , h) = b , a , r , l , flipEl p h
   flipEl (PERUnivSigma p f) (a , b , c , d , l , r , h , k) = let
@@ -353,6 +362,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
   unflipEl (PERUnivLift p) (PERLiftNe n h) = PERLiftNe (~-sym Ne n) (unflipEl p h)
   unflipEl (PERF p) (returns h) = returns (unflipEl p h)
   unflipEl (PERF p) (blocked n) = blocked (~-sym Ne n)
+  unflipEl PERUnivNat = symEl PERUnivNat
   unflipEl PERUnivSig₀ = symEl PERUnivSig₀
   unflipEl (PERUnivSig₁ p) (a , b , l , r , h) = b , a , r , l , unflipEl p h
   unflipEl (PERUnivSigma p f) (a , b , c , d , l , r , h , k) = let
@@ -378,6 +388,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
                                (transEl r (coherentₗ p r b) (coherentᵣ q r b′))
   transTy (PERUnivLift p) (PERUnivLift q) = PERUnivLift (transTy p q)
   transTy (PERF p) (PERF q) = PERF (transTy p q)
+  transTy PERUnivNat PERUnivNat = PERUnivNat
   transTy PERUnivSig₀ PERUnivSig₀ = PERUnivSig₀
   transTy (PERUnivSig₁ p) (PERUnivSig₁ q) = PERUnivSig₁ (transTy p q)
   transTy (PERUnivSigma dom cod) (PERUnivSigma dom′ cod′) = let
@@ -431,6 +442,7 @@ liftTypes (PERUnivId dom _ a b) = let larger = liftTypes dom
   in idCode larger (coherentₗ dom larger a) (coherentₗ dom larger b)
 liftTypes (PERUnivLift p) = PERUnivLift (liftTypes p)
 liftTypes (PERF p) = PERF (liftTypes p)
+liftTypes PERUnivNat = PERUnivNat
 liftTypes PERUnivSig₀ = PERUnivSig₀
 liftTypes (PERUnivSig₁ p) = PERUnivSig₁ (liftTypes p)
 liftTypes (PERUnivSigma dom cod) = let larger = liftTypes dom

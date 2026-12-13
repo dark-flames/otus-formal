@@ -48,6 +48,11 @@ quoteCong refl refl (RbPair l L a b) (RbPair r R c d) = let
   in cong₂ Pair (quoteCong (cong₂ ↓_∷_ x refl) refl a c) (quoteCong (cong₂ ↓_∷_ y W′) refl b d)
 quoteCong refl refl RbRefl RbRefl = refl
 quoteCong refl refl (RbNId n) (RbNId m) = quoteNeCong refl refl n m
+quoteCong refl refl RbZero RbZero = refl
+quoteCong refl refl (RbSucc p₁) (RbSucc p₂) =
+  cong Succ (quoteCong refl refl p₁ p₂)
+quoteCong refl refl (RbNNat p₁) (RbNNat p₂) =
+  quoteNeCong refl refl p₁ p₂
 quoteCong refl refl (RbQuote x) (RbQuote y) = cong Quote (quoteCong refl refl x y)
 quoteCong refl refl (RbNLift x) (RbNLift y) = quoteNeCong refl refl x y
 quoteCong refl refl (RbThunk f a) (RbThunk g b) =
@@ -76,6 +81,17 @@ quoteNeCong refl refl (RbNLet A X a p k) (RbNLet B Y b q l) = let
     body = quoteCong (cong₂ ↓_∷_ (appCong refl refl p q) refl) refl k l
   in cong₄ (Bind _) (quoteTyCong refl refl A B) (quoteTyCong refl refl X Y)
                     (quoteNeCong refl refl a b) (cong (Lam computation) body)
+quoteNeCong refl refl (RbNNatElim p₁ q₁ r₁ s₁ t₁ u₁ v₁ w₁) (RbNNatElim p₂ q₂ r₂ s₂ t₂ u₂ v₂ w₂) = let
+    UxEq = evalClosureCong refl refl p₁ p₂
+    U0Eq = evalClosureCong refl refl r₁ r₂
+    argEq = cong₂ [_,,_]ₐ refl (cong₂ ↑_∷_ refl UxEq)
+    uEq = evalClosureCong refl argEq u₁ u₂
+    USEq = evalClosureCong refl refl t₁ t₂
+    A₁≡A₂ = quoteTyCong UxEq refl q₁ q₂
+    a₁≡a₂ = quoteCong (cong₂ ↓_∷_ refl U0Eq) refl s₁ s₂
+    b₁≡b₂ = quoteCong (cong₂ ↓_∷_ uEq USEq) refl v₁ v₂
+    c₁≡c₂ = quoteNeCong refl refl w₁ w₂
+  in cong₄ NatElim A₁≡A₂ a₁≡a₂ b₁≡b₂ c₁≡c₂
 quoteNeCong refl refl RbNVar RbNVar = refl
 quoteNeCong refl refl (RbNApp p₁ q₁) (RbNApp p₂ q₂) =
   cong₂ (λ f a → f ∙[ _ ] a) (quoteNeCong refl refl p₁ p₂) (quoteCong refl refl q₁ q₂)
@@ -92,6 +108,7 @@ quoteTyCong refl refl (RbPi p₁ q₁ r₁) (RbPi p₂ q₂ r₂) = let
 quoteTyCong refl refl (RbId A a b) (RbId A′ a′ b′) =
   cong₃ Id (quoteTyCong refl refl A A′) (quoteCong refl refl a a′) (quoteCong refl refl b b′)
 quoteTyCong refl refl (RbLift x) (RbLift y) = cong LiftT (quoteTyCong refl refl x y)
+quoteTyCong refl refl RbNat RbNat = refl
 quoteTyCong refl refl (RbU x) (RbU y) = cong U (quoteTyCong refl refl x y)
 quoteTyCong refl refl (RbFree a) (RbFree b) = cong (Free _) (quoteTyCong refl refl a b)
 quoteTyCong refl refl RbUniv RbUniv = refl

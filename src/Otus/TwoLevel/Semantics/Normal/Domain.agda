@@ -32,6 +32,7 @@ data Closure (s : Sort) : Set where
 
 data Arguments : Set where
   [_]ₐ : ∀ {ι} → Bound ι → Arguments
+  [_,,_]ₐ : Object → Object → Arguments
 
 data Dom where
   VUniv : ∀ {s} → Universe → Dom s
@@ -48,6 +49,8 @@ data Dom where
 
   VId : Object → Object → Object → Object
   VRefl : Object
+  VNat VZero : Object
+  VSucc : Object → Object
   VLift VQuote : Object → Value
 
   VPi  : ∀ {ι s} → Arrow ι s → Bound ι → Closure s → Dom s
@@ -63,6 +66,7 @@ data Neutral where
   NFst NSnd : ∀ {ι} → Neutral (bindable ι) → Neutral (bindable ι)
   NSplice : Neutral val → Neutral obj
   NJ : Object → Object → Normal obj → Neutral obj → Neutral obj
+  NNatElim : Closure obj → Object → Closure obj → Neutral obj → Neutral obj
   NForce : Neutral val → Neutral cmp
   NApp : ∀ {ι s} → Arrow ι s → Neutral s → Normal (bindable ι) → Neutral s
   NLet : ℕ → Value → Computation → Neutral cmp → Computation → Neutral cmp

@@ -21,7 +21,7 @@ private
     E e : Closure _
     ρ ρ₁ ρ₂ ρ₃ : Env
 
-infix 6 ↑_⇝_ ⟦_⟧ˢ_⇝_ ⟦_⟧_⇝_ ⟦_⟧⇐_⇝_ App⟨_∣_⟩⇝_
+infix 6 ↑_⇝_ ⟦_⟧ˢ_⇝_ ⟦_⟧_⇝_ ⟦_⟧⇐_⇝_ App⟨_∣_⟩⇝_ NatElim⟨_∣_∣_∣_⟩⇝_
 
 data ∥_∥≡_ : Env → ℕ → Set
 data ↑_⇝_ : Context → Env → Set
@@ -32,6 +32,7 @@ data  ⟦_⟧⇐_⇝_ : ∀ {s} → Closure s → Arguments → Dom s → Set
 -- Eliminators
 data Split : ∀ {ι} → Bound ι → Bound ι → Bound ι → Set
 data App⟨_∣_⟩⇝_ : ∀ {s ι} → Dom s → Bound ι → Dom s → Set
+data NatElim⟨_∣_∣_∣_⟩⇝_ : Closure obj → Object → Closure obj → Object → Object → Set
 data Spliced : Value → Object → Set
 data Forced : Value → Computation → Set
 
@@ -87,6 +88,12 @@ data  ⟦_⟧_⇝_ where
     → ⟦ Id A a b ⟧ ρ ⇝ T
     → ⟦ P ∙[ object ] a ∙[ object ] Refl ⟧ ρ ⇝ V → ⟦ P ∙[ object ] b ∙[ object ] p ⟧ ρ ⇝ R
     → ⟦ J A a b P d p ⟧ ρ ⇝ ↑ NJ T v (↓ w ∷ V) n ∷ R
+  ETmNat : ⟦ Nat ⟧ ρ ⇝ VNat
+  ETmZero : ⟦ Zero ⟧ ρ ⇝ VZero
+  ETmSucc : ⟦ a ⟧ ρ ⇝ t
+    → ⟦ Succ a ⟧ ρ ⇝ VSucc t
+  ETmNatElim : ⟦ a ⟧ ρ ⇝ t → ⟦ c ⟧ ρ ⇝ u → NatElim⟨ ⟨ A ⟩ ρ ∣ t ∣ ⟨ b ⟩ ρ ∣ u ⟩⇝ v
+    → ⟦ NatElim A a b c ⟧ ρ ⇝ v
   ETmLift : ⟦ A ⟧ ρ ⇝ T → ⟦ LiftT A ⟧ ρ ⇝ VLift T
   ETmQuote : ⟦ a ⟧ ρ ⇝ t → ⟦ Quote a ⟧ ρ ⇝ VQuote t
   ETmSplice : ⟦ a ⟧ ρ ⇝ t → Spliced t u → ⟦ Splice a ⟧ ρ ⇝ u
@@ -108,7 +115,10 @@ data  ⟦_⟧_⇝_ where
 data  ⟦_⟧⇐_⇝_ where
   EClosure₁ : ⟦ a ⟧ ρ ++ t ⇝ u
     → ⟦ ⟨ a ⟩ ρ ⟧⇐ [ t ]ₐ ⇝ u
--- Both projections share a single split. Bound the last field even a
+  EClosure₂ : ⟦ a ⟧ ρ ++ t ++ u ⇝ v
+    → ⟦ ⟨ a ⟩ ρ ⟧⇐ [ t ,, u ]ₐ ⇝ v
+
+-- Both projections share a single split. At the last field even a
 -- neutral scrutinee has the empty record as its suffix.
 data Split where
   ESingle : Split (VTuple₁ t) t VTuple₀
@@ -131,3 +141,10 @@ data Forced where
 data Spliced where
   ESplice : Spliced (VQuote t) t
   ESpliceN : Spliced (↑ n ∷ VLift T) (↑ NSplice n ∷ T)
+
+data NatElim⟨_∣_∣_∣_⟩⇝_ where
+  ENatElimZero : NatElim⟨ E ∣ t ∣ e ∣ VZero ⟩⇝ t
+  ENatElimSucc : NatElim⟨ E ∣ t ∣ e ∣ u ⟩⇝ v → ⟦ e ⟧⇐ [ u ,, v ]ₐ ⇝ w
+    → NatElim⟨ E ∣ t ∣ e ∣ VSucc u ⟩⇝ w
+  ENatElimN : ⟦ E ⟧⇐ [ ↑ n ∷ VNat ]ₐ ⇝ T
+    → NatElim⟨ E ∣ t ∣ e ∣ ↑ n ∷ VNat ⟩⇝ ↑ NNatElim E t e n ∷ T

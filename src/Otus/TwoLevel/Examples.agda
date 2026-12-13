@@ -9,7 +9,10 @@ open import Otus.TwoLevel.Semantics.Normal
 open import Otus.TwoLevel.Semantics.Completeness using (completeness)
 open import Otus.TwoLevel.Semantics.Soundness using (correctness; correctnessTy)
 
--- Check the intensional CBPV counterexamples again in the fused calculus.
+-- All examples use this same syntax, context and normalization theorem.
+import Otus.TwoLevel.Examples.Nat
+import Otus.TwoLevel.Examples.Identity
+import Otus.TwoLevel.Examples.Sigma
 import Otus.TwoLevel.Examples.Computation
 
 open Product

@@ -9,12 +9,13 @@ open import Otus.TwoLevel.Semantics.Completeness.Relation.Univ
 open import Otus.TwoLevel.Semantics.Completeness.Relation.Interpretation
 open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.TwoLevel.Semantics.Soundness.Relation
+open import Otus.TwoLevel.Semantics.Soundness.Nat
 open import Otus.TwoLevel.Semantics.Soundness.Weakening
 
 open Related
 open GluedTy
 open GluedTm
-open Layer using (PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivNe; PERUnivUniv; PERUnivPi)
+open Layer using (PERUnivNat; PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivNe; PERUnivUniv; PERUnivPi)
 open Unit
 open Product
 open PropositionalEq
@@ -74,6 +75,7 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
 
   ty (PERF _) e@(PERF _) (PERF _) t =
     glueTy (formed t) (moveType e (quoteType t)) tt
+  ty PERUnivNat PERUnivNat PERUnivNat t = t
   ty PERUnivSig₀ PERUnivSig₀ PERUnivSig₀ t = t
   ty (PERUnivSig₁ p) e₀@(PERUnivSig₁ e) (PERUnivSig₁ q) t =
     glueTy (formed t) (moveType e₀ (quoteType t)) λ r → let D , view , d = typeData t r
@@ -121,6 +123,8 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
       in ty′ (evalClosureCong refl refl (runₗ l) (runₗ mid)) (evalClosureCong refl refl (runᵣ mid) (runₗ h′))
              (result l) (result mid) (result h′) (c s pp a′)
 
+  tm PERUnivNat PERUnivNat PERUnivNat vw t = glueTm (typed t) (gluedType t)
+    (moveTerm {i = m} PERUnivNat vw (termReadback t)) (natRealRespect vw (termData t))
   tm PERUnivSig₀ PERUnivSig₀ PERUnivSig₀ vw t = glueTm (typed t) (gluedType t)
     (moveTerm {i = m} PERUnivSig₀ vw (termReadback t)) tt
   tm p₀@(PERUnivSig₁ p) e₀@(PERUnivSig₁ e) q₀@(PERUnivSig₁ q) vw@(_ , y , l , r , h) t =

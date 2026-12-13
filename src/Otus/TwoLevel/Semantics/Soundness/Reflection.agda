@@ -9,6 +9,7 @@ open import Otus.TwoLevel.Semantics.Completeness.Relation.Neutral
 open import Otus.Semantics.Completeness.Relation.PER
 open import Otus.TwoLevel.Semantics.Completeness.Relation.Interpretation
 open import Otus.Semantics.Completeness.Relation.Evaluation
+open import Otus.TwoLevel.Semantics.Soundness.Nat
 open import Otus.TwoLevel.Semantics.Soundness.Weakening
 open import Otus.TwoLevel.Semantics.Soundness.Relation
 open import Otus.TwoLevel.Semantics.Soundness.Stability
@@ -18,7 +19,7 @@ open PropositionalEq
 open Related
 open GluedTy
 open GluedTm
-open Layer using (PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivPi; PERUnivNe; PERUnivUniv)
+open Layer using (PERUnivNat; PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivPi; PERUnivNe; PERUnivUniv)
 open Unit
 
 private
@@ -174,6 +175,10 @@ pairNormal dom cod p act r = let
   in Pair a b , RbPair split (runₗ (cod h)) l m , tmEqConv' eq view
 
 reflect : ∀ {u s} {T : Dom s} {W′} → (p : T ~ W′ ∈ ⟦Univ⟧ u) → Reflects p
+reflect PERUnivNat ne a A n = let
+    conv = readTyAt (formed A) (quoteType A) RbNat
+    g = realNeutral (TmTyConv a conv) (neutralEq (tmEqRefl a) conv n)
+  in glueTm a A (λ r → let b , rb , eq = n r in b , RbNNat rb , eq) g
 reflect PERUnivSig₀ ne p A n =
   glueTm p A (λ r → let b , rb , eq = n r in b , RbN₀ rb , eq) tt
 reflect {u} {T = T} P@(PERUnivSig₁ dom) {Γ} {A} {a} {e} ne p realA n =

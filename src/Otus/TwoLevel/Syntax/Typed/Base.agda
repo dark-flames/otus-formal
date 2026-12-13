@@ -20,7 +20,7 @@ private
     A A₁ A₂ B C D : Tm _
     P Q d d′ : Obj
     r r′ : Obj
-    p q f g a a₁ a₂ b b₁ b₂ c : Tm _
+    p q f g a a₁ a₂ b b₁ b₂ c c₁ c₂ : Tm _
 
 infix 6 ⊢_ _⊢_∈ᵤ_ _⊢_≡ⱼ_∈ᵤ_ _⊢_ _⊢_∷_ _⊢_⇒_ ⊢_≡ⱼ_ _⊢_≡ⱼ_ _⊢_≡ⱼ_⇒_ _⊢_≡ⱼ_∷_
 
@@ -102,6 +102,17 @@ data _⊢_∷_ where
     → Γ ⊢ P ∷ Motive A a u₂ → Γ ⊢ d ∷ P ∙[ object ] a ∙[ object ] Refl → Γ ⊢ p ∷ Id A a b
     -- -----------------------------------------------------------
     → Γ ⊢ J A a b P d p ∷ P ∙[ object ] b ∙[ object ] p
+  TmNat : ⊢ Γ
+    → Γ ⊢ Nat ∈ᵤ univ₀
+  TmZero : ⊢ Γ
+    → Γ ⊢ Zero ∷ Nat
+  TmSucc : Γ ⊢ a ∷ Nat
+    → Γ ⊢ Succ a ∷ Nat
+  TmNatElim : Γ ◁ Nat ⊢ A → Γ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ
+    → Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ
+    → Γ ⊢ c ∷ Nat
+    -- -----------------
+    → Γ ⊢ NatElim A a b c ∷ A [ idₛ ◀ c ]ₑ
   TmLiftT : Γ ⊢ A ∈ᵤ u → Γ ⊢ LiftT A ∈ᵤ u
   TmQuote : Γ ⊢ r ∷ A → Γ ⊢ Quote r ∷ LiftT A
   TmSplice : Γ ⊢ A → Γ ⊢ a ∷ LiftT A → Γ ⊢ Splice a ∷ A
@@ -175,6 +186,14 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ P ≡ⱼ Q ∷ Motive A a₁ u₂ → Γ ⊢ d ≡ⱼ d′ ∷ P ∙[ object ] a₁ ∙[ object ] Refl → Γ ⊢ p ≡ⱼ q ∷ Id A a₁ b₁
     -- -----------------------------------------------------------------------------
     → Γ ⊢ J A a₁ b₁ P d p ≡ⱼ J B a₂ b₂ Q d′ q ∷ P ∙[ object ] b₁ ∙[ object ] p
+  TmEqSucc : Γ ⊢ a ≡ⱼ b ∷ Nat
+    → Γ ⊢ Succ a ≡ⱼ Succ b ∷ Nat
+  TmEqNatElim : Γ ◁ Nat ⊢ A₁ ≡ⱼ A₂
+    → Γ ⊢ a₁ ≡ⱼ a₂ ∷ A₁ [ idₛ ◀ Zero ]ₑ
+    → Γ ◁ Nat ◁ A₁ ⊢ b₁ ≡ⱼ b₂ ∷ A₁ [ drop 2 ◀ Succ (Var 1) ]ₑ
+    → Γ ⊢ c₁ ≡ⱼ c₂ ∷ Nat
+    -- -----------------
+    → Γ ⊢ NatElim A₁ a₁ b₁ c₁ ≡ⱼ NatElim A₂ a₂ b₂ c₂ ∷ A₁ [ idₛ ◀ c₁ ]ₑ
   TmEqLiftT : Γ ⊢ A ≡ⱼ B ∈ᵤ u → Γ ⊢ LiftT A ≡ⱼ LiftT B ∈ᵤ u
   TmEqQuote : Γ ⊢ r ≡ⱼ r′ ∷ A → Γ ⊢ Quote r ≡ⱼ Quote r′ ∷ LiftT A
   TmEqSplice : Γ ⊢ A → Γ ⊢ a ≡ⱼ b ∷ LiftT A → Γ ⊢ Splice a ≡ⱼ Splice b ∷ A
@@ -231,6 +250,15 @@ data _⊢_≡ⱼ_∷_ where
   TmEqJSubst : Δ ⊢ J A a b P d p ∷ C → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ J A a b P d p [ γ ]ₑ ≡ⱼ
           J (A [ γ ]ₑ) (a [ γ ]ₑ) (b [ γ ]ₑ) (P [ γ ]ₑ) (d [ γ ]ₑ) (p [ γ ]ₑ) ∷ C [ γ ]ₑ
+  TmEqNatSubst : Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Nat [ γ ]ₑ ≡ⱼ Nat ∷ Univ univ₀
+  TmEqZeroSubst : Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Zero [ γ ]ₑ ≡ⱼ Zero ∷ Nat
+  TmEqSuccSubst : Δ ⊢ Succ a ∷ Nat → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Succ a [ γ ]ₑ ≡ⱼ Succ (a [ γ ]ₑ) ∷ Nat
+  TmEqNatElimSubst : Δ ⊢ NatElim A a b c ∷ A [ idₛ ◀ c ]ₑ → Γ ⊢ γ ⇒ Δ
+    -- -----------------
+    → Γ ⊢ NatElim A a b c [ γ ]ₑ ≡ⱼ NatElim (A [ lift 𝕠 γ ]ₑ) (a [ γ ]ₑ) (b [ lift 𝕠 (lift 𝕠 γ) ]ₑ) (c [ γ ]ₑ) ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
   TmEqLiftTSubst : Δ ⊢ A ∈ᵤ u → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ LiftT A [ γ ]ₑ ≡ⱼ LiftT (A [ γ ]ₑ) ∈ᵤ u
   TmEqQuoteSubst : Δ ⊢ r ∷ A → Γ ⊢ γ ⇒ Δ
@@ -267,6 +295,15 @@ data _⊢_≡ⱼ_∷_ where
   TmEqIdBeta : Γ ⊢ A ∈ᵤ u₁ → Γ ⊢ a ∷ A
     → Γ ⊢ P ∷ Motive A a u₂ → Γ ⊢ d ∷ P ∙[ object ] a ∙[ object ] Refl
     → Γ ⊢ J A a a P d Refl ≡ⱼ d ∷ P ∙[ object ] a ∙[ object ] Refl
+  TmEqNatElimZero : Γ ◁ Nat ⊢ A → Γ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ
+    → Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ
+    -- -----------------
+    → Γ ⊢ NatElim A a b Zero ≡ⱼ a ∷ A [ idₛ ◀ Zero ]ₑ
+  TmEqNatElimSucc : Γ ◁ Nat ⊢ A → Γ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ
+    → Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ
+    → Γ ⊢ c ∷ Nat
+    -- -----------------
+    → Γ ⊢ NatElim A a b (Succ c) ≡ⱼ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ idₛ ◀ (Succ c) ]ₑ
   TmEqSpliceBeta : Γ ⊢ r ∷ A → Γ ⊢ Splice (Quote r) ≡ⱼ r ∷ A
   TmEqForceBeta : Γ ⊢ t ∷ X → Γ ⊢ Force (Thunk t) ≡ⱼ t ∷ X
   TmEqBindBeta : Γ ⊢ A → Γ ⊢ X → Γ ⊢ a ∷ A → Γ ⊢ k ∷ Cont A X

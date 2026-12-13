@@ -50,6 +50,13 @@ sbEqWfCodomain eq with eq
 ...| SbEqDropComp Δ⊢dropX⇒Ξ _ = sbWfCodomain Δ⊢dropX⇒Ξ
 ...| SbEqExtComp Δ⊢δ◀a⇒Ξ _ = sbWfCodomain Δ⊢δ◀a⇒Ξ
 
+sbExtNat : Γ ⊢ γ ⇒ Δ → Γ ⊢ a ∷ Nat
+    → Γ ⊢ γ ◀ a ⇒ Δ ◁ Nat
+sbExtNat Γ⊢γ⇒Δ Γ⊢a∷ℕ = let
+    ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ
+    Γ⊢a∷Nat[γ] = TmTyConv Γ⊢a∷ℕ (tyEqSym (tyEqNatSubst Γ⊢γ⇒Δ))
+  in SbExt Γ⊢γ⇒Δ (tyNat ⊢Δ) Γ⊢a∷Nat[γ]
+
 dropCompEq : Δ ⊢ drop x ⇒ Ξ → Γ ⊢ drop y ⇒ Δ
   → (Γ ⊢ drop (y + x) ⇒ Ξ) ×
     (Γ ⊢ drop x ∘ drop y ≡ⱼ drop (y + x) ⇒ Ξ)
@@ -442,6 +449,38 @@ liftComm {Γ = Γ} {γ = γ} {Δ = Δ} {A = A} {a = a} Γ⊢γ⇒Δ Δ⊢A Δ◁
     sb-≡⟨ SbEqExtComp Γ◁A[γ]⊢lift-γ⇒Δ◁A Γ◁A[γ]⊢drop1◀a[lift-γ]⇒Γ◁A[γ] ⟨∣
       liftAt A γ ∘ (drop 1 ◀ a [ liftAt A γ ]ₑ)
     ∎⇒ Δ ◁ A
+
+drop2SucExpEq : Γ ◁ Nat ⊢ A
+  → Γ ◁ Nat ◁ A ⊢ drop 2 ◀ Succ (Var 1) ≡ⱼ drop 1 ◀ Succ (Var 0) ∘ drop 1 ⇒ Γ ◁ Nat
+drop2SucExpEq {Γ} {A = A} Γ◁ℕ⊢A = let
+    ⊢Γ◁ℕ = tyWfCtx Γ◁ℕ⊢A
+    ⊢Γ , Γ⊢ℕ = ctxExtInversion ⊢Γ◁ℕ
+    Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ = display Γ◁ℕ⊢A
+    Γ◁ℕ⊢drop1⇒Γ = display Γ⊢ℕ
+    Γ◁ℕ⊢Var0∷ℕ = natVarᶻ ⊢Γ
+    Γ◁ℕ⊢SVar0∷ℕ = TmSucc Γ◁ℕ⊢Var0∷ℕ
+    Γ◁ℕ⊢drop1◀SVar0⇒Γ◁ℕ = sbExtNat Γ◁ℕ⊢drop1⇒Γ Γ◁ℕ⊢SVar0∷ℕ
+    open SbEqReason
+    open TmHEqReason
+    Γ◁ℕ◁A⊢SVar0[drop1]≡SVar1∷ℕ[drop1∘drop1] =
+      Γ ◁ Nat ◁ A ⊢begin-heqₗ
+        (Succ (Var 0)) [ drop 1 ]ₑ  ∷ Nat [ drop 1 ∘ drop 1 ]ₑ
+      heq-≡⟨∷  tyEqNatSubst (SbComp Γ◁ℕ⊢drop1⇒Γ Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ)  ∷⟩
+       ( Succ (Var 0)) [ drop 1 ]ₑ  ∷ Nat
+      heq-≡⟨ TmEqSuccSubst Γ◁ℕ⊢SVar0∷ℕ Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ ⟩
+        Succ (Var 0 [ drop 1 ]ₑ)  ∷ Nat
+      heq-≡⟨ TmEqSucc (TmEqConv (TmEqSubstVarDrop Γ◁ℕ⊢Var0∷ℕ Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ) (tyEqNatSubst Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ)) ⟩∣
+        tyNat (ctxExt Γ◁ℕ⊢A) ∣
+        Succ (Var 1)  ∷ Nat
+      ∎
+  in
+    Γ ◁ Nat ◁ A ⊢begin-sb
+      drop 2 ◀ Succ (Var 1)
+    sb-≡⟨ SbEqExt (SbEqDropComp Γ◁ℕ⊢drop1⇒Γ  Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ) Γ⊢ℕ Γ◁ℕ◁A⊢SVar0[drop1]≡SVar1∷ℕ[drop1∘drop1] ⟨
+      (drop 1 ∘ drop 1) ◀ Succ (Var 0) [ drop 1 ]ₑ
+    sb-≡⟨ SbEqExtComp  Γ◁ℕ⊢drop1◀SVar0⇒Γ◁ℕ Γ◁ℕ◁A⊢drop1⇒Γ◁ℕ ⟨∣
+      drop 1 ◀ Succ (Var 0) ∘ drop 1
+    ∎⇒ Γ ◁ Nat
 
 drop2Ext2Eq : ∀ {ι κ} {A a : Entry ι} {B b : Entry κ} → Γ ⊢ γ ◀ a ◀ b ⇒ Δ ◁ A ◁ B
     → Γ ⊢ drop 2 ∘ γ ◀ a ◀ b ≡ⱼ γ ⇒ Δ

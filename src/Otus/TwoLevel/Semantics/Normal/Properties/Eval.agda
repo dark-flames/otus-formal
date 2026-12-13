@@ -35,6 +35,9 @@ splitCong : t₁ ≡ t₂ → Split t₁ u₁ v₁ → Split t₂ u₂ v₂ → 
 appCong : t₁ ≡ t₂ → u₁ ≡ u₂
     → App⟨ t₁ ∣ u₁ ⟩⇝ v₁ → App⟨ t₂ ∣ u₂ ⟩⇝ v₂
     → v₁ ≡ v₂
+natElimCong : E₁ ≡ E₂ → t₁ ≡ t₂ → e₁ ≡ e₂ → u₁ ≡ u₂
+    → NatElim⟨ E₁ ∣ t₁ ∣ e₁ ∣ u₁ ⟩⇝ v₁ → NatElim⟨ E₂ ∣ t₂ ∣ e₂ ∣ u₂ ⟩⇝ v₂
+    → v₁ ≡ v₂
 spliceCong : t₁ ≡ t₂ → Spliced t₁ v₁ → Spliced t₂ v₂ → v₁ ≡ v₂
 forceCong : t₁ ≡ t₂ → Forced t₁ v₁ → Forced t₂ v₂ → v₁ ≡ v₂
 evalCtxCong : Γ₁ ≡ Γ₂
@@ -76,6 +79,15 @@ spliceCong refl ESplice ESplice = refl
 spliceCong refl ESpliceN ESpliceN = refl
 forceCong refl EForce EForce = refl
 forceCong refl EForceN EForceN = refl
+
+-- natElimCong : E₁ ≡ E₂ → t₁ ≡ t₂ → e₁ ≡ e₂ → u₁ ≡ u₂
+--     → NatElim⟨ E₁ ∣ t₁ ∣ e₁ ∣ u₁ ⟩⇝ v₁ → NatElim⟨ E₂ ∣ t₂ ∣ e₂ ∣ u₂ ⟩⇝ v₂
+--     → v₁ ≡ v₂
+natElimCong refl refl refl refl ENatElimZero ENatElimZero = refl
+natElimCong refl refl refl refl (ENatElimSucc p₁ q₁) (ENatElimSucc p₂ q₂) =
+  evalClosureCong refl (cong₂ [_,,_]ₐ refl (natElimCong refl refl refl refl p₁ p₂)) q₁ q₂
+natElimCong refl refl refl refl (ENatElimN p₁) (ENatElimN p₂) =
+  cong (λ x → ↑ NNatElim _ _ _ _ ∷ x) (evalClosureCong refl refl p₁ p₂)
 
 -- evalCtxCong : Γ₁ ≡ Γ₂
 --     → ↑ Γ₁ ⇝ ρ₁ → ↑ Γ₂ ⇝ ρ₂
@@ -132,6 +144,12 @@ evalCong refl refl (ETmJN P d p I D R) (ETmJN P′ d′ q I′ D′ R′) = let
     frame = cong₄ NJ (evalCong refl refl I I′) (evalCong refl refl P P′)
                      base (head (evalCong refl refl p q))
   in cong₂ ↑_∷_ frame (evalCong refl refl R R′)
+evalCong refl refl ETmNat ETmNat = refl
+evalCong refl refl ETmZero ETmZero = refl
+evalCong refl refl (ETmSucc p₁) (ETmSucc p₂) =
+  cong VSucc (evalCong refl refl p₁ p₂)
+evalCong refl refl (ETmNatElim p₁ q₁ r₁) (ETmNatElim p₂ q₂ r₂) =
+  natElimCong refl (evalCong refl refl p₁ p₂) refl (evalCong refl refl q₁ q₂) r₁ r₂
 evalCong refl refl (ETmLift p) (ETmLift q) = cong VLift (evalCong refl refl p q)
 evalCong refl refl (ETmQuote p) (ETmQuote q) = cong VQuote (evalCong refl refl p q)
 evalCong refl refl (ETmSplice p f) (ETmSplice q g) = spliceCong (evalCong refl refl p q) f g
@@ -159,5 +177,8 @@ evalCong refl refl ETmUniv ETmUniv = refl
 --   → t₁ ≡ t₂
 evalClosureCong refl refl (EClosure₁ p₁) (EClosure₁ p₂) =
   evalCong refl refl p₁ p₂
+evalClosureCong refl refl (EClosure₂ p₁) (EClosure₂ p₂) =
+  evalCong refl refl p₁ p₂
+
 appConv : v₁ ≡ v₂ → App⟨ t₁ ∣ u₁ ⟩⇝ v₁ → App⟨ t₁ ∣ u₁ ⟩⇝ v₂
 appConv refl = id

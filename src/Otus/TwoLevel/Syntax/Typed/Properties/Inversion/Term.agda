@@ -145,3 +145,16 @@ bindTmInversion : ∀ {n X t k} → Γ ⊢ Bind n A X t k ∷ T →
     (Γ ⊢ k ∷ Cont A X) × Conversion (_⊢_≡ⱼ_ Γ) X T
 bindTmInversion p = let A , X , t , k , h = P.bindTmInversion (tmFund p)
   in tyErase A , tyErase X , tmErase t , tmErase k , eraseConversion h
+
+succTmInversion : Γ ⊢ Succ a ∷ T → Γ ⊢ a ∷ Nat × Conversion (_⊢_≡ⱼ_ Γ) Nat T
+succTmInversion Γ⊢Sa∷T with P.succTmInversion (tmFund Γ⊢Sa∷T)
+...| Γ⊢a∷Nat , Nat⇒T = tmErase Γ⊢a∷Nat , eraseConversion Nat⇒T
+
+natElimTmInversion : Γ ⊢ NatElim A a b c ∷ T
+    → (Γ ◁ Nat ⊢ A) ×
+      (Γ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ) ×
+      (Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ) ×
+      (Γ ⊢ c ∷ Nat) × Conversion (_⊢_≡ⱼ_ Γ) (A [ idₛ ◀ c ]ₑ) T
+natElimTmInversion Γ⊢elim∷T with P.natElimTmInversion (tmFund Γ⊢elim∷T)
+...| Γ◁ℕ⊢A , Γ⊢a∷A[id◀Z] , Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] , Γ⊢c∷Nat , Ac⇒T =
+  tyErase Γ◁ℕ⊢A , tmErase Γ⊢a∷A[id◀Z] , tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] , tmErase Γ⊢c∷Nat , eraseConversion Ac⇒T

@@ -7,6 +7,7 @@ import Otus.TwoLevel.Syntax.Typed.Presupposition.Base as P
 open import Otus.TwoLevel.Syntax.Typed.Presupposition.Erase
 open import Otus.TwoLevel.Semantics.Soundness.Environment
 open import Otus.TwoLevel.Semantics.Soundness.Conversion
+open import Otus.TwoLevel.Semantics.Soundness.Rules.Nat
 open import Otus.TwoLevel.Semantics.Soundness.Rules.Subst
 open import Otus.TwoLevel.Semantics.Soundness.Rules.Universe
 open import Otus.TwoLevel.Semantics.Soundness.Rules.Sigma
@@ -95,6 +96,13 @@ fundTerm tm with tm
 ...| P.TmJ A a b P d p = PathInduction.term
   (tmErase A) (tmErase a) (tmErase b) (tmErase P) (tmErase d) (tmErase p)
   (fundTerm A) (fundTerm a) (fundTerm b) (fundTerm P) (fundTerm d) (fundTerm p)
+...| P.TmNat _ = natTerm
+...| P.TmZero _ = zeroTerm
+...| P.TmSucc Γ⊢a∷Nat = succTerm (tmErase Γ⊢a∷Nat) (fundTerm Γ⊢a∷Nat)
+...| P.TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =
+  natElimTerm
+    (tyErase Γ◁ℕ⊢A) (tmErase Γ⊢a∷A[id◀Z]) (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (tmErase Γ⊢c∷Nat)
+    (fundType Γ◁ℕ⊢A) (fundTerm Γ⊢a∷A[id◀Z]) (fundTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (fundTerm Γ⊢c∷Nat)
 ...| P.TmLiftT X = liftTerm (tmErase X) (fundTerm X)
 ...| P.TmQuote t = quotationTerm (tmErase t) (fundTerm t)
 ...| P.TmSplice X a = spliceTerm (tyErase X) (tmErase a) (fundType X) (fundTerm a)
@@ -184,6 +192,7 @@ rightPi {π = object} (P.TmEqSubstVarExt _ g) = extPi g
 rightPi (P.TmEqFst₁Beta a) = formedPi a
 rightPi (P.TmEqFstBeta _ _ a _) = formedPi a
 rightPi (P.TmEqSndBeta _ _ _ b) = formedPi b
+rightPi (P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) = formedPi Γ⊢a∷A[id◀Z]
 rightPi (P.TmEqSpliceBeta r) = formedPi r
 rightPi (P.TmEqIdBeta _ _ _ d) = formedPi d
 rightPi (P.TmEqForceBeta t) = formedPi t
@@ -219,6 +228,11 @@ fundEq tmEq with tmEq
 ...| P.TmEqJ A a b P d p = PathInduction.term
   (leftTm A) (leftTm a) (leftTm b) (leftTm P) (leftTm d) (leftTm p)
   (fundEq A) (fundEq a) (fundEq b) (fundEq P) (fundEq d) (fundEq p)
+...| P.TmEqSucc Γ⊢a≡b∷Nat = succTerm (leftTm Γ⊢a≡b∷Nat) (fundEq Γ⊢a≡b∷Nat)
+...| P.TmEqNatElim Γ◁ℕ⊢A₁ _ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat =
+  natElimTerm
+    (tyErase Γ◁ℕ⊢A₁) (leftTm Γ⊢a₁≡a₂∷A₁[id◀Z]) (leftTm Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]) (leftTm Γ⊢c₁≡c₂∷Nat)
+    (fundType Γ◁ℕ⊢A₁) (fundEq Γ⊢a₁≡a₂∷A₁[id◀Z]) (fundEq Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]) (fundEq Γ⊢c₁≡c₂∷Nat)
 ...| P.TmEqLiftT X = liftTerm (leftTm X) (fundEq X)
 ...| P.TmEqQuote t = quotationTerm (leftTm t) (fundEq t)
 ...| P.TmEqSplice X a = spliceTerm (tyErase X) (leftTm a) (fundType X) (fundEq a)
@@ -282,6 +296,14 @@ fundEq tmEq with tmEq
 ...| P.TmEqReflSubst a s =
   termSub (TmRefl (tmErase a)) (sbErase s) (reflTerm (tmErase a) (fundTerm a)) (fundSub s)
 ...| P.TmEqJSubst t s = fundTmSubst t s
+...| Γ⊢ℕγ≡ℕ@(P.TmEqNatSubst _) = equalTerm (TmEqSym (tmEqErase Γ⊢ℕγ≡ℕ)) natTerm
+...| Γ⊢Zγ≡Z@(P.TmEqZeroSubst _) = equalTerm (TmEqSym (tmEqErase Γ⊢Zγ≡Z)) zeroTerm
+...| P.TmEqSuccSubst Δ⊢Sa∷Nat Γ⊢γ⇒Δ =
+  convertTerm
+    (tyEqNatSubst (sbErase Γ⊢γ⇒Δ))
+    (fundTmSubst Δ⊢Sa∷Nat Γ⊢γ⇒Δ)
+...| P.TmEqNatElimSubst Δ⊢elim∷Ac Γ⊢γ⇒Δ =
+  fundTmSubst Δ⊢elim∷Ac Γ⊢γ⇒Δ
 ...| P.TmEqLiftTSubst X g = convertTerm (tyEqUSubst (sbErase g))
   (termSub (TmLiftT (tmErase X)) (sbErase g) (liftTerm (tmErase X) (fundTerm X)) (fundSub g))
 ...| P.TmEqQuoteSubst t g =
@@ -323,6 +345,12 @@ fundEq tmEq with tmEq
 ...| P.TmEqSig₁Eta _ p = fundTerm p
 ...| P.TmEqSigmaEta _ _ p = fundTerm p
 ...| beta@(P.TmEqIdBeta _ _ _ d) = equalTerm (TmEqSym (tmEqErase beta)) (fundTerm d)
+...| Γ⊢elimZ≡a@(P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) =
+  equalTerm (TmEqSym (tmEqErase Γ⊢elimZ≡a)) (fundTerm Γ⊢a∷A[id◀Z])
+...| P.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =
+  natElimTerm
+    (tyErase Γ◁ℕ⊢A) (tmErase Γ⊢a∷A[id◀Z]) (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (TmSucc (tmErase Γ⊢c∷Nat))
+    (fundType Γ◁ℕ⊢A) (fundTerm Γ⊢a∷A[id◀Z]) (fundTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (succTerm (tmErase Γ⊢c∷Nat) (fundTerm Γ⊢c∷Nat))
 ...| eq@(P.TmEqSpliceBeta r) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm r)
 ...| eq@(P.TmEqForceBeta t) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm t)
 ...| P.TmEqBindBeta A X a k =

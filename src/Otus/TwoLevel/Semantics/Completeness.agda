@@ -8,6 +8,7 @@ open import Otus.TwoLevel.Semantics.Completeness.Rules.Sigma public
 open import Otus.TwoLevel.Semantics.Completeness.Rules.Bridge public
 open import Otus.TwoLevel.Semantics.Completeness.Rules.Id public
 open import Otus.TwoLevel.Semantics.Completeness.Rules.J public
+open import Otus.TwoLevel.Semantics.Completeness.Rules.Nat public
 open import Otus.TwoLevel.Semantics.Completeness.Rules.Pi public
 open import Otus.TwoLevel.Semantics.Completeness.Rules.Adjunction public
 open import Otus.TwoLevel.Semantics.Completeness.Fundamental public

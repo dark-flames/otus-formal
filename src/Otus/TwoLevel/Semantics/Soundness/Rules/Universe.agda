@@ -6,6 +6,7 @@ open import Otus.TwoLevel.Syntax
 open import Otus.Semantics.Completeness.Relation.PER using (_~_∈_; _~_∈ᵣ_)
 open import Otus.TwoLevel.Semantics.Normal
 open import Otus.TwoLevel.Semantics.Completeness.Relation.Univ
+open import Otus.TwoLevel.Semantics.Soundness.Nat
 open import Otus.TwoLevel.Semantics.Soundness.Weakening
 open import Otus.TwoLevel.Semantics.Soundness.Relation
 open import Otus.TwoLevel.Semantics.Soundness.Coherence
@@ -24,6 +25,9 @@ private
     T v : Dom _
     u : Universe
 
+natType : Γ ⊢ A ≡ⱼ Nat → RealTy (Layer.PERUnivNat {i = 0}) Γ A
+natType eq = glueTy (proj₁ (tyEqWf eq)) (λ r → Nat , RbNat , tyEqTrans (tyEqSubst₁ eq (wkSub r)) (tyEqNatSubst (wkSub r))) tt
+
 universeType : ∀ u → Γ ⊢ A ≡ⱼ Univ u → RealTy (universeCode (Universe.level u)) Γ A
 universeType (univ i) eq = glueTy (proj₁ (tyEqWf eq))
   (λ r → Univ (univ i) , RbUniv , tyEqTrans (tyEqSubst₁ eq (wkSub r)) (tyEqUSubst (wkSub r))) tt
@@ -32,6 +36,16 @@ inUniverse : ∀ {u s} {T : Dom s} {Γ a A} → (p : T ~ T ∈ ⟦Univ⟧ u) →
   NormalAt Γ a A (↓ T ∷ VUniv u) → Realizer Γ a A T (VUniv u)
 inUniverse {u = univ i} p real a eq norm = realizes (universeCode i) p
   (glueTm a (universeType (univ i) eq) norm (p , real))
+
+natTerm : ValidTerm Γ Nat (Univ univ₀)
+natTerm env = let
+    s = envTyped env
+    eq = TmEqNatSubst s
+    ty = TmSubst (TmNat (sbWfCodomain s)) s
+    base : NormalAt _ Nat (Univ univ₀) (↓ VNat ∷ VUniv univ₀)
+    base = λ r → Nat , RbTy RbNat , tmEqConv' (TmEqNatSubst (wkSub r)) (tyEqUSubst (wkSub r))
+    norm = normalEq (TmEqSym eq) (tyEqSym (tyEqUSubst s)) base
+  in instanceTm ETmUniv ETmNat (inUniverse Layer.PERUnivNat (natType (tyEqNatSubst s)) ty (tyEqUSubst s) norm)
 
 universeTerm : ∀ {s} u → ValidTerm Γ (Univ {s} u) (Univ (lsuc u))
 universeTerm {s = pol} u env = let
@@ -58,6 +72,12 @@ cumTerm {A = A} {u = u} f {Δ} {σ} env with f env
   where
     up : ∀ {s} {T : Dom s} {k b} → ⌈ ↓ T ∷ VUniv u ⌉ k ≡ᵣ b → ⌈ ↓ T ∷ VUniv (lsuc u) ⌉ k ≡ᵣ b
     up (RbTy r) = RbTy r
+
+atNat : Γ ⊢ A ≡ⱼ Nat → NatReal Γ a v → v ~ v ∈ᵣ At.El univ₀ Layer.PERUnivNat → Realizer Γ a A v VNat
+atNat eq n h = let
+    t = natTyped n
+    norm = normalEq (tmEqRefl t) (tyEqSym eq) (natRealNormal n)
+  in realizes {level = univ₀} Layer.PERUnivNat h (glueTm (tmTyConv' t eq) (natType eq) norm n)
 
 readUniverse : ∀ {Δ σ ρ} → GluedEnv Δ Γ σ ρ → TermInstance Δ σ ρ A (Univ u) → ⟦ A ⟧ ρ ⇝ T →
   Σ[ B ∈ Tm _ ] ⌈ T ⌉ᵗʸ (ctxLength Δ) ≡ᵣ B × Δ ⊢ A [ σ ]ₑ ≡ⱼ B ∷ Univ u

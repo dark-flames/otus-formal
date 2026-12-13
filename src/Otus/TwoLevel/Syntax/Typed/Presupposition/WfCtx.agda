@@ -40,6 +40,10 @@ tmWfCtx tm with tm
 ...| TmId Γ⊢A _ _ = tmWfCtx Γ⊢A
 ...| TmRefl Γ⊢a = tmWfCtx Γ⊢a
 ...| TmJ A _ _ _ _ _ = tmWfCtx A
+...| TmNat ⊢Γ = ⊢Γ
+...| TmZero ⊢Γ = ⊢Γ
+...| TmSucc Γ⊢a∷Nat = tmWfCtx Γ⊢a∷Nat
+...| TmNatElim _ _ _ Γ⊢c∷ℕ = tmWfCtx Γ⊢c∷ℕ
 ...| TmLiftT p = tmWfCtx p
 ...| TmQuote p = tmWfCtx p
 ...| TmSplice p q = tyWfCtx p
@@ -82,6 +86,8 @@ tmEqWfCtx tm with tm
 ...| TmEqPi _ Γ⊢A≡B∷U _ = tmEqWfCtx Γ⊢A≡B∷U
 ...| TmEqId A≡B _ _ = tmEqWfCtx A≡B
 ...| TmEqJ A _ _ _ _ _ = tmEqWfCtx A
+...| TmEqSucc Γ⊢a≡b∷Nat = tmEqWfCtx Γ⊢a≡b∷Nat
+...| TmEqNatElim _ _ _ _ Γ⊢c₁≡c₂∷Nat = tmEqWfCtx Γ⊢c₁≡c₂∷Nat
 ...| TmEqLiftT p = tmEqWfCtx p
 ...| TmEqQuote p = tmEqWfCtx p
 ...| TmEqSplice p q = tyWfCtx p
@@ -94,6 +100,10 @@ tmEqWfCtx tm with tm
 ...| TmEqIdSubst _ _ _ Γ⊢γ = sbWfCtx Γ⊢γ
 ...| TmEqReflSubst _ Γ⊢γ = sbWfCtx Γ⊢γ
 ...| TmEqJSubst _ s = sbWfCtx s
+...| TmEqNatSubst Γ⇒Δ = sbWfCtx Γ⇒Δ
+...| TmEqZeroSubst Γ⇒Δ = sbWfCtx Γ⇒Δ
+...| TmEqSuccSubst _ Γ⇒Δ = sbWfCtx Γ⇒Δ
+...| TmEqNatElimSubst _ Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| TmEqLiftTSubst p q = sbWfCtx q
 ...| TmEqQuoteSubst p q = sbWfCtx q
 ...| TmEqSpliceSubst p q r = sbWfCtx r
@@ -104,6 +114,8 @@ tmEqWfCtx tm with tm
 ...| TmEqRetSubst p q = sbWfCtx q
 ...| TmEqBindSubst p q r u v = sbWfCtx v
 ...| TmEqIdBeta A _ _ _ = tmWfCtx A
+...| TmEqNatElimZero _ Γ⊢a∷A _ = tmWfCtx Γ⊢a∷A
+...| TmEqNatElimSucc _ Γ⊢a∷A _ _ = tmWfCtx Γ⊢a∷A
 ...| TmEqSpliceBeta p = tmWfCtx p
 ...| TmEqForceBeta p = tmWfCtx p
 ...| TmEqBindBeta p q r u = tyWfCtx p

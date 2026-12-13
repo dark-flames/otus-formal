@@ -7,13 +7,14 @@ open import Otus.Semantics.Completeness.Relation.PER using (_~_∈_; _~_∈ᵣ_)
 open import Otus.TwoLevel.Semantics.Normal
 open import Otus.TwoLevel.Semantics.Completeness.Relation.Univ
 open import Otus.Semantics.Completeness.Relation.Evaluation
+open import Otus.TwoLevel.Semantics.Soundness.Nat
 open import Otus.TwoLevel.Semantics.Soundness.Weakening
 
 open Product
 open PropositionalEq
 open Unit
 open Related
-open Layer using (PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivUniv; PERUnivPi; PERUnivNe)
+open Layer using (PERUnivNat; PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivUniv; PERUnivPi; PERUnivNe)
 
 private
   variable
@@ -58,6 +59,7 @@ module Interpret (i : ℕ)
   (lower : ∀ {j s} {v w : Dom s} → j <′ i → v ~ w ∈ ⟦Univ⟧ (univ j) → Observations s) where
 
   interpret : ∀ {s} {T W′ : Dom s} → T ~ W′ ∈ ⟦Univ⟧ (univ i) → Observations s
+  interpret PERUnivNat = observe (λ _ _ → ⊤) (λ Γ a _ v → NatReal Γ a v)
   interpret PERUnivSig₀ = observe (λ _ _ → ⊤) (λ _ _ _ _ → ⊤)
   -- Test projections at every weakening and every equal representative.
   -- The view supplies exactly the types used for η readback.

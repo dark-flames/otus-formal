@@ -207,3 +207,25 @@ bindTmInversion (TmCum p) = let A , X , t , k , h = bindTmInversion p
   in A , X , t , k , h then raise
 bindTmInversion (TmTyConv p e) = let A , X , t , k , h = bindTmInversion p
   in A , X , t , k , h then equal e
+
+succTmInversion : Γ ⊢ Succ a ∷ T → Γ ⊢ a ∷ Nat × Conversion (_⊢_≡ⱼ_ Γ) Nat T
+succTmInversion tm with tm
+...| TmSucc Γ⊢a∷Nat = Γ⊢a∷Nat , same
+...| TmCum Γ⊢Sa∈u = let Γ⊢a∷Nat , Nat⇒U = succTmInversion Γ⊢Sa∈u in Γ⊢a∷Nat , Nat⇒U then raise
+...| TmTyConv Γ⊢Sa∷G Γ⊢G≡T = let
+    Γ⊢a∷Nat , Nat⇒G = succTmInversion Γ⊢Sa∷G
+  in Γ⊢a∷Nat , Nat⇒G then equal Γ⊢G≡T
+
+natElimTmInversion : Γ ⊢ NatElim A a b c ∷ T
+    → (Γ ◁ Nat ⊢ A) ×
+      (Γ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ) ×
+      (Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ) ×
+      (Γ ⊢ c ∷ Nat) × Conversion (_⊢_≡ⱼ_ Γ) (A [ idₛ ◀ c ]ₑ) T
+natElimTmInversion tm with tm
+...| TmNatElim Γ◁ℕ⊢A Γ⊢z Γ◁ℕ◁A⊢step Γ⊢c∷Nat = Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , same
+...| TmCum Γ⊢elim∈u = let
+    Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , Ac⇒U = natElimTmInversion Γ⊢elim∈u
+  in Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , Ac⇒U then raise
+...| TmTyConv Γ⊢elim∷G Γ⊢G≡T = let
+    Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , Ac⇒G = natElimTmInversion Γ⊢elim∷G
+  in Γ◁ℕ⊢A , Γ⊢z , Γ◁ℕ◁A⊢step , Γ⊢c∷Nat , Ac⇒G then equal Γ⊢G≡T

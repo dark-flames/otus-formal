@@ -7,6 +7,7 @@ open import Otus.TwoLevel.Semantics.Normal
 open import Otus.TwoLevel.Semantics.Completeness.Relation
 open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.TwoLevel.Semantics.Completeness.Validity
+open import Otus.TwoLevel.Semantics.Completeness.Rules.Nat
 open import Otus.TwoLevel.Semantics.Completeness.Rules.Subst
 
 open import Otus.TwoLevel.Semantics.Completeness.Rules.Pi using (viewPi; piCode; applyLam)
@@ -132,3 +133,41 @@ sigmaSubst {ι = ι} {Δ = Δ} {u = u} {Γ = Γ} {γ = γ} {A = A} {B = B} (_ , 
         liftBody : ∀ {θ θ′ v} {w : Bound ι} → ⟦ γ ⟧ˢ θ ⇝ θ′ → ⟦ ⟨ B ⟩ θ′ ⟧⇐ [ w ]ₐ ⇝ v →
           ⟦ ⟨ B [ liftAt A γ ]ₑ ⟩ θ ⟧⇐ [ w ]ₐ ⇝ v
         liftBody r (EClosure₁ t) = EClosure₁ (ETmSubst (evalLift r) t)
+
+natElimSubst : Δ ◁ Nat ⊨ A ≡ A → Δ ⊨ a ≡ a ∷ A [ idₛ ◀ Zero ]ₑ →
+  Δ ◁ Nat ◁ A ⊨ b ≡ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ → Δ ⊨ c ≡ c ∷ Nat → Γ ⊨ γ ≡ γ ⇒ Δ →
+  Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift 𝕠 γ ]ₑ) (a [ γ ]ₑ) (b [ lift 𝕠 (lift 𝕠 γ) ]ₑ) (c [ γ ]ₑ)
+    ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
+natElimSubst {Δ} {A} {a} {b} {c} {Γ} {γ} (u , dom) (_ , z) (_ , s) (_ , n) g = u , proof
+  where
+    proof : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ →
+      ρ ∣ θ ⊨[ u ] NatElim A a b c [ γ ]ₑ ≡
+        NatElim (A [ lift 𝕠 γ ]ₑ) (a [ γ ]ₑ) (b [ lift 𝕠 (lift 𝕠 γ) ]ₑ) (c [ γ ]ₑ)
+        ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
+    proof {ρ} {θ} env with g env
+    ... | related {ρ′} {θ′} l r e = let
+        module C = Cases dom (z e) s e
+        t = atNat (n e)
+        base = terms (z e)
+        lift₁ : ∀ {w v : Object} → ⟦ ⟨ A ⟩ θ′ ⟧⇐ [ w ]ₐ ⇝ v → ⟦ ⟨ A [ lift 𝕠 γ ]ₑ ⟩ θ ⟧⇐ [ w ]ₐ ⇝ v
+        lift₁ = λ { (EClosure₁ d) → EClosure₁ (ETmSubst (evalLift r) d) }
+        lift₂ : ∀ {w j v} → ⟦ ⟨ b ⟩ θ′ ⟧⇐ [ w ,, j ]ₐ ⇝ v →
+          ⟦ ⟨ b [ lift 𝕠 (lift 𝕠 γ) ]ₑ ⟩ θ ⟧⇐ [ w ,, j ]ₐ ⇝ v
+        lift₂ = λ { (EClosure₂ d) → EClosure₂ (ETmSubst (evalLift (evalLift r)) d) }
+        module NatRec = Elimination u (⟨ A ⟩ ρ′) (⟨ A [ lift 𝕠 γ ]ₑ ⟩ θ) (left base) (right base)
+          (⟨ b ⟩ ρ′) (⟨ b [ lift 𝕠 (lift 𝕠 γ) ]ₑ ⟩ θ)
+          (λ p → let m = C.motive p in related (runₗ m) (lift₁ (runᵣ m)) (result m))
+          C.base (λ p q → let s = C.step p q in related (runₗ s) (lift₂ (runᵣ s)) (result s))
+        ih = NatRec.elim (result t)
+        ty = underSb l r (underSb (ESbExt ESbId (runₗ t)) (ESbExt ESbId (runᵣ t)) (C.family (result t)))
+      in atType ty (related (ETmSubst l (ETmNatElim (runₗ base) (runₗ t) (runₗ ih)))
+                            (ETmNatElim (ETmSubst r (runᵣ base)) (ETmSubst r (runᵣ t)) (runᵣ ih)) (result ih))
+
+succSubst : Δ ⊨ Succ a ≡ Succ a ∷ Nat → Γ ⊨ γ ≡ γ ⇒ Δ → Γ ⊨ Succ a [ γ ]ₑ ≡ Succ (a [ γ ]ₑ) ∷ Nat
+succSubst (_ , p) g = univ₀ , λ env → let
+    s = g env
+    t = atNat (p (result s))
+  in atType natTypes (related (ETmSubst (runₗ s) (runₗ t)) (dist (runᵣ s) (runᵣ t)) (result t))
+  where
+    dist : ∀ {a γ ρ θ v} → ⟦ γ ⟧ˢ ρ ⇝ θ → ⟦ Succ a ⟧ θ ⇝ v → ⟦ Succ (a [ γ ]ₑ) ⟧ ρ ⇝ v
+    dist g (ETmSucc a) = ETmSucc (ETmSubst g a)

@@ -28,6 +28,9 @@ tyPi : Γ ⊢ A → Γ ◁ A ⊢ B
 tyPi (tyJdg u₁ Γ⊢A∈u₁) (tyJdg u₂ Γ◁A⊢B∈u₂) =
     tyJdg (u₁ ⊔ᵤ u₂) (TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₂)
 
+tyNat : ⊢ Γ → Γ ⊢ Nat
+tyNat ⊢Γ = tyJdg univ₀ (TmNat ⊢Γ)
+
 tyUniv : ⊢ Γ → Γ ⊢ Univ {s} u
 tyUniv {u = u} ⊢Γ = tyJdg (lsuc u) (TmUniv ⊢Γ)
 
@@ -75,6 +78,10 @@ tyEqRussel {u = u} = tyEqJdg u
 tyEqPiSubst : Δ ⊢ Pi π A B → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Pi π A B [ γ ]ₑ ≡ⱼ Pi π ( A [ γ ]ₑ ) ( B [ liftAt A γ ]ₑ)
 tyEqPiSubst (tyJdg u Δ⊢PiAB∷U) Γ⊢γ⇒Δ = tyEqJdg u (TmEqPiSubst Δ⊢PiAB∷U Γ⊢γ⇒Δ)
+
+tyEqNatSubst : Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Nat [ γ ]ₑ ≡ⱼ Nat
+tyEqNatSubst Γ⊢γ⇒Δ = tyEqJdg univ₀ (TmEqNatSubst Γ⊢γ⇒Δ)
 
 tyEqSubstSubst : Ξ ⊢ A → Δ ⊢ δ ⇒ Ξ → Γ ⊢ γ ⇒ Δ
     → Γ ⊢  A [ δ ]ₑ [ γ ]ₑ ≡ⱼ A [ δ ∘ γ ]ₑ

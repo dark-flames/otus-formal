@@ -6,12 +6,13 @@ open import Otus.TwoLevel.Syntax
 open import Otus.Semantics.Completeness.Relation.PER using (_~_∈_)
 open import Otus.TwoLevel.Semantics.Normal
 open import Otus.TwoLevel.Semantics.Completeness.Relation.Univ
+open import Otus.TwoLevel.Semantics.Soundness.Nat
 open import Otus.TwoLevel.Semantics.Soundness.Weakening
 open import Otus.TwoLevel.Semantics.Soundness.Relation
 
 open GluedTy
 open GluedTm
-open Layer using (PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivUniv; PERUnivPi; PERUnivNe)
+open Layer using (PERUnivNat; PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma; PERU; PERF; PERUnivUniv; PERUnivPi; PERUnivNe)
 open Product
 open PropositionalEq
 open Unit
@@ -29,6 +30,7 @@ typeChange {u} {s} {Γ = Γ} {A} {B} p eq (glueTy _ read h) = glueTy (proj₂ (t
   where
     change : ∀ {T W′ : Dom s} (p : T ~ W′ ∈ ⟦Univ⟧ u) → Observations.typeShape (gluing p) Γ A →
       Observations.typeShape (gluing p) Γ B
+    change PERUnivNat _ = tt
     change PERUnivSig₀ _ = tt
     change (PERUnivSig₁ dom) h r = let D , view , d = h r
       in D , tyEqTrans (tyEqSym (tyEqSubst₁ eq (wkSub r))) view , d
@@ -51,6 +53,7 @@ typeWeak {u} {s} {Γ = Γ} {A = X} {Δ} {n} p (glueTy A read h) r = glueTy (tySu
   where
     weak : ∀ {T W′ : Dom s} (p : T ~ W′ ∈ ⟦Univ⟧ u) → Observations.typeShape (gluing p) Γ X →
       Observations.typeShape (gluing p) Δ (X [ drop n ]ₑ)
+    weak PERUnivNat _ = tt
     weak PERUnivSig₀ _ = tt
     weak (PERUnivSig₁ dom) h s = let D , view , d = h (wkComp r s)
       in D , tyEqTrans (wkTyComp A r s) view , d
@@ -74,6 +77,7 @@ termChange {u} {s} {Γ = Γ} {a} {b} {A} {B} {v} p eq AB t = glueTm (TmTyConv (p
   where
     change : ∀ {T W′ : Dom s} (p : T ~ W′ ∈ ⟦Univ⟧ u) → RealTm p Γ a A v →
       Observations.termShape (gluing p) Γ b B v
+    change PERUnivNat t = natRealEq (TmEqSym (TmEqConv eq (readTyAt (formed (gluedType t)) (quoteType (gluedType t)) RbNat))) (termData t)
     change PERUnivSig₀ _ = tt
     change (PERUnivSig₁ dom) t r g = let
         d = wkSub r
@@ -115,6 +119,7 @@ termWeak {u} {s} {Γ = Γ} {a} {A} {v} {Δ} {n} p t r = glueTm (TmSubst (typed t
   where
     weak : ∀ {T W′ : Dom s} (p : T ~ W′ ∈ ⟦Univ⟧ u) → RealTm p Γ a A v →
       Observations.termShape (gluing p) Δ (a [ drop n ]ₑ) (A [ drop n ]ₑ) v
+    weak PERUnivNat t = natRealWk (termData t) r
     weak PERUnivSig₀ _ = tt
     weak (PERUnivSig₁ dom) t s g = let
         conv = wkTyComp (tmWfTy (typed t)) r s

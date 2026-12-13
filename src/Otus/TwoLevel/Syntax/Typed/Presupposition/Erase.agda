@@ -50,6 +50,15 @@ tmErase tm with tm
 ...| P.TmRefl Γ⊢a = TmRefl (tmErase Γ⊢a)
 ...| P.TmJ A a b P d p =
   TmJ (tmErase A) (tmErase a) (tmErase b) (tmErase P) (tmErase d) (tmErase p)
+...| P.TmNat ⊢Γ = TmNat (ctxErase ⊢Γ)
+...| P.TmZero ⊢Γ = TmZero (ctxErase ⊢Γ)
+...| P.TmSucc Γ⊢a∷Nat = TmSucc (tmErase Γ⊢a∷Nat)
+...| P.TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =
+  TmNatElim
+    (tyErase Γ◁ℕ⊢A)
+    (tmErase Γ⊢a∷A[id◀Z])
+    (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+    (tmErase Γ⊢c∷Nat)
 ...| P.TmLiftT p = TmLiftT (tmErase p)
 ...| P.TmQuote p = TmQuote (tmErase p)
 ...| P.TmSplice p q = TmSplice (tyErase p) (tmErase q)
@@ -100,6 +109,13 @@ tmEqErase tmEq with tmEq
 ...| P.TmEqId A≡B a≡a′ b≡b′ = TmEqId (tmEqErase A≡B) (tmEqErase a≡a′) (tmEqErase b≡b′)
 ...| P.TmEqJ A a b P d p =
   TmEqJ (tmEqErase A) (tmEqErase a) (tmEqErase b) (tmEqErase P) (tmEqErase d) (tmEqErase p)
+...| P.TmEqSucc Γ⊢a≡b∷Nat = TmEqSucc (tmEqErase Γ⊢a≡b∷Nat)
+...| P.TmEqNatElim _ Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat =
+  TmEqNatElim
+    (tyEqErase Γ◁ℕ⊢A₁≡A₂)
+    (tmEqErase Γ⊢a₁≡a₂∷A₁[id◀Z])
+    (tmEqErase Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1])
+    (tmEqErase Γ⊢c₁≡c₂∷Nat)
 ...| P.TmEqLiftT p = TmEqLiftT (tmEqErase p)
 ...| P.TmEqQuote p = TmEqQuote (tmEqErase p)
 ...| P.TmEqSplice p q = TmEqSplice (tyErase p) (tmEqErase q)
@@ -113,6 +129,10 @@ tmEqErase tmEq with tmEq
   TmEqIdSubst (tmErase Δ⊢A) (tmErase Δ⊢a) (tmErase Δ⊢b) (sbErase Γ⊢γ)
 ...| P.TmEqReflSubst Δ⊢a Γ⊢γ = TmEqReflSubst (tmErase Δ⊢a) (sbErase Γ⊢γ)
 ...| P.TmEqJSubst t s = TmEqJSubst (tmErase t) (sbErase s)
+...| P.TmEqNatSubst Γ⊢γ⇒Δ = TmEqNatSubst (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqZeroSubst Γ⊢γ⇒Δ = TmEqZeroSubst (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqSuccSubst Δ⊢Sa∷Nat Γ⊢γ⇒Δ = TmEqSuccSubst (tmErase Δ⊢Sa∷Nat) (sbErase Γ⊢γ⇒Δ)
+...| P.TmEqNatElimSubst Δ⊢elim∷Ac Γ⊢γ⇒Δ = TmEqNatElimSubst (tmErase Δ⊢elim∷Ac) (sbErase Γ⊢γ⇒Δ)
 ...| P.TmEqLiftTSubst p q = TmEqLiftTSubst (tmErase p) (sbErase q)
 ...| P.TmEqQuoteSubst p q = TmEqQuoteSubst (tmErase p) (sbErase q)
 ...| P.TmEqSpliceSubst p q r = TmEqSpliceSubst (tyErase p) (tmErase q) (sbErase r)
@@ -123,6 +143,14 @@ tmEqErase tmEq with tmEq
 ...| P.TmEqRetSubst p q = TmEqRetSubst (tmErase p) (sbErase q)
 ...| P.TmEqBindSubst p q r u v = TmEqBindSubst (tyErase p) (tyErase q) (tmErase r) (tmErase u) (sbErase v)
 ...| P.TmEqIdBeta A a P d = TmEqIdBeta (tmErase A) (tmErase a) (tmErase P) (tmErase d)
+...| P.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] =
+  TmEqNatElimZero (tyErase Γ◁ℕ⊢A) (tmErase Γ⊢a∷A[id◀Z]) (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+...| P.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷Nat =
+  TmEqNatElimSucc
+    (tyErase Γ◁ℕ⊢A)
+    (tmErase Γ⊢a∷A[id◀Z])
+    (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+    (tmErase Γ⊢c∷Nat)
 ...| P.TmEqSpliceBeta p = TmEqSpliceBeta (tmErase p)
 ...| P.TmEqForceBeta p = TmEqForceBeta (tmErase p)
 ...| P.TmEqBindBeta p q r u = TmEqBindBeta (tyErase p) (tyErase q) (tmErase r) (tmErase u)

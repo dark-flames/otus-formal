@@ -5,7 +5,6 @@ open import Otus.Utils
 open import Otus.Syntax.Untyped
 open import Otus.Syntax.Typed.Base
 open import Otus.Syntax.Typed.Properties.Sigma
-open import Otus.Syntax.Typed.Properties.Identity
 open import Otus.Syntax.Typed.Properties.Reason
 open import Otus.Syntax.Typed.Properties.Utils
 open import Otus.Syntax.Typed.Properties.Presupposition
@@ -19,11 +18,14 @@ open import Otus.Syntax.Typed.Cumulativity
 
 open Product
 
+open import Otus.Syntax.Typed.Properties.Identity
+
 private
   variable
+    π : Arrow _ _
     Γ Δ : Context
     γ γ₁ γ₂ : Substitution
-    f a b A B T : Term
+    f a b A B T : Tm _
 
 private
   substConversion : Γ ⊢ γ ⇒ Δ → Conversion (_⊢_≡ⱼ_ Δ) A B
@@ -34,8 +36,8 @@ private
   convertTm : Conversion (_⊢_≡ⱼ_ Γ) A B → Γ ⊢ a ∷ A → Γ ⊢ a ∷ B
   convertTm = convert TmTyConv TmCum
 
-  piSubstTyping : Δ ⊢ Pi A B ∷ T → Γ ⊢ γ ⇒ Δ
-    → Γ ⊢ Pi (A [ γ ]ₑ) (B [ lift γ ]ₑ) ∷ T [ γ ]ₑ
+  piSubstTyping : Δ ⊢ Pi π A B ∷ T → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Pi π (A [ γ ]ₑ) (B [ liftAt A γ ]ₑ) ∷ T [ γ ]ₑ
   piSubstTyping (TmPi Δ⊢A∈u₁ Δ◁A⊢B∈u₂) Γ⊢γ⇒Δ = let
       Γ◁Aγ⊢liftγ⇒Δ◁A = liftSb Γ⊢γ⇒Δ (tyRussel Δ⊢A∈u₁)
       Γ⊢Aγ∈u₁ = TmTyConv (TmSubst Δ⊢A∈u₁ Γ⊢γ⇒Δ) (tyEqUSubst Γ⊢γ⇒Δ)
@@ -46,6 +48,49 @@ private
     in tmTyConv' (TmCum Γ⊢Pi∈u) (tyEqUSubst Γ⊢γ⇒Δ)
   piSubstTyping (TmTyConv Δ⊢PiAB∷T Δ⊢T≡U) Γ⊢γ⇒Δ =
     TmTyConv (piSubstTyping Δ⊢PiAB∷T Γ⊢γ⇒Δ) (tyEqSubst₁ Δ⊢T≡U Γ⊢γ⇒Δ)
+
+tyLiftT : ∀ {X} → Γ ⊢ X → Γ ⊢ LiftT X
+tyLiftT (tyJdg u x) = tyJdg u (TmLiftT x)
+
+tyU : ∀ {X} → Γ ⊢ X → Γ ⊢ U X
+tyU (tyJdg u x) = tyJdg u (TmU x)
+
+tyFree : ∀ {n A} → Γ ⊢ A → Γ ⊢ Free n A
+tyFree (tyJdg u a) = tyJdg u (TmFree a)
+
+tyEqFree : ∀ {n A B} → Γ ⊢ A ≡ⱼ B → Γ ⊢ Free n A ≡ⱼ Free n B
+tyEqFree (tyEqJdg u e) = tyEqJdg u (TmEqFree e)
+
+tyCont : ∀ {A X} → Γ ⊢ A → Γ ⊢ X → Γ ⊢ Cont A X
+tyCont a x = tyPi a (tySubst x (display a))
+
+tyEqLiftTSubst : ∀ {X} → Δ ⊢ X → Γ ⊢ γ ⇒ Δ → Γ ⊢ LiftT X [ γ ]ₑ ≡ⱼ LiftT (X [ γ ]ₑ)
+tyEqLiftTSubst (tyJdg u x) g = tyEqJdg u (TmEqLiftTSubst x g)
+
+tyEqUSuspend : ∀ {X} → Δ ⊢ X → Γ ⊢ γ ⇒ Δ → Γ ⊢ U X [ γ ]ₑ ≡ⱼ U (X [ γ ]ₑ)
+tyEqUSuspend (tyJdg u x) g = tyEqJdg u (TmEqThunkTySubst x g)
+
+tyEqFreeSubst : ∀ {n A} → Δ ⊢ A → Γ ⊢ γ ⇒ Δ → Γ ⊢ Free n A [ γ ]ₑ ≡ⱼ Free n (A [ γ ]ₑ)
+tyEqFreeSubst (tyJdg u a) g = tyEqJdg u (TmEqFreeSubst a g)
+
+-- Substitution under the continuation crosses a nondependent binder.
+tyEqContSubst : ∀ {A X} → Δ ⊢ A → Δ ⊢ X → Γ ⊢ γ ⇒ Δ →
+  Γ ⊢ Cont A X [ γ ]ₑ ≡ⱼ Cont (A [ γ ]ₑ) (X [ γ ]ₑ)
+tyEqContSubst A X g = let
+    d = display A
+    d′ = display (tySubst A g)
+    l = liftSb g A
+    c = tyEqTrans (tyEqSubstSubst X d l)
+           (tyEqTrans (tyEqSubst₂ X (SbComp d l) (liftDropComm g A)) (tyEqSym (tyEqSubstSubst X g d′)))
+  in tyEqTrans (tyEqPiSubst (tyCont A X) g) (tyEqPi₂ (tySubst A g) c)
+
+forgetArg : ∀ {A : Val} {X : Comp} {a} → Γ ⊢ A → Γ ⊢ X → Γ ⊢ a ∷ A →
+  Γ ⊢ X [ drop 1 ]ₑ [ idₛ ◀ a ]ₑ ≡ⱼ X
+forgetArg A X a = let
+    d = display A
+    s = section A a
+    c = tyEqSubst₂ X (SbComp d s) (SbEqDropExt d s)
+  in tyEqTrans (tyEqSubstSubst X d s) (tyEqTrans c (tyEqSubstId X))
 
 tmWfTy : Γ ⊢ a ∷ A → Γ ⊢ A
 tmEqWfTy : Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ A
@@ -58,11 +103,11 @@ private
   pattern lamInv A B Γ⊢A Γ◁A⊢B PiAB⇒T Γ◁A⊢a∷B = A , B , Γ⊢A , Γ◁A⊢B , PiAB⇒T , Γ◁A⊢a∷B
   pattern appInv A B Γ⊢PiAB Γ⊢f∷PiAB Γ⊢a∷A Ba⇒T = A , B , Γ⊢PiAB , Γ⊢f∷PiAB , Γ⊢a∷A , Ba⇒T
 
-lamTmInversion : Γ ⊢ Lam a ∷ T
-  → Σ[ A ∈ Term ] Σ[ B ∈ Term ]
+lamTmInversion : Γ ⊢ Lam π a ∷ T
+  → Σ[ A ∈ Src π ] Σ[ B ∈ Dst π ]
     (Γ ⊢ A) ×
     (Γ ◁ A ⊢ B) ×
-    Conversion (_⊢_≡ⱼ_ Γ) (Pi A B) T ×
+    Conversion (_⊢_≡ⱼ_ Γ) (Pi π A B) T ×
     (Γ ◁ A ⊢ a ∷ B)
 lamTmInversion tm with tm
 ...| TmLam Γ◁A⊢a∷B = let
@@ -75,10 +120,10 @@ lamTmInversion tm with tm
     lamInv A B Γ⊢A Γ◁A⊢B PiAB⇒G Γ◁A⊢a∷B = lamTmInversion Γ⊢λa∷G
   in lamInv A B Γ⊢A Γ◁A⊢B (PiAB⇒G then equal Γ⊢G≡T) Γ◁A⊢a∷B
 
-appTmInversion : Γ ⊢ f ∙ a ∷ T
-  → Σ[ A ∈ Term ] Σ[ B ∈ Term ]
-    (Γ ⊢ Pi A B) × 
-    (Γ ⊢ f ∷ Pi A B) ×
+appTmInversion : Γ ⊢ f ∙[ π ] a ∷ T
+  → Σ[ A ∈ Src π ] Σ[ B ∈ Dst π ]
+    (Γ ⊢ Pi π A B) ×
+    (Γ ⊢ f ∷ Pi π A B) ×
     (Γ ⊢ a ∷ A) ×
     Conversion (_⊢_≡ⱼ_ Γ) (B [ idₛ ◀ a ]ₑ) T
 appTmInversion tm with tm
@@ -92,30 +137,20 @@ appTmInversion tm with tm
 
 -- tmWfTy : Γ ⊢ a ∷ A → Γ ⊢ A
 tmWfTy tm with tm
-...| TmVarᶻ Γ⊢A = let 
+...| TmVarᶻ Γ⊢A = let
     Γ◁A⊢drop1⇒Γ = display Γ⊢A
   in tySubst Γ⊢A Γ◁A⊢drop1⇒Γ
-...| TmVarˢ Γ⊢VarX∷A Γ⊢B = let 
+...| TmVarˢ Γ⊢VarX∷A Γ⊢B = let
     Γ⊢A = tmWfTy Γ⊢VarX∷A
     Γ◁B⊢drop1⇒Γ = display Γ⊢B
   in tySubst Γ⊢A Γ◁B⊢drop1⇒Γ
 ...| TmPi Γ⊢A∷U Γ◁A⊢B∷U = tyUniv (tmWfCtx Γ⊢A∷U)
 ...| TmLam Γ◁A⊢b∷B = tyPi (proj₂ (ctxExtInversion (tmWfCtx Γ◁A⊢b∷B))) (tmWfTy Γ◁A⊢b∷B)
-...| TmApp Γ⊢f∷PiAB Γ⊢a∷A = let 
+...| TmApp Γ⊢f∷PiAB Γ⊢a∷A = let
     Γ⊢PiAB = tmWfTy Γ⊢f∷PiAB
     Γ⊢A , Γ◁A⊢B = piTyInversion Γ⊢PiAB
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A Γ⊢a∷A
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
-...| TmSig₀ Γ = tyUniv Γ
-...| TmTuple₀ Γ = tySig₀ Γ
-...| TmSig₁ A = tyUniv (tmWfCtx A)
-...| TmTuple₁ a = tySig₁ (tmWfTy a)
-...| TmFst₁ A _ = A
-...| TmSnd₁ A _ = tySig₀ (tyWfCtx A)
-...| TmSigma A _ = tyUniv (tmWfCtx A)
-...| TmPair A B _ _ = tySigma A B
-...| TmFst A _ _ = A
-...| TmSnd A B p = tySubst B (section A (TmFst A B p))
 ...| TmId Γ⊢A _ _ = tyUniv (tmWfCtx Γ⊢A)
 ...| TmRefl Γ⊢a = let tyJdg u Γ⊢A = tmWfTy Γ⊢a in tyJdg u (TmId Γ⊢A Γ⊢a Γ⊢a)
 ...| TmJ A a b P _ p = tyRussel (motiveResult A a b P p)
@@ -126,15 +161,31 @@ tmWfTy tm with tm
     ⊢Γ = tmWfCtx Γ⊢c∷ℕ
     Γ⊢id◀c⇒Γ◁ℕ = section (tyNat ⊢Γ) (Γ⊢c∷ℕ)
   in tySubst Γ◁ℕ⊢A Γ⊢id◀c⇒Γ◁ℕ
-...| TmSubst Δ⊢a∷A Γ⇒Δ = let 
+...| TmLiftT x = tyUniv (tmWfCtx x)
+...| TmQuote t = tyLiftT (tmWfTy t)
+...| TmSplice X _ = X
+...| TmU x = tyUniv (tmWfCtx x)
+...| TmThunk t = tyU (tmWfTy t)
+...| TmForce X _ = X
+...| TmFree A = tyUniv (tmWfCtx A)
+...| TmRet a = tyFree (tmWfTy a)
+...| TmBind _ X _ _ = X
+...| TmSig₀ Γ = tyUniv Γ
+...| TmTuple₀ Γ = tySig₀ Γ
+...| TmSig₁ A = tyUniv (tmWfCtx A)
+...| TmTuple₁ a = tySig₁ (tmWfTy a)
+...| TmFst₁ A _ = A
+...| TmSnd₁ A _ = tySig₀ (tyWfCtx A)
+...| TmSigma A _ = tyUniv (tmWfCtx A)
+...| TmPair A B _ _ = tySigma A B
+...| TmFst A _ _ = A
+...| TmSnd A B p = tySubst B (section A (TmFst A B p))
+...| TmSubst Δ⊢a∷A Γ⇒Δ = let
     Δ⊢A = tmWfTy Δ⊢a∷A
   in tySubst Δ⊢A Γ⇒Δ
 ...| TmUniv ⊢Γ = tyUniv ⊢Γ
 ...| TmCum p = tyUniv (tmWfCtx p)
 ...| TmTyConv _ Γ⊢A≡B = proj₂ (tyEqWf Γ⊢A≡B)
-
-
-
 
 -- tyEqWf : Γ ⊢ A ≡ⱼ B → Γ ⊢ A × Γ ⊢ B
 tyEqWf (tyEqJdg u Γ⊢A≡B∈u) = let
@@ -150,10 +201,66 @@ tmEqWfTy tm with tm
   in tyPi (proj₂ (ctxExtInversion (tmEqWfCtx Γ◁A⊢a≡b∷B))) Γ◁A⊢B
 ...| TmEqPi eq _ = tyUniv (tmEqWfCtx eq)
 ...| TmEqCum eq = tyUniv (tmEqWfCtx eq)
-...| TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = let 
+...| TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = let
     Γ⊢A , Γ◁A⊢B = piTyInversion Γ⊢PiAB
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A (proj₁ (tmEqWf Γ⊢a≡b∷A))
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
+...| TmEqId A≡B _ _ = tyUniv (tmEqWfCtx A≡B)
+...| TmEqJ A a b P _ p =
+  tyRussel (motiveResult (proj₁ (tmEqWf A)) (proj₁ (tmEqWf a)) (proj₁ (tmEqWf b))
+                         (proj₁ (tmEqWf P)) (proj₁ (tmEqWf p)))
+...| TmEqSucc Γ⊢a≡b∷Nat = let
+    ⊢Γ = tmEqWfCtx Γ⊢a≡b∷Nat
+  in tyNat ⊢Γ
+...| TmEqNatElim Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat = let
+    ⊢Γ = tmEqWfCtx Γ⊢c₁≡c₂∷Nat
+    Γ◁ℕ⊢A₁ = proj₁ (tyEqWf Γ◁ℕ⊢A₁≡A₂)
+    Γ⊢id◀c₁⇒Γ◁ℕ = section (tyNat ⊢Γ) (proj₁ (tmEqWf Γ⊢c₁≡c₂∷Nat))
+  in tySubst Γ◁ℕ⊢A₁ Γ⊢id◀c₁⇒Γ◁ℕ
+...| TmEqLiftT e = tyUniv (tmEqWfCtx e)
+...| TmEqQuote e = tyLiftT (tmEqWfTy e)
+...| TmEqSplice X _ = X
+...| TmEqU e = tyUniv (tmEqWfCtx e)
+...| TmEqThunk e = tyU (tmEqWfTy e)
+...| TmEqForce X _ = X
+...| TmEqFree e = tyUniv (tmEqWfCtx e)
+...| TmEqRet e = tyFree (tmEqWfTy e)
+...| TmEqBind _ e _ _ = proj₁ (tyEqWf e)
+...| TmEqIdSubst _ _ _ Γ⊢γ = tyUniv (sbWfCtx Γ⊢γ)
+...| TmEqReflSubst Δ⊢a Γ⊢γ = let tyJdg u Δ⊢A = tmWfTy Δ⊢a
+  in tySubst (tyJdg u (TmId Δ⊢A Δ⊢a Δ⊢a)) Γ⊢γ
+...| TmEqJSubst t g = tySubst (tmWfTy t) g
+...| TmEqNatSubst Γ⊢γ⇒Δ = let
+    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
+  in tyUniv ⊢Γ
+...| TmEqZeroSubst Γ⊢γ⇒Δ = let
+    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
+  in tyNat ⊢Γ
+...| TmEqSuccSubst _ Γ⊢γ⇒Δ = let
+    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
+  in tyNat ⊢Γ
+...| TmEqNatElimSubst Δ⊢NatElim∷A[id◀c] Γ⊢γ⇒Δ = let
+    Δ⊢A[id◀c] = tmWfTy Δ⊢NatElim∷A[id◀c]
+  in tySubst Δ⊢A[id◀c] Γ⊢γ⇒Δ
+...| TmEqLiftTSubst _ g = tyUniv (sbWfCtx g)
+...| TmEqQuoteSubst t g = tySubst (tyLiftT (tmWfTy t)) g
+...| TmEqSpliceSubst X _ g = tySubst X g
+...| TmEqThunkTySubst _ g = tyUniv (sbWfCtx g)
+...| TmEqThunkSubst t g = tySubst (tyU (tmWfTy t)) g
+...| TmEqForceSubst X _ g = tySubst X g
+...| TmEqFreeSubst _ g = tyUniv (sbWfCtx g)
+...| TmEqRetSubst a g = tySubst (tyFree (tmWfTy a)) g
+...| TmEqBindSubst _ X _ _ g = tySubst X g
+...| TmEqIdBeta _ _ _ d = tmWfTy d
+...| TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = tmWfTy Γ⊢a∷A[id◀Z]
+...| TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢A[drop2◀SVar1] Γ⊢c∷ℕ = let
+    ⊢Γ = tmWfCtx Γ⊢c∷ℕ
+    Γ⊢id◀sc⇒Γ◁ℕ = section (tyNat ⊢Γ) (TmSucc Γ⊢c∷ℕ)
+  in tySubst Γ◁ℕ⊢A Γ⊢id◀sc⇒Γ◁ℕ
+...| TmEqSpliceBeta t = tmWfTy t
+...| TmEqForceBeta t = tmWfTy t
+...| TmEqBindBeta _ X _ _ = X
+...| TmEqUEta X _ = tyU X
 ...| TmEqSig₁ eq = tyUniv (tmEqWfCtx eq)
 ...| TmEqTuple₁ a = tySig₁ (tmEqWfTy a)
 ...| TmEqFst₁ A _ = A
@@ -178,18 +285,6 @@ tmEqWfTy tm with tm
 ...| TmEqSndBeta _ _ _ b = tmWfTy b
 ...| TmEqSig₁Eta A _ = tySig₁ A
 ...| TmEqSigmaEta A B _ = tySigma A B
-...| TmEqId A≡B _ _ = tyUniv (tmEqWfCtx A≡B)
-...| TmEqJ A a b P _ p =
-  tyRussel (motiveResult (proj₁ (tmEqWf A)) (proj₁ (tmEqWf a)) (proj₁ (tmEqWf b))
-                         (proj₁ (tmEqWf P)) (proj₁ (tmEqWf p)))
-...| TmEqSucc Γ⊢a≡b∷Nat = let
-    ⊢Γ = tmEqWfCtx Γ⊢a≡b∷Nat
-  in tyNat ⊢Γ
-...| TmEqNatElim Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat = let
-    ⊢Γ = tmEqWfCtx Γ⊢c₁≡c₂∷Nat
-    Γ◁ℕ⊢A₁ = proj₁ (tyEqWf Γ◁ℕ⊢A₁≡A₂)
-    Γ⊢id◀c₁⇒Γ◁ℕ = section (tyNat ⊢Γ) (proj₁ (tmEqWf Γ⊢c₁≡c₂∷Nat))
-  in tySubst Γ◁ℕ⊢A₁ Γ⊢id◀c₁⇒Γ◁ℕ
 ...| TmEqSubst Δ⊢a≡b∷A Γ⊢γ₁≡γ₂⇒Δ = let
     Δ⊢A = tmEqWfTy Δ⊢a≡b∷A
     Γ⊢γ₁⇒Δ , _ = sbEqWf Γ⊢γ₁≡γ₂⇒Δ
@@ -213,22 +308,6 @@ tmEqWfTy tm with tm
 ...| TmEqAppSubst Δ⊢f∙a∷A Γ⊢γ⇒Δ = let
     Δ⊢A = tmWfTy Δ⊢f∙a∷A
   in tySubst Δ⊢A Γ⊢γ⇒Δ
-...| TmEqIdSubst _ _ _ Γ⊢γ = tyUniv (sbWfCtx Γ⊢γ)
-...| TmEqReflSubst Δ⊢a Γ⊢γ = let tyJdg u Δ⊢A = tmWfTy Δ⊢a
-  in tySubst (tyJdg u (TmId Δ⊢A Δ⊢a Δ⊢a)) Γ⊢γ
-...| TmEqJSubst t g = tySubst (tmWfTy t) g
-...| TmEqNatSubst Γ⊢γ⇒Δ = let
-    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
-  in tyUniv ⊢Γ
-...| TmEqZeroSubst Γ⊢γ⇒Δ = let
-    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
-  in tyNat ⊢Γ
-...| TmEqSuccSubst _ Γ⊢γ⇒Δ = let
-    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
-  in tyNat ⊢Γ
-...| TmEqNatElimSubst Δ⊢NatElim∷A[id◀c] Γ⊢γ⇒Δ = let 
-    Δ⊢A[id◀c] = tmWfTy Δ⊢NatElim∷A[id◀c]
-  in tySubst Δ⊢A[id◀c] Γ⊢γ⇒Δ
 ...| TmEqSubstSubst Ξ⊢a∷A Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = tySubst (tmWfTy Ξ⊢a∷A) (SbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ)
 ...| TmEqUSubst Γ⊢γ⇒Δ = let
     ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
@@ -237,12 +316,6 @@ tmEqWfTy tm with tm
     Γ◁A⊢B = tmWfTy Γ◁A⊢b∷B
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A Γ⊢a∷A
   in tySubst Γ◁A⊢B Γ⊢id◀a⇒Γ◁A
-...| TmEqIdBeta _ _ _ d = tmWfTy d
-...| TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = tmWfTy Γ⊢a∷A[id◀Z]
-...| TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢A[drop2◀SVar1] Γ⊢c∷ℕ = let
-    ⊢Γ = tmWfCtx Γ⊢c∷ℕ
-    Γ⊢id◀sc⇒Γ◁ℕ = section (tyNat ⊢Γ) (TmSucc Γ⊢c∷ℕ)
-  in tySubst Γ◁ℕ⊢A Γ⊢id◀sc⇒Γ◁ℕ
 ...| TmEqPiEta Γ⊢f∷PiAB = tmWfTy Γ⊢f∷PiAB
 
 -- tmEqWf : Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A × Γ ⊢ b ∷ A
@@ -260,7 +333,7 @@ tmEqWf eq with eq
     ⊢Γ◁A≡Γ◁B = ctxEqExt₂ ⊢Γ (tyRussel Γ⊢A∷Ul₁) (tyRussel Γ⊢B∷Ul₁) Γ⊢A≡B
     Γ◁B⊢D∷Ul₂ = tmStability ⊢Γ◁A≡Γ◁B Γ◁A⊢D∷Ul₂
   in TmPi Γ⊢A∷Ul₁ Γ◁A⊢C∷Ul₂ , TmPi Γ⊢B∷Ul₁ Γ◁B⊢D∷Ul₂
-...| TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = let 
+...| TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = let
     ⊢Γ = tmEqWfCtx Γ⊢f≡g∷PiAB
     Γ⊢f∷PiAB , Γ⊢g∷PiAB = tmEqWf Γ⊢f≡g∷PiAB
     Γ⊢a∷A , Γ⊢b∷A = tmEqWf Γ⊢a≡b∷A
@@ -272,6 +345,323 @@ tmEqWf eq with eq
     Γ⊢B[id◀a]≡B[id◀b] = tyEqSubst₂ Γ◁A⊢B (section Γ⊢A Γ⊢a∷A) Γ⊢id◀a≡id◀b⇒Γ◁A
     Γ⊢gb∷B[id◀a] = TmTyConv Γ⊢gb∷B[id◀b] (tyEqSym Γ⊢B[id◀a]≡B[id◀b])
   in Γ⊢fa∷B[id◀a] , Γ⊢gb∷B[id◀a]
+...| TmEqId A≡B a≡a′ b≡b′ = let
+    Γ⊢A , Γ⊢B = tmEqWf A≡B
+    Γ⊢a , Γ⊢a′ = tmEqWf a≡a′
+    Γ⊢b , Γ⊢b′ = tmEqWf b≡b′
+    conv = tyEqRussel A≡B
+  in TmId Γ⊢A Γ⊢a Γ⊢b , TmId Γ⊢B (TmTyConv Γ⊢a′ conv) (TmTyConv Γ⊢b′ conv)
+...| TmEqJ A≡B a≡a′ b≡b′ P≡Q d≡d′ p≡q = let
+    A , B = tmEqWf A≡B
+    a , a′ = tmEqWf a≡a′
+    b , b′ = tmEqWf b≡b′
+    P , Q = tmEqWf P≡Q
+    d , d′ = tmEqWf d≡d′
+    p , q = tmEqWf p≡q
+    conv = tyEqRussel A≡B
+    Q′ = TmTyConv Q (tyEqMotive A a A≡B a≡a′)
+    q′ = TmTyConv q (tyEqRussel (TmEqId A≡B a≡a′ b≡b′))
+    base = motiveResultEq A a a (TmRefl a) P≡Q a≡a′ (tmEqRefl (TmRefl a))
+    result = motiveResultEq A a b p P≡Q b≡b′ p≡q
+    right = TmJ B (TmTyConv a′ conv) (TmTyConv b′ conv) Q′ (TmTyConv d′ (tyEqRussel base)) q′
+  in TmJ A a b P d p , tmTyConv' right (tyEqRussel result)
+...| TmEqSucc Γ⊢a≡b∷Nat = let
+    Γ⊢a∷Nat , Γ⊢b∷Nat = tmEqWf Γ⊢a≡b∷Nat
+  in TmSucc Γ⊢a∷Nat , TmSucc Γ⊢b∷Nat
+...| TmEqNatElim {Γ} {A₁} {A₂} {a₁} {a₂} {b₁} {b₂} {c₁} {c₂} Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat = let
+    ⊢Γ = tmEqWfCtx Γ⊢c₁≡c₂∷Nat
+    ⊢Γ◁ℕ = tyEqWfCtx Γ◁ℕ⊢A₁≡A₂
+    Γ⊢ℕ =  tyNat ⊢Γ
+    Γ◁ℕ⊢A₁ , Γ◁ℕ⊢A₂ = tyEqWf Γ◁ℕ⊢A₁≡A₂
+    Γ⊢a₁∷A₁[id◀Z] , Γ⊢a₂∷A₁[id◀Z] = tmEqWf Γ⊢a₁≡a₂∷A₁[id◀Z]
+    Γ◁ℕ◁A₁⊢b₁∷A₁[drop2◀SVar1] , Γ◁ℕ◁A₁⊢b₂∷A₁[drop2◀SVar1] = tmEqWf Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]
+    Γ⊢c₁∷Nat , Γ⊢c₂∷Nat = tmEqWf Γ⊢c₁≡c₂∷Nat
+    Γ⊢id◀c₁≡id◀c₂⇒Γ◁ℕ = sectionEq Γ⊢ℕ Γ⊢c₁≡c₂∷Nat
+    ⊢Γ◁ℕ◁A₁≡Γ◁ℕ◁A₂ = ctxEqExt₂ ⊢Γ◁ℕ Γ◁ℕ⊢A₁ Γ◁ℕ⊢A₂ Γ◁ℕ⊢A₁≡A₂
+    Γ⊢A₁[id◀c₁]≡A₂[id◀c₂] = tyEqSubst Γ◁ℕ⊢A₁≡A₂ (section Γ⊢ℕ Γ⊢c₁∷Nat) Γ⊢id◀c₁≡id◀c₂⇒Γ◁ℕ
+    Γ◁ℕ◁A₁⊢drop2⇒Γ = SbDropˢ (SbDropˢ (SbId ⊢Γ) Γ⊢ℕ) Γ◁ℕ⊢A₁
+    Γ⊢a₂∷A₂[id◀Z] =
+      begin
+      intro-⟨ section Γ⊢ℕ (TmZero ⊢Γ) ⟩
+        (Γ ⊢ idₛ ◀ Zero ⇒ Γ ◁ Nat)
+      ⎯⎯⎯⎯⟨ tyEqSubst₁ Γ◁ℕ⊢A₁≡A₂ ⟩
+        Γ ⊢ A₁ [ idₛ ◀ Zero ]ₑ ≡ⱼ A₂ [ idₛ ◀ Zero ]ₑ
+      ⎯⎯⎯⎯⟨ Tm-TyConv-on Γ⊢a₂∷A₁[id◀Z] ⟩
+        (Γ ⊢ a₂ ∷ A₂ [ idₛ ◀ Zero ]ₑ)
+      ∎
+    Γ◁ℕ◁A₂⊢b₂∷A₂[drop2◀SVar1] =
+      begin
+      intro-⟨ Γ⊢ℕ ⟩
+        (Γ ⊢ Nat)
+      ⎯⎯⎯⎯⟨ Tm-Varᶻ ⟩
+        Γ ◁ Nat ⊢ Var 0 ∷ Nat [ drop 1 ]ₑ
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqNatSubst (display Γ⊢ℕ)) ⟩
+        Γ ◁ Nat ⊢ Var 0 ∷ Nat
+      ⎯⎯⎯⎯⟨ Tm-Var-ext Γ◁ℕ⊢A₁ ⟩
+        Γ ◁ Nat ◁ A₁ ⊢ Var 1 ∷ Nat [ drop 1 ]ₑ
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqNatSubst (display Γ◁ℕ⊢A₁)) ⟩
+        Γ ◁ Nat ◁ A₁ ⊢ Var 1 ∷ Nat
+      ⎯⎯⎯⎯⟨ TmSucc ⟩
+        Γ ◁ Nat ◁ A₁ ⊢ Succ (Var 1) ∷ Nat
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by' (tyEqNatSubst Γ◁ℕ◁A₁⊢drop2⇒Γ) ⟩
+        Γ ◁ Nat ◁ A₁ ⊢ Succ (Var 1) ∷ Nat [ drop 2 ]ₑ
+      ⎯⎯⎯⎯⟨ Sb-Ext-to Γ◁ℕ◁A₁⊢drop2⇒Γ Γ⊢ℕ ⟩
+        Γ ◁ Nat ◁ A₁ ⊢ drop 2 ◀ Succ (Var 1) ⇒ Γ ◁ Nat
+      ⎯⎯⎯⎯⟨ tyEqSubst₁ Γ◁ℕ⊢A₁≡A₂ ⟩
+        Γ ◁ Nat ◁ A₁ ⊢ A₁ [ drop 2 ◀ Succ (Var 1) ]ₑ ≡ⱼ A₂ [ drop 2 ◀ Succ (Var 1) ]ₑ
+      ⎯⎯⎯⎯⟨ tmTyConv Γ◁ℕ◁A₁⊢b₂∷A₁[drop2◀SVar1] ⟩
+        (Γ ◁ Nat ◁ A₁ ⊢ b₂ ∷ (A₂ [ drop 2 ◀ Succ (Var 1) ]ₑ))
+      ⎯⎯⎯⎯⟨ tmStability ⊢Γ◁ℕ◁A₁≡Γ◁ℕ◁A₂ ⟩
+        (Γ ◁ Nat ◁ A₂ ⊢ b₂ ∷ A₂ [ drop 2 ◀ Succ (Var 1) ]ₑ)
+      ∎
+    Γ⊢NatElim₂∷A₂[id◀c₂] = TmNatElim Γ◁ℕ⊢A₂ Γ⊢a₂∷A₂[id◀Z] Γ◁ℕ◁A₂⊢b₂∷A₂[drop2◀SVar1] Γ⊢c₂∷Nat
+  in TmNatElim Γ◁ℕ⊢A₁ Γ⊢a₁∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁∷A₁[drop2◀SVar1] Γ⊢c₁∷Nat ,
+    TmTyConv Γ⊢NatElim₂∷A₂[id◀c₂] (tyEqSym  Γ⊢A₁[id◀c₁]≡A₂[id◀c₂])
+...| TmEqLiftT e = let x , y = tmEqWf e in TmLiftT x , TmLiftT y
+...| TmEqQuote e = let t , s = tmEqWf e in TmQuote t , TmQuote s
+...| TmEqSplice X e = let a , b = tmEqWf e in TmSplice X a , TmSplice X b
+...| TmEqU e = let x , y = tmEqWf e in TmU x , TmU y
+...| TmEqThunk e = let t , s = tmEqWf e in TmThunk t , TmThunk s
+...| TmEqForce X e = let a , b = tmEqWf e in TmForce X a , TmForce X b
+...| TmEqFree e = let a , b = tmEqWf e in TmFree a , TmFree b
+...| TmEqRet e = let a , b = tmEqWf e in TmRet a , TmRet b
+...| TmEqBind d e p q = let
+    A , B = tyEqWf d
+    X , Y = tyEqWf e
+    t , s = tmEqWf p
+    f , g = tmEqWf q
+    conv = tyEqPi A d (tyEqSubst₁ e (display A))
+    ret = tyEqFree d
+  in TmBind A X t f , tmTyConv' (TmBind B Y (TmTyConv s ret) (TmTyConv g conv)) e
+...| TmEqIdSubst Δ⊢A Δ⊢a Δ⊢b Γ⊢γ = let
+    conv = tyEqUSubst Γ⊢γ
+    Γ⊢Aγ = TmTyConv (TmSubst Δ⊢A Γ⊢γ) conv
+  in TmTyConv (TmSubst (TmId Δ⊢A Δ⊢a Δ⊢b) Γ⊢γ) conv ,
+     TmId Γ⊢Aγ (TmSubst Δ⊢a Γ⊢γ) (TmSubst Δ⊢b Γ⊢γ)
+...| TmEqReflSubst Δ⊢a Γ⊢γ = let
+    tyJdg u Δ⊢A = tmWfTy Δ⊢a
+    conv = tyEqJdg u (TmEqIdSubst Δ⊢A Δ⊢a Δ⊢a Γ⊢γ)
+  in TmSubst (TmRefl Δ⊢a) Γ⊢γ , tmTyConv' (TmRefl (TmSubst Δ⊢a Γ⊢γ)) conv
+...| TmEqJSubst t g = let
+    _ , _ , A , a , b , P , d , p , steps = jTmInversion t
+    Aγ , aγ , bγ , Pγ , dγ , pγ = jSubstArgs A a b P d p g
+    result = tyEqRussel (motiveResultSubst A a b P p g)
+    right = tmTyConv' (TmJ Aγ aγ bγ Pγ dγ pγ) result
+  in TmSubst t g , convertTm (substConversion g steps) right
+...| TmEqNatSubst Γ⊢γ⇒Δ = let
+    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
+    ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ
+    Γ⊢Nat∷U[γ] = TmSubst (TmNat ⊢Δ) Γ⊢γ⇒Δ
+  in TmTyConv Γ⊢Nat∷U[γ] (tyEqUSubst Γ⊢γ⇒Δ) , TmNat ⊢Γ
+...| TmEqZeroSubst Γ⊢γ⇒Δ = let
+    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
+    ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ
+    Γ⊢Zero∷Nat[γ] = TmSubst (TmZero ⊢Δ) Γ⊢γ⇒Δ
+  in TmTyConv Γ⊢Zero∷Nat[γ] (tyEqNatSubst Γ⊢γ⇒Δ) , TmZero ⊢Γ
+...| TmEqSuccSubst Δ⊢Succ-a∷Nat Γ⊢γ⇒Δ = let
+    Δ⊢a∷Nat , _ = succTmInversion Δ⊢Succ-a∷Nat
+    Γ⊢Nat[γ]≡Nat = tyEqNatSubst Γ⊢γ⇒Δ
+    Γ⊢a[γ]∷Nat[γ] = TmSubst Δ⊢a∷Nat Γ⊢γ⇒Δ
+    Γ⊢a[γ]∷Nat = TmTyConv Γ⊢a[γ]∷Nat[γ] Γ⊢Nat[γ]≡Nat
+    Γ⊢Succ-a[γ]∷Nat[γ] = TmSubst Δ⊢Succ-a∷Nat Γ⊢γ⇒Δ
+  in TmTyConv Γ⊢Succ-a[γ]∷Nat[γ] Γ⊢Nat[γ]≡Nat , TmSucc Γ⊢a[γ]∷Nat
+...| TmEqNatElimSubst {Δ} {A} {a} {b} {c} {Γ} {γ} Δ⊢NatElim∷A[id◀c] Γ⊢γ⇒Δ = let
+    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
+    ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ
+    Δ◁ℕ⊢A , Δ⊢a∷A[id◀Z] , Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] , Δ⊢c∷Nat , _ = natElimTmInversion Δ⊢NatElim∷A[id◀c]
+    Γ⊢ℕ[γ]≡ℕ = tyEqNatSubst Γ⊢γ⇒Δ
+    Δ⊢ℕ = tyNat ⊢Δ
+    Γ⊢ℕ = tyNat ⊢Γ
+    ⊢Γ◁ℕ[γ]≡Γ◁ℕ = ctxEqExt₂ ⊢Γ (tySubst Δ⊢ℕ Γ⊢γ⇒Δ) Γ⊢ℕ  Γ⊢ℕ[γ]≡ℕ
+    Γ⊢id⇒Γ = SbId ⊢Γ
+    Γ⊢c[γ]∷ℕ = TmTyConv (TmSubst Δ⊢c∷Nat Γ⊢γ⇒Δ) Γ⊢ℕ[γ]≡ℕ
+    Γ◁ℕ⊢lift-γ⇒Δ◁ℕ = sbStability ⊢Γ◁ℕ[γ]≡Γ◁ℕ (liftSb Γ⊢γ⇒Δ Δ⊢ℕ)
+    Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A = liftSb Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Δ◁ℕ⊢A
+    Γ◁ℕ⊢A[lift-γ] = tySubst Δ◁ℕ⊢A Γ◁ℕ⊢lift-γ⇒Δ◁ℕ
+    Γ◁ℕ◁A[lift-γ]⊢SVar1∷ℕ = TmSucc (natVarˢ (natVarᶻ ⊢Γ) Γ◁ℕ⊢A[lift-γ])
+    Γ◁ℕ◁A[lift-γ]⊢drop1⇒Γ◁ℕ = display Γ◁ℕ⊢A[lift-γ]
+    Δ◁ℕ◁A⊢drop2⇒Δ = drop2 Δ⊢ℕ Δ◁ℕ⊢A
+    Δ◁ℕ⊢SVar0∷ℕ = TmSucc (natVarᶻ ⊢Δ)
+    Δ◁ℕ⊢SVar0∷ℕ[drop1] = TmTyConv Δ◁ℕ⊢SVar0∷ℕ (tyEqSym (tyEqNatSubst (display Δ⊢ℕ)))
+    Δ◁ℕ◁A⊢SVar1∷ℕ = TmSucc (natVarˢ (natVarᶻ ⊢Δ) Δ◁ℕ⊢A)
+    Δ◁ℕ◁A⊢SVar1∷ℕ[drop2] = TmTyConv Δ◁ℕ◁A⊢SVar1∷ℕ (tyEqSym (tyEqNatSubst Δ◁ℕ◁A⊢drop2⇒Δ))
+    Γ◁ℕ◁A[lift-γ]⊢drop2◀SVar1⇒Γ◁ℕ = sbExtNat (drop2 Γ⊢ℕ Γ◁ℕ⊢A[lift-γ]) Γ◁ℕ◁A[lift-γ]⊢SVar1∷ℕ
+    Δ◁ℕ◁A⊢drop2◀SVar1⇒Δ◁ℕ = sbExtNat Δ◁ℕ◁A⊢drop2⇒Δ Δ◁ℕ◁A⊢SVar1∷ℕ
+    Δ◁ℕ⊢drop1◀SVar0⇒Δ◁ℕ = sbExtNat (display Δ⊢ℕ) Δ◁ℕ⊢SVar0∷ℕ
+    Γ◁ℕ⊢drop1◀SVar0⇒Γ◁ℕ = sbExtNat (display Γ⊢ℕ) (TmSucc (natVarᶻ ⊢Γ))
+
+    Γ⊢Z[γ]≡Z∷Nat[id] = TmEqConv (TmEqZeroSubst Γ⊢γ⇒Δ) (tyEqSym (tyEqNatSubst Γ⊢id⇒Γ))
+    Δ⊢id◀Z⇒Δ◁ℕ = section Δ⊢ℕ (TmZero ⊢Δ)
+    Γ⊢id◀Z⇒Γ◁ℕ = section Γ⊢ℕ (TmZero ⊢Γ)
+
+    open TyEqReason
+    open SbEqReason
+    open TmHEqReason
+
+    Γ◁ℕ⊢SVar0≡SVar0[lift-γ]∷ℕ[drop1] =
+      Γ ◁ Nat ⊢begin-heqₗ
+        Succ (Var 0) ∷ Nat [ drop 1 ]ₑ
+      heq-≡⟨∷ tyEqNatSubst (display Γ⊢ℕ) ∷⟩
+        Succ (Var 0) ∷ Nat
+      heq-≡⟨∣ hTmEqSuccEqᵣ (HTmEqₗ (tyEqNatSubst Γ◁ℕ⊢lift-γ⇒Δ◁ℕ) (TmEqSubstVarExt (natVarᶻ ⊢Δ) Γ◁ℕ⊢lift-γ⇒Δ◁ℕ)) ∙⟨
+        Succ (Var 0 [ lift 𝕠 γ ]ₑ) ∷ Nat [ lift 𝕠 γ ]ₑ
+      heq-≡⟨∷ tyEqNatSubst Γ◁ℕ⊢lift-γ⇒Δ◁ℕ ∷⟩
+        Succ (Var 0 [ lift 𝕠 γ ]ₑ) ∷ Nat
+      heq-≡⟨  TmEqSuccSubst Δ◁ℕ⊢SVar0∷ℕ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ  ⟨∣ (tyNat (ctxExt Γ⊢ℕ)) ∣
+        Succ (Var 0) [ lift 𝕠 γ ]ₑ ∷ Nat
+      ∎
+
+    Γ⊢id◀Z∘γ≡lift-γ∘id◀Z⇒Δ◁ℕ =
+      Γ ⊢begin-sb
+        idₛ ◀ Zero ∘ γ
+      sb-≡⟨ liftSectionCommute Γ⊢γ⇒Δ Δ⊢ℕ (TmZero ⊢Δ) ⟨
+        lift 𝕠 γ ∘ idₛ ◀ Zero [ γ ]ₑ
+      sb-≡⟨ sbEqComp₂ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ (sbEqExt₂ (SbId ⊢Γ) Γ⊢ℕ Γ⊢Z[γ]≡Z∷Nat[id]) ⟩∣
+        lift 𝕠 γ ∘ idₛ ◀ Zero
+      ∎⇒ Δ ◁ Nat
+
+    Γ◁ℕ⊢drop1◀SVar0∘lift-γ≡lift-γ∘drop1◀SVar0⇒Δ◁ℕ =
+      Γ ◁ Nat ⊢begin-sb
+        drop 1 ◀ Succ (Var 0) ∘ lift 𝕠 γ
+      sb-≡⟨ sbEqStability ⊢Γ◁ℕ[γ]≡Γ◁ℕ (liftComm Γ⊢γ⇒Δ Δ⊢ℕ Δ◁ℕ⊢SVar0∷ℕ[drop1]) ⟩
+        lift 𝕠 γ ∘ drop 1 ◀ Succ (Var 0) [ lift 𝕠 γ ]ₑ
+      sb-≡⟨ sbEqComp₂ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ (sbEqExt₂ (display Γ⊢ℕ)Γ⊢ℕ (TmEqSym Γ◁ℕ⊢SVar0≡SVar0[lift-γ]∷ℕ[drop1])) ⟩∣
+        lift 𝕠 γ ∘ drop 1 ◀ Succ (Var 0)
+      ∎⇒ Δ ◁ Nat
+
+    Γ◁ℕ◁A[lift-γ]⊢drop2◀SVar1∘lift-lift-γ≡lift-γ∘drop2◀SVar1⇒Δ◁ℕ =
+       Γ ◁ Nat ◁ A [ lift 𝕠 γ ]ₑ ⊢begin-sb
+        drop 2 ◀ Succ (Var 1) ∘ lift 𝕠 (lift 𝕠 γ)
+      sb-≡⟨ sbEqComp₁ (drop2SucExpEq Δ◁ℕ⊢A) Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A ⟩
+        drop 1 ◀ Succ (Var 0) ∘ drop 1 ∘ lift 𝕠 (lift 𝕠 γ)
+      sb-≡⟨ SbEqCompAssoc Δ◁ℕ⊢drop1◀SVar0⇒Δ◁ℕ (display Δ◁ℕ⊢A) Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A ⟩
+        drop 1 ◀ Succ (Var 0) ∘ (drop 1 ∘ lift 𝕠 (lift 𝕠 γ))
+      sb-≡⟨ sbEqComp₂ Δ◁ℕ⊢drop1◀SVar0⇒Δ◁ℕ (liftDropComm Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Δ◁ℕ⊢A) ⟩
+        drop 1 ◀ Succ (Var 0) ∘ (lift 𝕠 γ ∘ drop 1)
+      sb-≡⟨ SbEqCompAssoc Δ◁ℕ⊢drop1◀SVar0⇒Δ◁ℕ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢drop1⇒Γ◁ℕ ⟨
+        drop 1 ◀ Succ (Var 0) ∘ lift 𝕠 γ ∘ drop 1
+      sb-≡⟨ sbEqComp₁ Γ◁ℕ⊢drop1◀SVar0∘lift-γ≡lift-γ∘drop1◀SVar0⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢drop1⇒Γ◁ℕ ⟩
+        lift 𝕠 γ ∘ drop 1 ◀ Succ (Var 0) ∘ drop 1
+      sb-≡⟨ SbEqCompAssoc Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Γ◁ℕ⊢drop1◀SVar0⇒Γ◁ℕ Γ◁ℕ◁A[lift-γ]⊢drop1⇒Γ◁ℕ ⟩
+        lift 𝕠 γ ∘ (drop 1 ◀ Succ (Var 0) ∘ drop 1)
+      sb-≡⟨ sbEqComp₂ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ (drop2SucExpEq Γ◁ℕ⊢A[lift-γ]) ⟨∣
+        lift 𝕠 γ ∘ drop 2 ◀ Succ (Var 1)
+      ∎⇒ Δ ◁ Nat
+
+    Γ⊢a[γ]∷A[lift-γ][id◀Z] =
+      begin
+        intro-⟨ Δ⊢a∷A[id◀Z] ⟩
+        (Δ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ)
+      ⎯⎯⎯⎯⟨ Tm-Subst-by Γ⊢γ⇒Δ ⟩
+        (Γ ⊢ a [ γ ]ₑ ∷ A [ idₛ ◀ Zero ]ₑ [ γ ]ₑ)
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst Δ◁ℕ⊢A Δ⊢id◀Z⇒Δ◁ℕ  Γ⊢γ⇒Δ) ⟩
+        (Γ ⊢ a [ γ ]ₑ ∷ A [ idₛ ◀ Zero ∘ γ ]ₑ)
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ◁ℕ⊢A (SbComp Δ⊢id◀Z⇒Δ◁ℕ Γ⊢γ⇒Δ) Γ⊢id◀Z∘γ≡lift-γ∘id◀Z⇒Δ◁ℕ) ⟩
+        (Γ ⊢ a [ γ ]ₑ ∷ A [ lift 𝕠 γ ∘ idₛ ◀ Zero ]ₑ)
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by' (tyEqSubstSubst Δ◁ℕ⊢A Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Γ⊢id◀Z⇒Γ◁ℕ) ⟩
+        (Γ ⊢ a [ γ ]ₑ ∷ A [ lift 𝕠 γ ]ₑ [ idₛ ◀ Zero ]ₑ)
+      ∎
+
+    Γ◁ℕ◁A[lift-γ]⊢b[lift-lift-γ]∷A[lift-γ][drop2◀SVar1] =
+      begin
+        intro-⟨ Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] ⟩
+          Δ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ
+        ⎯⎯⎯⎯⟨ Tm-Subst-by Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A  ⟩
+          Γ ◁ Nat ◁ A [ lift 𝕠 γ ]ₑ ⊢ b [ lift 𝕠 (lift 𝕠 γ) ]ₑ ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ [ lift 𝕠 (lift 𝕠 γ) ]ₑ
+        ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst  Δ◁ℕ⊢A Δ◁ℕ◁A⊢drop2◀SVar1⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A) ⟩
+          Γ ◁ Nat ◁ A [ lift 𝕠 γ ]ₑ ⊢ b [ lift 𝕠 (lift 𝕠 γ) ]ₑ ∷ A [ drop 2 ◀ Succ (Var 1) ∘ lift 𝕠 (lift 𝕠 γ) ]ₑ
+        ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ◁ℕ⊢A (SbComp Δ◁ℕ◁A⊢drop2◀SVar1⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A) Γ◁ℕ◁A[lift-γ]⊢drop2◀SVar1∘lift-lift-γ≡lift-γ∘drop2◀SVar1⇒Δ◁ℕ) ⟩
+          Γ ◁ Nat ◁ A [ lift 𝕠 γ ]ₑ ⊢ b [ lift 𝕠 (lift 𝕠 γ) ]ₑ ∷ A [ lift 𝕠 γ ∘ drop 2 ◀ Succ (Var 1) ]ₑ
+        ⎯⎯⎯⎯⟨ Tm-TyConv-by' (tyEqSubstSubst Δ◁ℕ⊢A Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢drop2◀SVar1⇒Γ◁ℕ) ⟩
+          Γ ◁ Nat ◁ A [ lift 𝕠 γ ]ₑ ⊢ b [ lift 𝕠 (lift 𝕠 γ) ]ₑ ∷ A [ lift 𝕠 γ ]ₑ [ drop 2 ◀ Succ (Var 1) ]ₑ
+     ∎
+
+    natElim = TmNatElim Γ◁ℕ⊢A[lift-γ] Γ⊢a[γ]∷A[lift-γ][id◀Z] Γ◁ℕ◁A[lift-γ]⊢b[lift-lift-γ]∷A[lift-γ][drop2◀SVar1] Γ⊢c[γ]∷ℕ
+    Γ⊢NatElim[γ]∷A[id◀c][γ] =
+      begin
+        intro-⟨ natElim ⟩
+        (Γ ⊢ NatElim (A [ lift 𝕠 γ ]ₑ) (a [ γ ]ₑ) (b [ lift 𝕠 (lift 𝕠 γ) ]ₑ) (c [ γ ]ₑ) ∷ A [ lift 𝕠 γ ]ₑ [ idₛ ◀ c [ γ ]ₑ ]ₑ)
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst Δ◁ℕ⊢A  Γ◁ℕ⊢lift-γ⇒Δ◁ℕ (section Γ⊢ℕ Γ⊢c[γ]∷ℕ)) ⟩
+        (Γ ⊢ NatElim (A [ lift 𝕠 γ ]ₑ) (a [ γ ]ₑ) (b [ lift 𝕠 (lift 𝕠 γ) ]ₑ) (c [ γ ]ₑ) ∷ A [ lift 𝕠 γ ∘ idₛ ◀ c [ γ ]ₑ ]ₑ)
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ◁ℕ⊢A (SbComp (liftSb Γ⊢γ⇒Δ Δ⊢ℕ) (section (tySubst Δ⊢ℕ Γ⊢γ⇒Δ) (TmSubst Δ⊢c∷Nat Γ⊢γ⇒Δ))) (liftSectionCommute Γ⊢γ⇒Δ Δ⊢ℕ Δ⊢c∷Nat)) ⟩
+        (Γ ⊢ NatElim (A [ lift 𝕠 γ ]ₑ) (a [ γ ]ₑ) (b [ lift 𝕠 (lift 𝕠 γ) ]ₑ) (c [ γ ]ₑ) ∷ A [ idₛ ◀ c ∘ γ ]ₑ)
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by' (tyEqSubstSubst Δ◁ℕ⊢A (section Δ⊢ℕ Δ⊢c∷Nat) Γ⊢γ⇒Δ) ⟩
+        (Γ ⊢ NatElim (A [ lift 𝕠 γ ]ₑ) (a [ γ ]ₑ) (b [ lift 𝕠 (lift 𝕠 γ) ]ₑ) (c [ γ ]ₑ) ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ)
+      ∎
+  in TmSubst Δ⊢NatElim∷A[id◀c] Γ⊢γ⇒Δ , Γ⊢NatElim[γ]∷A[id◀c][γ]
+...| TmEqLiftTSubst X g =
+  TmTyConv (TmSubst (TmLiftT X) g) (tyEqUSubst g) , TmLiftT (TmTyConv (TmSubst X g) (tyEqUSubst g))
+...| TmEqQuoteSubst t g =
+  TmSubst (TmQuote t) g , tmTyConv' (TmQuote (TmSubst t g)) (tyEqLiftTSubst (tmWfTy t) g)
+...| TmEqSpliceSubst X a g =
+  TmSubst (TmSplice X a) g , TmSplice (tySubst X g) (TmTyConv (TmSubst a g) (tyEqLiftTSubst X g))
+...| TmEqThunkTySubst X g =
+  TmTyConv (TmSubst (TmU X) g) (tyEqUSubst g) , TmU (TmTyConv (TmSubst X g) (tyEqUSubst g))
+...| TmEqThunkSubst t g =
+  TmSubst (TmThunk t) g , tmTyConv' (TmThunk (TmSubst t g)) (tyEqUSuspend (tmWfTy t) g)
+...| TmEqForceSubst X a g =
+  TmSubst (TmForce X a) g , TmForce (tySubst X g) (TmTyConv (TmSubst a g) (tyEqUSuspend X g))
+...| TmEqFreeSubst A g =
+  TmTyConv (TmSubst (TmFree A) g) (tyEqUSubst g) , TmFree (TmTyConv (TmSubst A g) (tyEqUSubst g))
+...| TmEqRetSubst a g =
+  TmSubst (TmRet a) g , tmTyConv' (TmRet (TmSubst a g)) (tyEqFreeSubst (tmWfTy a) g)
+...| TmEqBindSubst A X t k g = let
+    t′ = TmTyConv (TmSubst t g) (tyEqFreeSubst A g)
+    k′ = TmTyConv (TmSubst k g) (tyEqContSubst A X g)
+  in TmSubst (TmBind A X t k) g , TmBind (tySubst A g) (tySubst X g) t′ k′
+...| TmEqIdBeta A a P d = TmJ A a a P d (TmRefl a) , d
+...| TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = let
+    ⊢Γ = tmWfCtx Γ⊢a∷A[id◀Z]
+    Γ⊢Zero∷ℕ = TmZero ⊢Γ
+  in TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢Zero∷ℕ , Γ⊢a∷A[id◀Z]
+...| TmEqNatElimSucc {Γ} {A} {a} {b} {c} Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢A[drop2◀SVar1] Γ⊢c∷ℕ = let
+    Γ⊢ℕ = tmWfTy Γ⊢c∷ℕ
+    ⊢Γ = tmWfCtx Γ⊢c∷ℕ
+    ⊢Γ◁ℕ = ctxExt Γ⊢ℕ
+    Γ⊢sc∷ℕ = TmSucc Γ⊢c∷ℕ
+    Γ⊢id◀c⇒Γ◁ℕ = section Γ⊢ℕ Γ⊢c∷ℕ
+    Γ⊢NatElim-c∷A[id◀c] = TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢A[drop2◀SVar1] Γ⊢c∷ℕ
+    Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A = SbExt Γ⊢id◀c⇒Γ◁ℕ Γ◁ℕ⊢A Γ⊢NatElim-c∷A[id◀c]
+    Γ◁ℕ◁A⊢SVar1∷ℕ = TmSucc (natVarˢ (natVarᶻ ⊢Γ) Γ◁ℕ⊢A)
+    Γ◁ℕ◁A⊢drop2⇒Γ = drop2 Γ⊢ℕ Γ◁ℕ⊢A
+    Γ◁ℕ◁A⊢drop2◀SVar1⇒Γ◁ℕ = sbExtNat Γ◁ℕ◁A⊢drop2⇒Γ  Γ◁ℕ◁A⊢SVar1∷ℕ
+    varEq = varSbˢ Γ⊢id◀c⇒Γ◁ℕ (tyNat ⊢Γ◁ℕ) (natVarᶻ ⊢Γ) Γ◁ℕ⊢A Γ⊢NatElim-c∷A[id◀c] (TmEqSubstVarExt (natVarᶻ ⊢Γ)  Γ⊢id◀c⇒Γ◁ℕ)
+    open SbEqReason
+    open TmHEqReason
+
+    extEq =
+      Γ ⊢begin-heqᵣ
+        Succ (Var 1) [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ Nat
+      heq-≡⟨ TmEqSuccSubst Γ◁ℕ◁A⊢SVar1∷ℕ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A ⟩
+        Succ (Var 1 [ idₛ ◀ c ◀ NatElim A a b c ]ₑ) ∷ Nat
+      heq-≡⟨ TmEqSucc (TmEqConv varEq (tyEqNatSubst Γ⊢id◀c⇒Γ◁ℕ)) ⟩
+        Succ c ∷ Nat
+      heq-≡⟨∷ tyEqNatSubst (SbComp Γ◁ℕ◁A⊢drop2⇒Γ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A) ∷⟨∣
+        Γ⊢sc∷ℕ
+      ⟨∎∷ Nat [ drop 2 ∘ idₛ ◀ c ◀ NatElim A a b c ]ₑ
+    sbEq =
+      Γ ⊢begin-sb
+        drop 2 ◀ Succ (Var 1) ∘ idₛ ◀ c ◀ NatElim A a b c
+      sb-≡⟨ SbEqExtComp Γ◁ℕ◁A⊢drop2◀SVar1⇒Γ◁ℕ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A ⟩
+        (drop 2 ∘ idₛ ◀ c ◀ NatElim A a b c) ◀ Succ (Var 1) [ idₛ ◀ c ◀ NatElim A a b c ]ₑ
+      sb-≡⟨ SbEqExt (drop2Ext2Eq Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A) Γ⊢ℕ extEq ⟩∣
+        idₛ ◀ Succ c
+      ∎⇒ Γ ◁ Nat
+  in TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢A[drop2◀SVar1] Γ⊢sc∷ℕ , (
+    begin
+      intro-⟨ Γ◁ℕ◁A⊢A[drop2◀SVar1] ⟩
+      Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ
+      ⎯⎯⎯⎯⟨ Tm-Subst-by Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A ⟩
+      Γ ⊢ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ [ idₛ ◀ c ◀ NatElim A a b c ]ₑ
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst Γ◁ℕ⊢A Γ◁ℕ◁A⊢drop2◀SVar1⇒Γ◁ℕ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A) ⟩
+      Γ ⊢ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ drop 2 ◀ Succ (Var 1) ∘ idₛ ◀ c ◀ NatElim A a b c ]ₑ
+      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Γ◁ℕ⊢A (SbComp Γ◁ℕ◁A⊢drop2◀SVar1⇒Γ◁ℕ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A) sbEq) ⟩
+      Γ ⊢ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ idₛ ◀ Succ c ]ₑ
+    ∎)
+...| TmEqSpliceBeta t = TmSplice (tmWfTy t) (TmQuote t) , t
+...| TmEqForceBeta t = TmForce (tmWfTy t) (TmThunk t) , t
+...| TmEqBindBeta A X a k = TmBind A X (TmRet a) k , TmTyConv (TmApp k a) (forgetArg A X a)
+...| TmEqUEta X a = a , TmThunk (TmForce X a)
 ...| TmEqSig₁ eq = let A , B = tmEqWf eq in TmSig₁ A , TmSig₁ B
 ...| TmEqTuple₁ eq = let a , b = tmEqWf eq in TmTuple₁ a , TmTuple₁ b
 ...| TmEqFst₁ A eq = let p , q = tmEqWf eq in TmFst₁ A p , TmFst₁ A q
@@ -330,79 +720,7 @@ tmEqWf eq with eq
   in TmTyConv (TmSnd A B pair) eq , b
 ...| TmEqSig₁Eta A p = p , TmTuple₁ (TmFst₁ A p)
 ...| TmEqSigmaEta A B p = p , TmPair A B (TmFst A B p) (TmSnd A B p)
-...| TmEqId A≡B a≡a′ b≡b′ = let
-    Γ⊢A , Γ⊢B = tmEqWf A≡B
-    Γ⊢a , Γ⊢a′ = tmEqWf a≡a′
-    Γ⊢b , Γ⊢b′ = tmEqWf b≡b′
-    conv = tyEqRussel A≡B
-  in TmId Γ⊢A Γ⊢a Γ⊢b , TmId Γ⊢B (TmTyConv Γ⊢a′ conv) (TmTyConv Γ⊢b′ conv)
-...| TmEqJ A≡B a≡a′ b≡b′ P≡Q d≡d′ p≡q = let
-    A , B = tmEqWf A≡B
-    a , a′ = tmEqWf a≡a′
-    b , b′ = tmEqWf b≡b′
-    P , Q = tmEqWf P≡Q
-    d , d′ = tmEqWf d≡d′
-    p , q = tmEqWf p≡q
-    conv = tyEqRussel A≡B
-    Q′ = TmTyConv Q (tyEqMotive A a A≡B a≡a′)
-    q′ = TmTyConv q (tyEqRussel (TmEqId A≡B a≡a′ b≡b′))
-    base = motiveResultEq A a a (TmRefl a) P≡Q a≡a′ (tmEqRefl (TmRefl a))
-    result = motiveResultEq A a b p P≡Q b≡b′ p≡q
-    right = TmJ B (TmTyConv a′ conv) (TmTyConv b′ conv) Q′ (TmTyConv d′ (tyEqRussel base)) q′
-  in TmJ A a b P d p , tmTyConv' right (tyEqRussel result)
-...| TmEqSucc Γ⊢a≡b∷Nat = let
-    Γ⊢a∷Nat , Γ⊢b∷Nat = tmEqWf Γ⊢a≡b∷Nat
-  in TmSucc Γ⊢a∷Nat , TmSucc Γ⊢b∷Nat
-...| TmEqNatElim {Γ} {A₁} {A₂} {a₁} {a₂} {b₁} {b₂} {c₁} {c₂} Γ◁ℕ⊢A₁≡A₂ Γ⊢a₁≡a₂∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Γ⊢c₁≡c₂∷Nat = let
-    ⊢Γ = tmEqWfCtx Γ⊢c₁≡c₂∷Nat
-    ⊢Γ◁ℕ = tyEqWfCtx Γ◁ℕ⊢A₁≡A₂
-    Γ⊢ℕ =  tyNat ⊢Γ
-    Γ◁ℕ⊢A₁ , Γ◁ℕ⊢A₂ = tyEqWf Γ◁ℕ⊢A₁≡A₂
-    Γ⊢a₁∷A₁[id◀Z] , Γ⊢a₂∷A₁[id◀Z] = tmEqWf Γ⊢a₁≡a₂∷A₁[id◀Z]
-    Γ◁ℕ◁A₁⊢b₁∷A₁[drop2◀SVar1] , Γ◁ℕ◁A₁⊢b₂∷A₁[drop2◀SVar1] = tmEqWf Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]
-    Γ⊢c₁∷Nat , Γ⊢c₂∷Nat = tmEqWf Γ⊢c₁≡c₂∷Nat
-    Γ⊢id◀c₁≡id◀c₂⇒Γ◁ℕ = sectionEq Γ⊢ℕ Γ⊢c₁≡c₂∷Nat
-    ⊢Γ◁ℕ◁A₁≡Γ◁ℕ◁A₂ = ctxEqExt₂ ⊢Γ◁ℕ Γ◁ℕ⊢A₁ Γ◁ℕ⊢A₂ Γ◁ℕ⊢A₁≡A₂
-    Γ⊢A₁[id◀c₁]≡A₂[id◀c₂] = tyEqSubst Γ◁ℕ⊢A₁≡A₂ (section Γ⊢ℕ Γ⊢c₁∷Nat) Γ⊢id◀c₁≡id◀c₂⇒Γ◁ℕ
-    Γ◁ℕ◁A₁⊢drop2⇒Γ = SbDropˢ (SbDropˢ (SbId ⊢Γ) Γ⊢ℕ) Γ◁ℕ⊢A₁
-    Γ⊢a₂∷A₂[id◀Z] =
-      begin
-      intro-⟨ section Γ⊢ℕ (TmZero ⊢Γ) ⟩
-        (Γ ⊢ idₛ ◀ Zero ⇒ Γ ◁ Nat)
-      ⎯⎯⎯⎯⟨ tyEqSubst₁ Γ◁ℕ⊢A₁≡A₂ ⟩
-        Γ ⊢ A₁ [ idₛ ◀ Zero ]ₑ ≡ⱼ A₂ [ idₛ ◀ Zero ]ₑ
-      ⎯⎯⎯⎯⟨ Tm-TyConv-on Γ⊢a₂∷A₁[id◀Z] ⟩
-        (Γ ⊢ a₂ ∷ A₂ [ idₛ ◀ Zero ]ₑ)
-      ∎
-    Γ◁ℕ◁A₂⊢b₂∷A₂[drop2◀SVar1] = 
-      begin
-      intro-⟨ Γ⊢ℕ ⟩ 
-        (Γ ⊢ Nat)
-      ⎯⎯⎯⎯⟨ Tm-Varᶻ ⟩
-        Γ ◁ Nat ⊢ Var 0 ∷ Nat [ drop 1 ]ₑ
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqNatSubst (display Γ⊢ℕ)) ⟩
-        Γ ◁ Nat ⊢ Var 0 ∷ Nat
-      ⎯⎯⎯⎯⟨ Tm-Var-ext Γ◁ℕ⊢A₁ ⟩
-        Γ ◁ Nat ◁ A₁ ⊢ Var 1 ∷ Nat [ drop 1 ]ₑ
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqNatSubst (display Γ◁ℕ⊢A₁)) ⟩
-        Γ ◁ Nat ◁ A₁ ⊢ Var 1 ∷ Nat
-      ⎯⎯⎯⎯⟨ TmSucc ⟩
-        Γ ◁ Nat ◁ A₁ ⊢ Succ (Var 1) ∷ Nat
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by' (tyEqNatSubst Γ◁ℕ◁A₁⊢drop2⇒Γ) ⟩
-        Γ ◁ Nat ◁ A₁ ⊢ Succ (Var 1) ∷ Nat [ drop 2 ]ₑ
-      ⎯⎯⎯⎯⟨ Sb-Ext-to Γ◁ℕ◁A₁⊢drop2⇒Γ Γ⊢ℕ ⟩
-        Γ ◁ Nat ◁ A₁ ⊢ drop 2 ◀ Succ (Var 1) ⇒ Γ ◁ Nat
-      ⎯⎯⎯⎯⟨ tyEqSubst₁ Γ◁ℕ⊢A₁≡A₂ ⟩
-        Γ ◁ Nat ◁ A₁ ⊢ A₁ [ drop 2 ◀ Succ (Var 1) ]ₑ ≡ⱼ A₂ [ drop 2 ◀ Succ (Var 1) ]ₑ
-      ⎯⎯⎯⎯⟨ tmTyConv Γ◁ℕ◁A₁⊢b₂∷A₁[drop2◀SVar1] ⟩
-        (Γ ◁ Nat ◁ A₁ ⊢ b₂ ∷ (A₂ [ drop 2 ◀ Succ (Var 1) ]ₑ))
-      ⎯⎯⎯⎯⟨ tmStability ⊢Γ◁ℕ◁A₁≡Γ◁ℕ◁A₂ ⟩
-        (Γ ◁ Nat ◁ A₂ ⊢ b₂ ∷ A₂ [ drop 2 ◀ Succ (Var 1) ]ₑ)
-      ∎
-    Γ⊢NatElim₂∷A₂[id◀c₂] = TmNatElim Γ◁ℕ⊢A₂ Γ⊢a₂∷A₂[id◀Z] Γ◁ℕ◁A₂⊢b₂∷A₂[drop2◀SVar1] Γ⊢c₂∷Nat
-  in TmNatElim Γ◁ℕ⊢A₁ Γ⊢a₁∷A₁[id◀Z] Γ◁ℕ◁A₁⊢b₁∷A₁[drop2◀SVar1] Γ⊢c₁∷Nat , 
-    TmTyConv Γ⊢NatElim₂∷A₂[id◀c₂] (tyEqSym  Γ⊢A₁[id◀c₁]≡A₂[id◀c₂])
-...| TmEqSubst Δ⊢a≡b∷A Γ⊢γ₁≡γ₂⇒Δ = let 
+...| TmEqSubst Δ⊢a≡b∷A Γ⊢γ₁≡γ₂⇒Δ = let
     Δ⊢A = tmEqWfTy Δ⊢a≡b∷A
     Δ⊢a∷A , Δ⊢b∷A = tmEqWf Δ⊢a≡b∷A
     Γ⊢γ₁⇒Δ , Γ⊢γ₂⇒Δ = sbEqWf Γ⊢γ₁≡γ₂⇒Δ
@@ -412,16 +730,16 @@ tmEqWf eq with eq
     Γ⊢b∷Aγ₁ = TmTyConv Γ⊢b∷Aγ₂ (tyEqSym Γ⊢Aγ₁≡Aγ₂)
   in Γ⊢a∷Aγ₁ , Γ⊢b∷Aγ₁
 ...| TmEqCum eq = let p , q = tmEqWf eq in TmCum p , TmCum q
-...| TmEqConv Γ⊢a≡b∷A Γ⊢A≡B = let 
+...| TmEqConv Γ⊢a≡b∷A Γ⊢A≡B = let
     Γ⊢a∷A , Γ⊢b∷A = tmEqWf Γ⊢a≡b∷A
   in TmTyConv Γ⊢a∷A Γ⊢A≡B , TmTyConv Γ⊢b∷A Γ⊢A≡B
-...| TmEqSubstId Γ⊢a∷A = let 
+...| TmEqSubstId Γ⊢a∷A = let
     Γ⊢A = tmWfTy Γ⊢a∷A
     Γ⊢aid∷Aid = TmSubst Γ⊢a∷A (SbId (tmWfCtx Γ⊢a∷A))
     Γ⊢Aid≡A = tyEqSubstId Γ⊢A
     Γ⊢aid∷A = TmTyConv Γ⊢aid∷Aid Γ⊢Aid≡A
   in Γ⊢aid∷A , Γ⊢a∷A
-...| TmEqSubstVarExt {Δ} {A} {Γ} {γ} {a} Δ⊢Var0∷A Γ⊢γ◀a⇒Δ = let 
+...| TmEqSubstVarExt {Δ = Δ} {A = A} {Γ = Γ} {γ = γ} {a = a} Δ⊢Var0∷A Γ⊢γ◀a⇒Δ = let
     ctxExtInv Δ₁ B₁ Δ₁⊢B₁ ⊢Δ≡Δ₁◁B₁ , Γ⊢γ⇒Δ₁ , Γ⊢a∷B₁[γ] = sbExtInversion Γ⊢γ◀a⇒Δ
     varExist Δ₂ B₂ Δ₂⊢B₂ Δ⊢drop1⇒Δ₂ Δ⊢id⇒Δ₂◁B₂ , steps = varTmInversion Δ⊢Var0∷A
     ⊢Δ≡Δ₂◁B₂ = idInversion Δ⊢id⇒Δ₂◁B₂
@@ -446,7 +764,7 @@ tmEqWf eq with eq
     Δ⊢A = tmWfTy Δ⊢VarX∷A
     Γ⊢VarX+Y∷A[dropY] = liftVar Δ⊢A Δ⊢VarX∷A Γ⊢dropY⇒Δ
   in TmSubst Δ⊢VarX∷A Γ⊢dropY⇒Δ , Γ⊢VarX+Y∷A[dropY]
-...| TmEqLamSubst {Δ} {a} {A} {B} {Γ} {γ} Δ⊢Lam-a∷PiAB Γ⊢γ⇒Δ = let
+...| TmEqLamSubst {Δ = Δ} {a = a} {A = A} {B = B} {Γ = Γ} {γ = γ} Δ⊢Lam-a∷PiAB Γ⊢γ⇒Δ = let
     lamInv C D Δ⊢C Δ◁C⊢D steps Δ◁C⊢a∷D = lamTmInversion Δ⊢Lam-a∷PiAB
     Γ⊢C[γ] = tySubst Δ⊢C Γ⊢γ⇒Δ
     Δ⊢PiCD = tyPi Δ⊢C Δ◁C⊢D
@@ -458,7 +776,7 @@ tmEqWf eq with eq
   in TmSubst Δ⊢Lam-a∷PiAB Γ⊢γ⇒Δ , convertTm (substConversion Γ⊢γ⇒Δ steps) body
 ...| TmEqPiSubst p sb = let eq = tyEqUSubst sb
   in TmTyConv (TmSubst p sb) eq , TmTyConv (piSubstTyping p sb) eq
-...| TmEqAppSubst {Δ} {f} {a} {T} {Γ} {γ} Δ⊢f∙a∷T Γ⊢γ⇒Δ = let
+...| TmEqAppSubst {Δ = Δ} {f = f} {π = π} {a = a} {A = T} {Γ = Γ} {γ = γ} Δ⊢f∙a∷T Γ⊢γ⇒Δ = let
     appInv A B Δ⊢PiAB Δ⊢f∷PiAB Δ⊢a∷A steps = appTmInversion Δ⊢f∙a∷T
     Δ⊢A , Δ◁A⊢B = piTyInversion Δ⊢PiAB
     ⊢Δ = tyWfCtx Δ⊢A
@@ -474,196 +792,38 @@ tmEqWf eq with eq
     --
     --                B ─────────── [ s(a) ]ₑ ───────────→ B [ s(a) ]ₑ
     --                │                                         │
-    --   [ lift γ ]ₑ  ↓                                         ↓  [ γ ]ₑ
-    --          B [ lift γ ]ₑ ── [ s(a [ γ ]ₑ) ]ₑ ───→ B [ s(a) ]ₑ [ γ ]ₑ
+    --   [ liftAt A γ ]ₑ  ↓                                         ↓  [ γ ]ₑ
+    --          B [ liftAt A γ ]ₑ ── [ s(a [ γ ]ₑ) ]ₑ ───→ B [ s(a) ]ₑ [ γ ]ₑ
     --
     -- TmApp gives the path down then right. The other path gives the
     -- type of the original application after γ, before replaying steps.
     Γ⊢liftγ∘id◀a[γ]≡id◀a∘γ⇒Δ◁A = liftSectionCommute Γ⊢γ⇒Δ Δ⊢A Δ⊢a∷A
     Γ⊢B[liftγ][id◀a]≡B[id◀a][γ] =
       Γ ⊢begin-ty
-        B [ lift γ ]ₑ [ idₛ ◀ a [ γ ]ₑ ]ₑ
+        B [ liftAt A γ ]ₑ [ idₛ ◀ a [ γ ]ₑ ]ₑ
       ty-≡⟨ tyEqSubstSubst Δ◁A⊢B Γ◁A[γ]⊢liftγ⇒Δ◁A Γ⊢id◀a[γ]⇒Γ◁A[γ] ⟩
-        B [ lift γ ∘ idₛ ◀ a [ γ ]ₑ ]ₑ
+        B [ liftAt A γ ∘ idₛ ◀ a [ γ ]ₑ ]ₑ
       ty-≡⟨ tyEqSubst₂ Δ◁A⊢B (SbComp Γ◁A[γ]⊢liftγ⇒Δ◁A Γ⊢id◀a[γ]⇒Γ◁A[γ]) Γ⊢liftγ∘id◀a[γ]≡id◀a∘γ⇒Δ◁A ⟩
         B [ idₛ ◀ a ∘ γ ]ₑ
       ty-≡⟨ tyEqSubstSubst Δ◁A⊢B Δ⊢id◀a⇒Δ◁A Γ⊢γ⇒Δ ⟨∣
         B [ idₛ ◀ a ]ₑ [ γ ]ₑ
       ∎
-      
+
     Γ⊢f[γ]∙a[γ]∷T[γ] =
       begin
-        intro-⟨ Δ⊢f∷PiAB ⟩  Δ ⊢ f ∷ Pi A B
+        intro-⟨ Δ⊢f∷PiAB ⟩  Δ ⊢ f ∷ Pi π A B
       ⎯⎯⎯⎯⟨ Tm-Subst-by Γ⊢γ⇒Δ ⟩
-        Γ ⊢ f [ γ ]ₑ ∷ Pi A B [ γ ]ₑ
+        Γ ⊢ f [ γ ]ₑ ∷ Pi π A B [ γ ]ₑ
       ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqPiSubst Δ⊢PiAB Γ⊢γ⇒Δ) ⟩
-        Γ ⊢ f [ γ ]ₑ ∷ Pi (A [ γ ]ₑ) (B [ lift γ ]ₑ)
+        Γ ⊢ f [ γ ]ₑ ∷ Pi π (A [ γ ]ₑ) (B [ liftAt A γ ]ₑ)
       ⎯⎯⎯⎯⟨ Tm-App-on  Γ⊢a[γ]∷A[γ] ⟩
-        Γ ⊢ (f [ γ ]ₑ) ∙ (a [ γ ]ₑ) ∷ B [ lift γ ]ₑ [ idₛ ◀ a [ γ ]ₑ ]ₑ
+        Γ ⊢ (f [ γ ]ₑ) ∙[ π ] (a [ γ ]ₑ) ∷ B [ liftAt A γ ]ₑ [ idₛ ◀ a [ γ ]ₑ ]ₑ
       ⎯⎯⎯⎯⟨ Tm-TyConv-by Γ⊢B[liftγ][id◀a]≡B[id◀a][γ] ⟩
-        Γ ⊢ (f [ γ ]ₑ) ∙ (a [ γ ]ₑ) ∷ B [ idₛ ◀ a ]ₑ [ γ ]ₑ
+        Γ ⊢ (f [ γ ]ₑ) ∙[ π ] (a [ γ ]ₑ) ∷ B [ idₛ ◀ a ]ₑ [ γ ]ₑ
       ⎯⎯⎯⎯⟨ convertTm (substConversion Γ⊢γ⇒Δ steps) ⟩
-        Γ ⊢ (f [ γ ]ₑ) ∙ (a [ γ ]ₑ) ∷ T [ γ ]ₑ
+        Γ ⊢ (f [ γ ]ₑ) ∙[ π ] (a [ γ ]ₑ) ∷ T [ γ ]ₑ
       ∎
   in (TmSubst Δ⊢f∙a∷T Γ⊢γ⇒Δ) , Γ⊢f[γ]∙a[γ]∷T[γ]
-...| TmEqIdSubst Δ⊢A Δ⊢a Δ⊢b Γ⊢γ = let
-    conv = tyEqUSubst Γ⊢γ
-    Γ⊢Aγ = TmTyConv (TmSubst Δ⊢A Γ⊢γ) conv
-  in TmTyConv (TmSubst (TmId Δ⊢A Δ⊢a Δ⊢b) Γ⊢γ) conv ,
-     TmId Γ⊢Aγ (TmSubst Δ⊢a Γ⊢γ) (TmSubst Δ⊢b Γ⊢γ)
-...| TmEqReflSubst Δ⊢a Γ⊢γ = let
-    tyJdg u Δ⊢A = tmWfTy Δ⊢a
-    conv = tyEqJdg u (TmEqIdSubst Δ⊢A Δ⊢a Δ⊢a Γ⊢γ)
-  in TmSubst (TmRefl Δ⊢a) Γ⊢γ , tmTyConv' (TmRefl (TmSubst Δ⊢a Γ⊢γ)) conv
-...| TmEqJSubst t g = let
-    _ , _ , A , a , b , P , d , p , steps = jTmInversion t
-    Aγ , aγ , bγ , Pγ , dγ , pγ = jSubstArgs A a b P d p g
-    result = tyEqRussel (motiveResultSubst A a b P p g)
-    right = tmTyConv' (TmJ Aγ aγ bγ Pγ dγ pγ) result
-  in TmSubst t g , convertTm (substConversion g steps) right
-...| TmEqNatSubst Γ⊢γ⇒Δ = let
-    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
-    ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ
-    Γ⊢Nat∷U[γ] = TmSubst (TmNat ⊢Δ) Γ⊢γ⇒Δ
-  in TmTyConv Γ⊢Nat∷U[γ] (tyEqUSubst Γ⊢γ⇒Δ) , TmNat ⊢Γ
-...| TmEqZeroSubst Γ⊢γ⇒Δ = let
-    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
-    ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ
-    Γ⊢Zero∷Nat[γ] = TmSubst (TmZero ⊢Δ) Γ⊢γ⇒Δ
-  in TmTyConv Γ⊢Zero∷Nat[γ] (tyEqNatSubst Γ⊢γ⇒Δ) , TmZero ⊢Γ
-...| TmEqSuccSubst Δ⊢Succ-a∷Nat Γ⊢γ⇒Δ = let
-    Δ⊢a∷Nat , _ = succTmInversion Δ⊢Succ-a∷Nat
-    Γ⊢Nat[γ]≡Nat = tyEqNatSubst Γ⊢γ⇒Δ
-    Γ⊢a[γ]∷Nat[γ] = TmSubst Δ⊢a∷Nat Γ⊢γ⇒Δ
-    Γ⊢a[γ]∷Nat = TmTyConv Γ⊢a[γ]∷Nat[γ] Γ⊢Nat[γ]≡Nat
-    Γ⊢Succ-a[γ]∷Nat[γ] = TmSubst Δ⊢Succ-a∷Nat Γ⊢γ⇒Δ
-  in TmTyConv Γ⊢Succ-a[γ]∷Nat[γ] Γ⊢Nat[γ]≡Nat , TmSucc Γ⊢a[γ]∷Nat
-...| TmEqNatElimSubst {Δ} {A} {a} {b} {c} {Γ} {γ} Δ⊢NatElim∷A[id◀c] Γ⊢γ⇒Δ = let
-    ⊢Γ = sbWfCtx Γ⊢γ⇒Δ
-    ⊢Δ = sbWfCodomain Γ⊢γ⇒Δ
-    Δ◁ℕ⊢A , Δ⊢a∷A[id◀Z] , Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] , Δ⊢c∷Nat , _ = natElimTmInversion Δ⊢NatElim∷A[id◀c]
-    Γ⊢ℕ[γ]≡ℕ = tyEqNatSubst Γ⊢γ⇒Δ
-    Δ⊢ℕ = tyNat ⊢Δ
-    Γ⊢ℕ = tyNat ⊢Γ
-    ⊢Γ◁ℕ[γ]≡Γ◁ℕ = ctxEqExt₂ ⊢Γ (tySubst Δ⊢ℕ Γ⊢γ⇒Δ) Γ⊢ℕ  Γ⊢ℕ[γ]≡ℕ
-    Γ⊢id⇒Γ = SbId ⊢Γ
-    Γ⊢c[γ]∷ℕ = TmTyConv (TmSubst Δ⊢c∷Nat Γ⊢γ⇒Δ) Γ⊢ℕ[γ]≡ℕ
-    Γ◁ℕ⊢lift-γ⇒Δ◁ℕ = sbStability ⊢Γ◁ℕ[γ]≡Γ◁ℕ (liftSb Γ⊢γ⇒Δ Δ⊢ℕ)
-    Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A = liftSb Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Δ◁ℕ⊢A
-    Γ◁ℕ⊢A[lift-γ] = tySubst Δ◁ℕ⊢A Γ◁ℕ⊢lift-γ⇒Δ◁ℕ
-    Γ◁ℕ◁A[lift-γ]⊢SVar1∷ℕ = TmSucc (natVarˢ (natVarᶻ ⊢Γ) Γ◁ℕ⊢A[lift-γ])
-    Γ◁ℕ◁A[lift-γ]⊢drop1⇒Γ◁ℕ = display Γ◁ℕ⊢A[lift-γ]
-    Δ◁ℕ◁A⊢drop2⇒Δ = drop2 Δ⊢ℕ Δ◁ℕ⊢A
-    Δ◁ℕ⊢SVar0∷ℕ = TmSucc (natVarᶻ ⊢Δ)
-    Δ◁ℕ⊢SVar0∷ℕ[drop1] = TmTyConv Δ◁ℕ⊢SVar0∷ℕ (tyEqSym (tyEqNatSubst (display Δ⊢ℕ)))
-    Δ◁ℕ◁A⊢SVar1∷ℕ = TmSucc (natVarˢ (natVarᶻ ⊢Δ) Δ◁ℕ⊢A)
-    Δ◁ℕ◁A⊢SVar1∷ℕ[drop2] = TmTyConv Δ◁ℕ◁A⊢SVar1∷ℕ (tyEqSym (tyEqNatSubst Δ◁ℕ◁A⊢drop2⇒Δ))
-    Γ◁ℕ◁A[lift-γ]⊢drop2◀SVar1⇒Γ◁ℕ = sbExtNat (drop2 Γ⊢ℕ Γ◁ℕ⊢A[lift-γ]) Γ◁ℕ◁A[lift-γ]⊢SVar1∷ℕ
-    Δ◁ℕ◁A⊢drop2◀SVar1⇒Δ◁ℕ = sbExtNat Δ◁ℕ◁A⊢drop2⇒Δ Δ◁ℕ◁A⊢SVar1∷ℕ
-    Δ◁ℕ⊢drop1◀SVar0⇒Δ◁ℕ = sbExtNat (display Δ⊢ℕ) Δ◁ℕ⊢SVar0∷ℕ
-    Γ◁ℕ⊢drop1◀SVar0⇒Γ◁ℕ = sbExtNat (display Γ⊢ℕ) (TmSucc (natVarᶻ ⊢Γ))
-    
-
-    Γ⊢Z[γ]≡Z∷Nat[id] = TmEqConv (TmEqZeroSubst Γ⊢γ⇒Δ) (tyEqSym (tyEqNatSubst Γ⊢id⇒Γ))
-    Δ⊢id◀Z⇒Δ◁ℕ = section Δ⊢ℕ (TmZero ⊢Δ)
-    Γ⊢id◀Z⇒Γ◁ℕ = section Γ⊢ℕ (TmZero ⊢Γ)
-
-    open TyEqReason
-    open SbEqReason
-    open TmHEqReason
-
-    Γ◁ℕ⊢SVar0≡SVar0[lift-γ]∷ℕ[drop1] = 
-      Γ ◁ Nat ⊢begin-heqₗ
-        Succ (Var 0) ∷ Nat [ drop 1 ]ₑ
-      heq-≡⟨∷ tyEqNatSubst (display Γ⊢ℕ) ∷⟩
-        Succ (Var 0) ∷ Nat
-      heq-≡⟨∣ hTmEqSuccEqᵣ (HTmEqₗ (tyEqNatSubst Γ◁ℕ⊢lift-γ⇒Δ◁ℕ) (TmEqSubstVarExt (natVarᶻ ⊢Δ) Γ◁ℕ⊢lift-γ⇒Δ◁ℕ)) ∙⟨
-        Succ (Var 0 [ lift γ ]ₑ) ∷ Nat [ lift γ ]ₑ
-      heq-≡⟨∷ tyEqNatSubst Γ◁ℕ⊢lift-γ⇒Δ◁ℕ ∷⟩
-        Succ (Var 0 [ lift γ ]ₑ) ∷ Nat
-      heq-≡⟨  TmEqSuccSubst Δ◁ℕ⊢SVar0∷ℕ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ  ⟨∣ (tyNat (ctxExt Γ⊢ℕ)) ∣
-        Succ (Var 0) [ lift γ ]ₑ ∷ Nat
-      ∎
-
-    Γ⊢id◀Z∘γ≡lift-γ∘id◀Z⇒Δ◁ℕ = 
-      Γ ⊢begin-sb
-        idₛ ◀ Zero ∘ γ
-      sb-≡⟨ liftSectionCommute Γ⊢γ⇒Δ Δ⊢ℕ (TmZero ⊢Δ) ⟨
-        lift γ ∘ idₛ ◀ Zero [ γ ]ₑ
-      sb-≡⟨ sbEqComp₂ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ (sbEqExt₂ (SbId ⊢Γ) Γ⊢ℕ Γ⊢Z[γ]≡Z∷Nat[id]) ⟩∣
-        lift γ ∘ idₛ ◀ Zero
-      ∎⇒ Δ ◁ Nat
-    
-    Γ◁ℕ⊢drop1◀SVar0∘lift-γ≡lift-γ∘drop1◀SVar0⇒Δ◁ℕ = 
-      Γ ◁ Nat ⊢begin-sb
-        drop 1 ◀ Succ (Var 0) ∘ lift γ
-      sb-≡⟨ sbEqStability ⊢Γ◁ℕ[γ]≡Γ◁ℕ (liftComm Γ⊢γ⇒Δ Δ⊢ℕ Δ◁ℕ⊢SVar0∷ℕ[drop1]) ⟩
-        lift γ ∘ drop 1 ◀ Succ (Var 0) [ lift γ ]ₑ
-      sb-≡⟨ sbEqComp₂ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ (sbEqExt₂ (display Γ⊢ℕ)Γ⊢ℕ (TmEqSym Γ◁ℕ⊢SVar0≡SVar0[lift-γ]∷ℕ[drop1])) ⟩∣
-        lift γ ∘ drop 1 ◀ Succ (Var 0)
-      ∎⇒ Δ ◁ Nat
-
-    Γ◁ℕ◁A[lift-γ]⊢drop2◀SVar1∘lift-lift-γ≡lift-γ∘drop2◀SVar1⇒Δ◁ℕ = 
-       Γ ◁ Nat ◁ A [ lift γ ]ₑ ⊢begin-sb
-        drop 2 ◀ Succ (Var 1) ∘ lift (lift γ)
-      sb-≡⟨ sbEqComp₁ (drop2SucExpEq Δ◁ℕ⊢A) Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A ⟩
-        drop 1 ◀ Succ (Var 0) ∘ drop 1 ∘ lift (lift γ)
-      sb-≡⟨ SbEqCompAssoc Δ◁ℕ⊢drop1◀SVar0⇒Δ◁ℕ (display Δ◁ℕ⊢A) Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A ⟩
-        drop 1 ◀ Succ (Var 0) ∘ (drop 1 ∘ lift (lift γ))
-      sb-≡⟨ sbEqComp₂ Δ◁ℕ⊢drop1◀SVar0⇒Δ◁ℕ (liftDropComm Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Δ◁ℕ⊢A) ⟩
-        drop 1 ◀ Succ (Var 0) ∘ (lift γ ∘ drop 1)
-      sb-≡⟨ SbEqCompAssoc Δ◁ℕ⊢drop1◀SVar0⇒Δ◁ℕ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢drop1⇒Γ◁ℕ ⟨
-        drop 1 ◀ Succ (Var 0) ∘ lift γ ∘ drop 1
-      sb-≡⟨ sbEqComp₁ Γ◁ℕ⊢drop1◀SVar0∘lift-γ≡lift-γ∘drop1◀SVar0⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢drop1⇒Γ◁ℕ ⟩
-        lift γ ∘ drop 1 ◀ Succ (Var 0) ∘ drop 1
-      sb-≡⟨ SbEqCompAssoc Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Γ◁ℕ⊢drop1◀SVar0⇒Γ◁ℕ Γ◁ℕ◁A[lift-γ]⊢drop1⇒Γ◁ℕ ⟩
-        lift γ ∘ (drop 1 ◀ Succ (Var 0) ∘ drop 1)
-      sb-≡⟨ sbEqComp₂ Γ◁ℕ⊢lift-γ⇒Δ◁ℕ (drop2SucExpEq Γ◁ℕ⊢A[lift-γ]) ⟨∣
-        lift γ ∘ drop 2 ◀ Succ (Var 1)
-      ∎⇒ Δ ◁ Nat
-
-
-    Γ⊢a[γ]∷A[lift-γ][id◀Z] = 
-      begin
-        intro-⟨ Δ⊢a∷A[id◀Z] ⟩
-        (Δ ⊢ a ∷ A [ idₛ ◀ Zero ]ₑ)
-      ⎯⎯⎯⎯⟨ Tm-Subst-by Γ⊢γ⇒Δ ⟩
-        (Γ ⊢ a [ γ ]ₑ ∷ A [ idₛ ◀ Zero ]ₑ [ γ ]ₑ) 
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst Δ◁ℕ⊢A Δ⊢id◀Z⇒Δ◁ℕ  Γ⊢γ⇒Δ) ⟩
-        (Γ ⊢ a [ γ ]ₑ ∷ A [ idₛ ◀ Zero ∘ γ ]ₑ)
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ◁ℕ⊢A (SbComp Δ⊢id◀Z⇒Δ◁ℕ Γ⊢γ⇒Δ) Γ⊢id◀Z∘γ≡lift-γ∘id◀Z⇒Δ◁ℕ) ⟩
-        (Γ ⊢ a [ γ ]ₑ ∷ A [ lift γ ∘ idₛ ◀ Zero ]ₑ)
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by' (tyEqSubstSubst Δ◁ℕ⊢A Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Γ⊢id◀Z⇒Γ◁ℕ) ⟩
-        (Γ ⊢ a [ γ ]ₑ ∷ A [ lift γ ]ₑ [ idₛ ◀ Zero ]ₑ) 
-      ∎
-
-    Γ◁ℕ◁A[lift-γ]⊢b[lift-lift-γ]∷A[lift-γ][drop2◀SVar1] = 
-      begin
-        intro-⟨ Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] ⟩
-          Δ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ
-        ⎯⎯⎯⎯⟨ Tm-Subst-by Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A  ⟩
-          Γ ◁ Nat ◁ A [ lift γ ]ₑ ⊢ b [ lift (lift γ) ]ₑ ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ [ lift (lift γ) ]ₑ
-        ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst  Δ◁ℕ⊢A Δ◁ℕ◁A⊢drop2◀SVar1⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A) ⟩
-          Γ ◁ Nat ◁ A [ lift γ ]ₑ ⊢ b [ lift (lift γ) ]ₑ ∷ A [ drop 2 ◀ Succ (Var 1) ∘ lift (lift γ) ]ₑ
-        ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ◁ℕ⊢A (SbComp Δ◁ℕ◁A⊢drop2◀SVar1⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢lift-lift-γ⇒Δ◁ℕ◁A) Γ◁ℕ◁A[lift-γ]⊢drop2◀SVar1∘lift-lift-γ≡lift-γ∘drop2◀SVar1⇒Δ◁ℕ) ⟩
-          Γ ◁ Nat ◁ A [ lift γ ]ₑ ⊢ b [ lift (lift γ) ]ₑ ∷ A [ lift γ ∘ drop 2 ◀ Succ (Var 1) ]ₑ
-        ⎯⎯⎯⎯⟨ Tm-TyConv-by' (tyEqSubstSubst Δ◁ℕ⊢A Γ◁ℕ⊢lift-γ⇒Δ◁ℕ Γ◁ℕ◁A[lift-γ]⊢drop2◀SVar1⇒Γ◁ℕ) ⟩
-          Γ ◁ Nat ◁ A [ lift γ ]ₑ ⊢ b [ lift (lift γ) ]ₑ ∷ A [ lift γ ]ₑ [ drop 2 ◀ Succ (Var 1) ]ₑ
-     ∎ 
-    
-    natElim = TmNatElim Γ◁ℕ⊢A[lift-γ] Γ⊢a[γ]∷A[lift-γ][id◀Z] Γ◁ℕ◁A[lift-γ]⊢b[lift-lift-γ]∷A[lift-γ][drop2◀SVar1] Γ⊢c[γ]∷ℕ
-    Γ⊢NatElim[γ]∷A[id◀c][γ] = 
-      begin
-        intro-⟨ natElim ⟩
-        (Γ ⊢ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ) ∷ A [ lift γ ]ₑ [ idₛ ◀ c [ γ ]ₑ ]ₑ)
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst Δ◁ℕ⊢A  Γ◁ℕ⊢lift-γ⇒Δ◁ℕ (section Γ⊢ℕ Γ⊢c[γ]∷ℕ)) ⟩
-        (Γ ⊢ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ) ∷ A [ lift γ ∘ idₛ ◀ c [ γ ]ₑ ]ₑ)
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Δ◁ℕ⊢A (SbComp (liftSb Γ⊢γ⇒Δ Δ⊢ℕ) (section (tySubst Δ⊢ℕ Γ⊢γ⇒Δ) (TmSubst Δ⊢c∷Nat Γ⊢γ⇒Δ))) (liftSectionCommute Γ⊢γ⇒Δ Δ⊢ℕ Δ⊢c∷Nat)) ⟩
-        (Γ ⊢ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ) ∷ A [ idₛ ◀ c ∘ γ ]ₑ)
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by' (tyEqSubstSubst Δ◁ℕ⊢A (section Δ⊢ℕ Δ⊢c∷Nat) Γ⊢γ⇒Δ) ⟩
-        (Γ ⊢ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ) ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ)
-      ∎
-  in TmSubst Δ⊢NatElim∷A[id◀c] Γ⊢γ⇒Δ , Γ⊢NatElim[γ]∷A[id◀c][γ]
 ...| TmEqSubstSubst Ξ⊢a∷A Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = let
     Γ⊢A[δ][γ]≡A[δ∘γ] = tyEqSubstSubst (tmWfTy Ξ⊢a∷A) Δ⊢δ⇒Ξ Γ⊢γ⇒Δ
   in TmTyConv (TmSubst (TmSubst Ξ⊢a∷A Δ⊢δ⇒Ξ) Γ⊢γ⇒Δ) Γ⊢A[δ][γ]≡A[δ∘γ] ,
@@ -677,56 +837,7 @@ tmEqWf eq with eq
     Γ⊢Lam-b∷PiAB = TmLam Γ◁A⊢b∷B
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A Γ⊢a∷A
   in TmApp Γ⊢Lam-b∷PiAB Γ⊢a∷A , TmSubst Γ◁A⊢b∷B Γ⊢id◀a⇒Γ◁A
-...| TmEqIdBeta A a P d = TmJ A a a P d (TmRefl a) , d
-...| TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = let
-    ⊢Γ = tmWfCtx Γ⊢a∷A[id◀Z]
-    Γ⊢Zero∷ℕ = TmZero ⊢Γ
-  in TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢Zero∷ℕ , Γ⊢a∷A[id◀Z]
-...| TmEqNatElimSucc {Γ} {A} {a} {b} {c} Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢A[drop2◀SVar1] Γ⊢c∷ℕ = let
-    Γ⊢ℕ = tmWfTy Γ⊢c∷ℕ
-    ⊢Γ = tmWfCtx Γ⊢c∷ℕ
-    ⊢Γ◁ℕ = ctxExt Γ⊢ℕ
-    Γ⊢sc∷ℕ = TmSucc Γ⊢c∷ℕ
-    Γ⊢id◀c⇒Γ◁ℕ = section Γ⊢ℕ Γ⊢c∷ℕ
-    Γ⊢NatElim-c∷A[id◀c] = TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢A[drop2◀SVar1] Γ⊢c∷ℕ
-    Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A = SbExt Γ⊢id◀c⇒Γ◁ℕ Γ◁ℕ⊢A Γ⊢NatElim-c∷A[id◀c]
-    Γ◁ℕ◁A⊢SVar1∷ℕ = TmSucc (natVarˢ (natVarᶻ ⊢Γ) Γ◁ℕ⊢A)
-    Γ◁ℕ◁A⊢drop2⇒Γ = drop2 Γ⊢ℕ Γ◁ℕ⊢A
-    Γ◁ℕ◁A⊢drop2◀SVar1⇒Γ◁ℕ = sbExtNat Γ◁ℕ◁A⊢drop2⇒Γ  Γ◁ℕ◁A⊢SVar1∷ℕ
-    varEq = varSbˢ Γ⊢id◀c⇒Γ◁ℕ (tyNat ⊢Γ◁ℕ) (natVarᶻ ⊢Γ) Γ◁ℕ⊢A Γ⊢NatElim-c∷A[id◀c] (TmEqSubstVarExt (natVarᶻ ⊢Γ)  Γ⊢id◀c⇒Γ◁ℕ)
-    open SbEqReason
-    open TmHEqReason
-
-    extEq = 
-      Γ ⊢begin-heqᵣ
-        Succ (Var 1) [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ Nat
-      heq-≡⟨ TmEqSuccSubst Γ◁ℕ◁A⊢SVar1∷ℕ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A ⟩
-        Succ (Var 1 [ idₛ ◀ c ◀ NatElim A a b c ]ₑ) ∷ Nat
-      heq-≡⟨ TmEqSucc (TmEqConv varEq (tyEqNatSubst Γ⊢id◀c⇒Γ◁ℕ)) ⟩
-        Succ c ∷ Nat
-      heq-≡⟨∷ tyEqNatSubst (SbComp Γ◁ℕ◁A⊢drop2⇒Γ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A) ∷⟨∣
-        Γ⊢sc∷ℕ
-      ⟨∎∷ Nat [ drop 2 ∘ idₛ ◀ c ◀ NatElim A a b c ]ₑ
-    sbEq =
-      Γ ⊢begin-sb
-        drop 2 ◀ Succ (Var 1) ∘ idₛ ◀ c ◀ NatElim A a b c
-      sb-≡⟨ SbEqExtComp Γ◁ℕ◁A⊢drop2◀SVar1⇒Γ◁ℕ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A ⟩
-        (drop 2 ∘ idₛ ◀ c ◀ NatElim A a b c) ◀ Succ (Var 1) [ idₛ ◀ c ◀ NatElim A a b c ]ₑ
-      sb-≡⟨ SbEqExt (drop2Ext2Eq Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A) Γ⊢ℕ extEq ⟩∣
-        idₛ ◀ Succ c
-      ∎⇒ Γ ◁ Nat
-  in TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢A[drop2◀SVar1] Γ⊢sc∷ℕ , (
-    begin
-      intro-⟨ Γ◁ℕ◁A⊢A[drop2◀SVar1] ⟩
-      Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ
-      ⎯⎯⎯⎯⟨ Tm-Subst-by Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A ⟩
-      Γ ⊢ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ [ idₛ ◀ c ◀ NatElim A a b c ]ₑ
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst Γ◁ℕ⊢A Γ◁ℕ◁A⊢drop2◀SVar1⇒Γ◁ℕ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A) ⟩
-      Γ ⊢ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ drop 2 ◀ Succ (Var 1) ∘ idₛ ◀ c ◀ NatElim A a b c ]ₑ
-      ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Γ◁ℕ⊢A (SbComp Γ◁ℕ◁A⊢drop2◀SVar1⇒Γ◁ℕ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A) sbEq) ⟩
-      Γ ⊢ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ idₛ ◀ Succ c ]ₑ
-    ∎)
-...| TmEqPiEta {Γ} {f} {A} {B} Γ⊢f∷PiAB = let
+...| TmEqPiEta {Γ = Γ} {f = f} {π = π} {A = A} {B = B} Γ⊢f∷PiAB = let
     Γ⊢PiAB = tmWfTy Γ⊢f∷PiAB
     Γ⊢A , Γ◁A⊢B = piTyInversion Γ⊢PiAB
     ⊢Γ◁A = ctxExt Γ⊢A
@@ -736,30 +847,30 @@ tmEqWf eq with eq
     Γ◁A⊢id◀var0⇒Γ◁A◁A[drop1] = section Γ◁A⊢A[drop1] Γ◁A⊢var0∷A[drop1]
     Γ◁A◁A[drop1]⊢lift[drop1]⇒Γ◁A = liftSb Γ◁A⊢drop1⇒Γ Γ⊢A
     open TyEqReason
-    tyEq = 
+    tyEq =
       Γ ◁ A ⊢begin-ty
-        B [ lift (drop 1) ]ₑ [ idₛ ◀ Var 0 ]ₑ
+        B [ liftAt A (drop 1) ]ₑ [ idₛ ◀ varAt A 0 ]ₑ
       ty-≡⟨ tyEqSubstSubst Γ◁A⊢B Γ◁A◁A[drop1]⊢lift[drop1]⇒Γ◁A Γ◁A⊢id◀var0⇒Γ◁A◁A[drop1] ⟩
-        B [ lift (drop 1) ∘ idₛ ◀ Var 0 ]ₑ
+        B [ liftAt A (drop 1) ∘ idₛ ◀ varAt A 0 ]ₑ
       ty-≡⟨ tyEqSubst₂ Γ◁A⊢B (SbComp Γ◁A◁A[drop1]⊢lift[drop1]⇒Γ◁A Γ◁A⊢id◀var0⇒Γ◁A◁A[drop1]) (liftDropEq Γ⊢A) ⟩
         B [ idₛ ]ₑ
       ty-≡⟨ tyEqSubstId Γ◁A⊢B ⟩∣
         B
       ∎
 
-    Γ⊢Lam[f[drop1]∙Var0]∷PiAB = 
+    Γ⊢Lam[f[drop1]∙Var0]∷PiAB =
       begin
-        intro-⟨ Γ⊢f∷PiAB ⟩  Γ ⊢ f ∷ Pi A B  
+        intro-⟨ Γ⊢f∷PiAB ⟩  Γ ⊢ f ∷ Pi π A B
       ⎯⎯⎯⎯⟨ Tm-Subst-by Γ◁A⊢drop1⇒Γ ⟩
-        Γ ◁ A ⊢ f [ drop 1 ]ₑ ∷ Pi A B [ drop 1 ]ₑ
+        Γ ◁ A ⊢ f [ drop 1 ]ₑ ∷ Pi π A B [ drop 1 ]ₑ
       ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqPiSubst Γ⊢PiAB Γ◁A⊢drop1⇒Γ) ⟩
-        Γ ◁ A ⊢ f [ drop 1 ]ₑ ∷ Pi (A [ drop 1 ]ₑ) (B [ lift (drop 1) ]ₑ) 
+        Γ ◁ A ⊢ f [ drop 1 ]ₑ ∷ Pi π (A [ drop 1 ]ₑ) (B [ liftAt A (drop 1) ]ₑ)
       ⎯⎯⎯⎯⟨ Tm-App-on Γ◁A⊢var0∷A[drop1] ⟩
-        Γ ◁ A ⊢ (f [ drop 1 ]ₑ) ∙ Var 0 ∷ B [ lift (drop 1) ]ₑ [ idₛ ◀ Var 0 ]ₑ
+        Γ ◁ A ⊢ (f [ drop 1 ]ₑ) ∙[ π ] Var 0 ∷ B [ liftAt A (drop 1) ]ₑ [ idₛ ◀ varAt A 0 ]ₑ
       ⎯⎯⎯⎯⟨ Tm-TyConv-by tyEq ⟩
-        Γ ◁ A ⊢ (f [ drop 1 ]ₑ) ∙ Var 0 ∷ B
+        Γ ◁ A ⊢ (f [ drop 1 ]ₑ) ∙[ π ] Var 0 ∷ B
       ⎯⎯⎯⎯⟨ Tm-Lam-abs Γ⊢A ⟩
-        Γ ⊢ Lam ((f [ drop 1 ]ₑ) ∙ Var 0) ∷ Pi A B
+        Γ ⊢ Lam π ((f [ drop 1 ]ₑ) ∙[ π ] Var 0) ∷ Pi π A B
       ∎
   in Γ⊢f∷PiAB , Γ⊢Lam[f[drop1]∙Var0]∷PiAB
 
@@ -767,34 +878,34 @@ tmEqWf eq with eq
 sbEqWf {Γ}{γ₁} {γ₂} {Δ} eq with eq
 ...| SbEqSym Γ⊢γ₂≡γ₁⇒Δ = swap (sbEqWf Γ⊢γ₂≡γ₁⇒Δ)
 ...| SbEqTrans Γ⊢γ₁≡γ₂⇒Δ Γ⊢γ₂≡γ₃⇒Δ  = proj₁₂ (sbEqWf Γ⊢γ₁≡γ₂⇒Δ) (sbEqWf Γ⊢γ₂≡γ₃⇒Δ)
-...| SbEqExt Γ⊢γ₁≡γ₂⇒Δ Δ⊢A Γ⊢a≡b∷Aγ₁ = let 
+...| SbEqExt Γ⊢γ₁≡γ₂⇒Δ Δ⊢A Γ⊢a≡b∷Aγ₁ = let
     Γ⊢γ₁⇒Δ , Γ⊢γ₂⇒Δ = sbEqWf Γ⊢γ₁≡γ₂⇒Δ
     Γ⊢Aγ₁≡Aγ₂ = tyEqSubst₂ Δ⊢A Γ⊢γ₁⇒Δ Γ⊢γ₁≡γ₂⇒Δ
     Γ⊢a∷Aγ₁ , Γ⊢b∷Aγ₁ = tmEqWf Γ⊢a≡b∷Aγ₁
     Γ⊢b∷Aγ₂ = TmTyConv Γ⊢b∷Aγ₁ Γ⊢Aγ₁≡Aγ₂
   in SbExt Γ⊢γ₁⇒Δ Δ⊢A Γ⊢a∷Aγ₁ , SbExt Γ⊢γ₂⇒Δ Δ⊢A Γ⊢b∷Aγ₂
-...| SbEqComp Δ⊢δ₁≡δ₂⇒Ξ Γ⊢γ₁≡γ₂⇒Δ = let 
+...| SbEqComp Δ⊢δ₁≡δ₂⇒Ξ Γ⊢γ₁≡γ₂⇒Δ = let
     Δ⊢δ₁⇒Ξ , Δ⊢δ₂⇒Ξ = sbEqWf Δ⊢δ₁≡δ₂⇒Ξ
     Γ⊢γ₁⇒Δ , Γ⊢γ₂⇒Δ = sbEqWf Γ⊢γ₁≡γ₂⇒Δ
   in SbComp Δ⊢δ₁⇒Ξ Γ⊢γ₁⇒Δ , SbComp Δ⊢δ₂⇒Ξ Γ⊢γ₂⇒Δ
-...| SbEqConv Γ⊢γ₁≡γ₂⇒Δ₁ ⊢Δ₁≡Δ₂ = let 
+...| SbEqConv Γ⊢γ₁≡γ₂⇒Δ₁ ⊢Δ₁≡Δ₂ = let
     Γ⊢γ₁⇒Δ₁ , Γ⊢γ₂⇒Δ₁ = sbEqWf Γ⊢γ₁≡γ₂⇒Δ₁
   in SbConv Γ⊢γ₁⇒Δ₁ ⊢Δ₁≡Δ₂ , SbConv Γ⊢γ₂⇒Δ₁ ⊢Δ₁≡Δ₂
-...| SbEqCompAssoc Ξ⊢ξ⇒Θ Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = let 
+...| SbEqCompAssoc Ξ⊢ξ⇒Θ Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = let
     Γ⊢ξ∘δ∘γ⇒Θ = SbComp (SbComp Ξ⊢ξ⇒Θ Δ⊢δ⇒Ξ) Γ⊢γ⇒Δ
     Γ⊢ξ∘[δ∘γ]⇒Θ = SbComp Ξ⊢ξ⇒Θ  (SbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ)
   in Γ⊢ξ∘δ∘γ⇒Θ , Γ⊢ξ∘[δ∘γ]⇒Θ
-...| SbEqIdₗ Δ⊢id⇒Ξ Γ⊢γ⇒Δ = let 
+...| SbEqIdₗ Δ⊢id⇒Ξ Γ⊢γ⇒Δ = let
     ⊢Δ≡Ξ = idInversion Δ⊢id⇒Ξ
     Γ⊢γ⇒Ξ = SbConv Γ⊢γ⇒Δ ⊢Δ≡Ξ
     Γ⊢id∘γ⇒Ξ = SbComp Δ⊢id⇒Ξ Γ⊢γ⇒Δ
   in Γ⊢id∘γ⇒Ξ , Γ⊢γ⇒Ξ
-...| SbEqIdᵣ Δ⊢γ⇒Ξ Γ⊢id⇒Δ = let 
+...| SbEqIdᵣ Δ⊢γ⇒Ξ Γ⊢id⇒Δ = let
     ⊢Γ≡Δ = idInversion Γ⊢id⇒Δ
     Γ⊢γ⇒Ξ = sbStability' ⊢Γ≡Δ Δ⊢γ⇒Ξ
-    Γ⊢γ∘id⇒Ξ = SbComp Δ⊢γ⇒Ξ Γ⊢id⇒Δ 
+    Γ⊢γ∘id⇒Ξ = SbComp Δ⊢γ⇒Ξ Γ⊢id⇒Δ
   in Γ⊢γ∘id⇒Ξ , Γ⊢γ⇒Ξ
-...| SbEqExtVar {Γ} {A} Γ⊢Var0∷A = let
+...| SbEqExtVar {Γ = Γ} {A = A} Γ⊢Var0∷A = let
     varExist Γ' B Γ'⊢B Γ⊢drop1⇒Γ' Γ⊢id⇒Γ'◁B , _ = varTmInversion Γ⊢Var0∷A
     ⊢Γ = tmWfCtx Γ⊢Var0∷A
     ⊢Γ≡Γ'◁B = idInversion Γ⊢id⇒Γ'◁B
@@ -802,32 +913,32 @@ sbEqWf {Γ}{γ₁} {γ₂} {Δ} eq with eq
       begin
         intro-⟨ tmStability' ⊢Γ≡Γ'◁B (TmVarᶻ Γ'⊢B) ⟩ Γ ⊢ Var 0 ∷ B [ drop 1 ]ₑ
       ⎯⎯⎯⎯⟨ SbExt Γ⊢drop1⇒Γ' Γ'⊢B  ⟩
-        Γ ⊢ drop 1 ◀ Var 0 ⇒ Γ' ◁ B
+        Γ ⊢ drop 1 ◀ varAt A 0 ⇒ Γ' ◁ B
       ⎯⎯⎯⎯⟨ Sb-Conv-by' ⊢Γ≡Γ'◁B  ⟩
-        Γ ⊢ drop 1 ◀ Var 0 ⇒ Γ
+        Γ ⊢ drop 1 ◀ varAt A 0 ⇒ Γ
       ∎
     ) , (SbId ⊢Γ)
-...| SbEqDropExt Δ⊢drop1⇒Ξ Γ⊢γ◀a⇒Δ = let 
+...| SbEqDropExt Δ⊢drop1⇒Ξ Γ⊢γ◀a⇒Δ = let
     Γ⊢drop1∘[γ◀a]⇒Ξ = SbComp Δ⊢drop1⇒Ξ Γ⊢γ◀a⇒Δ
     ctxExtInv _ _ Δ'⊢A ⊢Δ≡Δ'◁A , Γ⊢γ⇒Δ' , Γ⊢a∷Aγ = sbExtInversion Γ⊢γ◀a⇒Δ
-    ctxExtInv _ _ Δ''⊢A ⊢Δ≡Δ''◁A , ⊢Δ''≡Ξ = drop1Inversion Δ⊢drop1⇒Ξ
+    _ , ctxExtInv _ _ Δ''⊢A ⊢Δ≡Δ''◁A , ⊢Δ''≡Ξ = drop1Inversion Δ⊢drop1⇒Ξ
     ⊢Δ'◁A≡Δ''◁A = ctxEqTrans (ctxEqSym ⊢Δ≡Δ'◁A) ⊢Δ≡Δ''◁A
-    ⊢Δ'≡Δ'' = proj₁ (ctxEqExtInversion ⊢Δ'◁A≡Δ''◁A)
+    ⊢Δ'≡Δ'' = ctxEqExtPrefix ⊢Δ'◁A≡Δ''◁A
     ⊢Δ'≡Ξ = ctxEqTrans ⊢Δ'≡Δ'' ⊢Δ''≡Ξ
     Γ⊢γ⇒Ξ = SbConv Γ⊢γ⇒Δ' ⊢Δ'≡Ξ
   in Γ⊢drop1∘[γ◀a]⇒Ξ , Γ⊢γ⇒Ξ
-...| SbEqDropComp Δ⊢dropX⇒Ξ Γ⊢drop1⇒Δ = let 
+...| SbEqDropComp Δ⊢dropX⇒Ξ Γ⊢drop1⇒Δ = let
     Γ⊢dropX∘drop1⇒Ξ = SbComp Δ⊢dropX⇒Ξ Γ⊢drop1⇒Δ
-    ctxExtInv _ _ Γ'⊢A ⊢Γ≡Γ'◁A , ⊢Γ'≡Δ = drop1Inversion Γ⊢drop1⇒Δ
+    _ , ctxExtInv _ _ Γ'⊢A ⊢Γ≡Γ'◁A , ⊢Γ'≡Δ = drop1Inversion Γ⊢drop1⇒Δ
     Γ'⊢dropX⇒Ξ = sbStability' ⊢Γ'≡Δ Δ⊢dropX⇒Ξ
     Γ'◁A⊢dropSX⇒Ξ = SbDropˢ Γ'⊢dropX⇒Ξ Γ'⊢A
     Γ⊢dropSX⇒Ξ = sbStability' ⊢Γ≡Γ'◁A Γ'◁A⊢dropSX⇒Ξ
   in Γ⊢dropX∘drop1⇒Ξ , Γ⊢dropSX⇒Ξ
-...| SbEqExtComp {Δ} {δ} {a} {Ξ} {Γ} {γ} Δ⊢δ◀a⇒Ξ Γ⊢γ⇒Δ = let 
+...| SbEqExtComp {Δ = Δ} {δ = δ} {a = a} {Ξ = Ξ} {Γ = Γ} {γ = γ} Δ⊢δ◀a⇒Ξ Γ⊢γ⇒Δ = let
     ctxExtInv Ξ₁ A Ξ₁⊢A ⊢Ξ≡Ξ₁◁A , Δ⊢δ⇒Ξ₁ , Δ⊢a∷Aδ = sbExtInversion Δ⊢δ◀a⇒Ξ
   in (SbComp Δ⊢δ◀a⇒Ξ Γ⊢γ⇒Δ) , (
       begin
-        intro-⟨ Δ⊢a∷Aδ ⟩  Δ ⊢ a ∷ A [ δ ]ₑ  
+        intro-⟨ Δ⊢a∷Aδ ⟩  Δ ⊢ a ∷ A [ δ ]ₑ
       ⎯⎯⎯⎯⟨ Tm-Subst-by Γ⊢γ⇒Δ ⟩
         Γ ⊢ a [ γ ]ₑ ∷ A [ δ ]ₑ [ γ ]ₑ
       ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubstSubst Ξ₁⊢A Δ⊢δ⇒Ξ₁ Γ⊢γ⇒Δ) ⟩
@@ -837,5 +948,4 @@ sbEqWf {Γ}{γ₁} {γ₂} {Δ} eq with eq
       ⎯⎯⎯⎯⟨ Sb-Conv-by' ⊢Ξ≡Ξ₁◁A ⟩
         Γ ⊢ (δ ∘ γ) ◀ a [ γ ]ₑ  ⇒ Ξ
       ∎
-    ) 
-
+    )

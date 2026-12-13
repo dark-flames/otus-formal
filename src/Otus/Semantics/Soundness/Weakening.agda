@@ -12,10 +12,10 @@ open PropositionalEq
 private
   variable
     Γ Δ Ξ : Context
-    A B a b c : Term
+    A B a b c : Tm _
     n k : ℕ
-    e : Neutral
-    v T : Value
+    e : Neutral _
+    v T : Dom _
     u : Universe
 
 ctxLength : Context → ℕ
@@ -68,9 +68,9 @@ wkTyComp {A = A} {n = n} {Ξ = Ξ} {k = k} Δ⊢A Γ≥Δ Ξ≥Γ = let
        A [ drop (k + n) ]ₑ ∎
 
 -- The syntax and semantics of a neutral agree after every weakening.
-NeutralAt : Context → Term → Type → Neutral → Set
+NeutralAt : ∀ {s} → Context → Tm s → Tm s → Neutral s → Set
 NeutralAt Γ a A e = ∀ {Δ k} → Wk Δ k Γ →
-  Σ[ b ∈ Term ] ⌈ e ⌉ⁿ (ctxLength Δ) ≡ᵣ b × Δ ⊢ a [ drop k ]ₑ ≡ⱼ b ∷ A [ drop k ]ₑ
+  Σ[ b ∈ Tm _ ] ⌈ e ⌉ⁿ (ctxLength Δ) ≡ᵣ b × Δ ⊢ a [ drop k ]ₑ ≡ⱼ b ∷ A [ drop k ]ₑ
 
 neutralWk : Γ ⊢ a ∷ A → NeutralAt Γ a A e → (r : Wk Δ n Γ) →
   NeutralAt Δ (a [ drop n ]ₑ) (A [ drop n ]ₑ) e
@@ -88,14 +88,14 @@ freshNeutral {Γ} {A = T} A {Δ} {k} r = let
      subst (λ n → Δ ⊢ Var 0 [ drop k ]ₑ ≡ⱼ Var n ∷ T [ drop 1 ]ₑ [ drop k ]ₑ)
            (+-identityʳ k) (TmEqSubstVarDrop (TmVarᶻ A) (wkSub r))
 
--- Naturals, functions and universe elements share the same syntax-facing readback.
-NormalAt : Context → Term → Type → Normal → Set
+-- All three sorts share the same syntax-facing readback.
+NormalAt : ∀ {s} → Context → Tm s → Tm s → Normal s → Set
 NormalAt Γ a A t = ∀ {Δ k} → Wk Δ k Γ →
-  Σ[ b ∈ Term ] ⌈ t ⌉ (ctxLength Δ) ≡ᵣ b × Δ ⊢ a [ drop k ]ₑ ≡ⱼ b ∷ A [ drop k ]ₑ
+  Σ[ b ∈ Tm _ ] ⌈ t ⌉ (ctxLength Δ) ≡ᵣ b × Δ ⊢ a [ drop k ]ₑ ≡ⱼ b ∷ A [ drop k ]ₑ
 
-TypeAt : Context → Type → Value → Set
+TypeAt : ∀ {s} → Context → Tm s → Dom s → Set
 TypeAt Γ A T = ∀ {Δ k} → Wk Δ k Γ →
-  Σ[ B ∈ Type ] ⌈ T ⌉ᵗʸ (ctxLength Δ) ≡ᵣ B × Δ ⊢ A [ drop k ]ₑ ≡ⱼ B
+  Σ[ B ∈ Tm _ ] ⌈ T ⌉ᵗʸ (ctxLength Δ) ≡ᵣ B × Δ ⊢ A [ drop k ]ₑ ≡ⱼ B
 
 normalWk : Γ ⊢ a ∷ A → NormalAt Γ a A (↓ v ∷ T) → (r : Wk Δ n Γ) →
   NormalAt Δ (a [ drop n ]ₑ) (A [ drop n ]ₑ) (↓ v ∷ T)
@@ -115,7 +115,7 @@ typeEqAt eq h r = let C , rb , q = h r in C , rb , tyEqTrans (tyEqSym (tyEqSubst
 
 -- Readback in the identity environment produces an equality at A [ idₛ ]ₑ.
 readTmId : Γ ⊢ a ∷ A → Γ ⊢ a [ idₛ ]ₑ ≡ⱼ b ∷ A [ idₛ ]ₑ → Γ ⊢ a ≡ⱼ b ∷ A
-readTmId {Γ} {a} {A} {b} Γ⊢a∷A Γ⊢a[id]≡b = let
+readTmId {Γ} {a = a} {A} {b} Γ⊢a∷A Γ⊢a[id]≡b = let
     open Reason.TmEqReason
     Γ⊢A[id]≡A = tyEqSubstId (tmWfTy Γ⊢a∷A)
   in Γ ⊢begin-tm
@@ -126,7 +126,7 @@ readTmId {Γ} {a} {A} {b} Γ⊢a∷A Γ⊢a[id]≡b = let
        b ∎∷ A
 
 readTyId : Γ ⊢ A → Γ ⊢ A [ idₛ ]ₑ ≡ⱼ B → Γ ⊢ A ≡ⱼ B
-readTyId {Γ} {A} {B} Γ⊢A Γ⊢A[id]≡B = let open Reason.TyEqReason
+readTyId {Γ} {A = A} {B} Γ⊢A Γ⊢A[id]≡B = let open Reason.TyEqReason
   in Γ ⊢begin-ty
        A
      ty-≡⟨ tyEqSubstId Γ⊢A ⟨
@@ -146,7 +146,7 @@ readTyAt Γ⊢A normal ⌈T⌉≡B with normal (wkId (tyWfCtx Γ⊢A))
 
 -- Two types glued to the same semantic type are judgmentally equal.
 sameType : Γ ⊢ A → Γ ⊢ B → TypeAt Γ A T → TypeAt Γ B T → Γ ⊢ A ≡ⱼ B
-sameType {Γ} {A} {B} Γ⊢A Γ⊢B normalA normalB = let
+sameType {Γ} {A = A} {B} Γ⊢A Γ⊢B normalA normalB = let
     open Reason.TyEqReason
     C , ⌈T⌉≡C , _ = normalA (wkId (tyWfCtx Γ⊢A))
   in Γ ⊢begin-ty

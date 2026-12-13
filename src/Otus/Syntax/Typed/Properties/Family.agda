@@ -16,7 +16,7 @@ private
   variable
     Γ Δ Ξ : Context
     δ σ : Substitution
-    A B a : Term
+    A B a : Tm _
 
 sectionComp : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Γ ⊢ a ∷ A → Δ ⊢ (idₛ ◀ a) ∘ σ ≡ⱼ σ ◀ a [ σ ]ₑ ⇒ Γ ◁ A
 sectionComp s A a = let
@@ -26,7 +26,7 @@ sectionComp s A a = let
   in SbEqTrans (SbEqExtComp (section A a) s) (sbEqExt₁ tails A arg)
 
 liftPair : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Ξ ⊢ δ ⇒ Δ → Ξ ⊢ a ∷ A [ σ ]ₑ [ δ ]ₑ →
-  Ξ ⊢ lift σ ∘ δ ◀ a ≡ⱼ (σ ∘ δ) ◀ a ⇒ Γ ◁ A
+  Ξ ⊢ liftAt A σ ∘ δ ◀ a ≡ⱼ (σ ∘ δ) ◀ a ⇒ Γ ◁ A
 liftPair s A d a = let
     As = tySubst A s
     ext = SbExt d As a
@@ -36,22 +36,22 @@ liftPair s A d a = let
   in SbEqTrans (SbEqExtComp (liftSb s A) ext) (SbEqExt tails A arg)
 
 familySubst : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Γ ◁ A ⊢ B → Ξ ⊢ δ ⇒ Δ → Ξ ⊢ a ∷ A [ σ ]ₑ [ δ ]ₑ →
-  Ξ ⊢ B [ lift σ ]ₑ [ δ ◀ a ]ₑ ≡ⱼ B [ (σ ∘ δ) ◀ a ]ₑ
-familySubst {σ = σ} {B = B} {Ξ = Ξ} {δ = δ} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Ξ⊢δ⇒Δ Ξ⊢a∷Aσδ = let
+  Ξ ⊢ B [ liftAt A σ ]ₑ [ δ ◀ a ]ₑ ≡ⱼ B [ (σ ∘ δ) ◀ a ]ₑ
+familySubst {σ = σ} {A = A} {B = B} {Ξ = Ξ} {δ = δ} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Ξ⊢δ⇒Δ Ξ⊢a∷Aσδ = let
     open Reason.TyEqReason
     liftσ = liftSb Δ⊢σ⇒Γ Γ⊢A
     δ◀a = SbExt Ξ⊢δ⇒Δ (tySubst Γ⊢A Δ⊢σ⇒Γ) Ξ⊢a∷Aσδ
     liftσ∘δ◀a≡σ∘δ◀a = liftPair Δ⊢σ⇒Γ Γ⊢A Ξ⊢δ⇒Δ Ξ⊢a∷Aσδ
   in Ξ ⊢begin-ty
-       B [ lift σ ]ₑ [ δ ◀ a ]ₑ
+       B [ liftAt A σ ]ₑ [ δ ◀ a ]ₑ
      ty-≡⟨ tyEqSubstSubst Γ◁A⊢B liftσ δ◀a ⟩
-       B [ lift σ ∘ (δ ◀ a) ]ₑ
+       B [ liftAt A σ ∘ (δ ◀ a) ]ₑ
      ty-≡⟨ tyEqSubst₂ Γ◁A⊢B (SbComp liftσ δ◀a) liftσ∘δ◀a≡σ∘δ◀a ⟩∣
        B [ (σ ∘ δ) ◀ a ]ₑ ∎
 
 sectionSubst : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a ∷ A →
   Δ ⊢ B [ idₛ ◀ a ]ₑ [ σ ]ₑ ≡ⱼ B [ σ ◀ a [ σ ]ₑ ]ₑ
-sectionSubst {Δ} {σ} {B = B} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Γ⊢a∷A = let
+sectionSubst {Δ} {σ} {A = A} {B = B} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Γ⊢a∷A = let
     open Reason.TyEqReason
     Γ⊢id◀a⇒Γ◁A = section Γ⊢A Γ⊢a∷A
     Δ⊢section∘σ = SbComp Γ⊢id◀a⇒Γ◁A Δ⊢σ⇒Γ
@@ -62,7 +62,7 @@ sectionSubst {Δ} {σ} {B = B} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Γ⊢a∷A
      ty-≡⟨ tyEqSubst₂ Γ◁A⊢B Δ⊢section∘σ (sectionComp Δ⊢σ⇒Γ Γ⊢A Γ⊢a∷A) ⟩∣
        B [ σ ◀ a [ σ ]ₑ ]ₑ ∎
 
-instantiateLift : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Δ ⊢ a ∷ A [ σ ]ₑ → Δ ⊢ lift σ ∘ idₛ ◀ a ≡ⱼ σ ◀ a ⇒ Γ ◁ A
+instantiateLift : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Δ ⊢ a ∷ A [ σ ]ₑ → Δ ⊢ liftAt A σ ∘ idₛ ◀ a ≡ⱼ σ ◀ a ⇒ Γ ◁ A
 instantiateLift s A a = let
     As = tySubst A s
     id = SbId (tmWfCtx a)
@@ -72,15 +72,15 @@ instantiateLift s A a = let
   in SbEqTrans (liftPair s A id ai) (sbEqExt₁ tails A arg)
 
 instantiateFamily : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Γ ◁ A ⊢ B → Δ ⊢ a ∷ A [ σ ]ₑ →
-  Δ ⊢ B [ lift σ ]ₑ [ idₛ ◀ a ]ₑ ≡ⱼ B [ σ ◀ a ]ₑ
-instantiateFamily {Δ} {σ} {B = B} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Δ⊢a∷Aσ = let
+  Δ ⊢ B [ liftAt A σ ]ₑ [ idₛ ◀ a ]ₑ ≡ⱼ B [ σ ◀ a ]ₑ
+instantiateFamily {Δ} {σ} {A = A} {B = B} {a = a} Δ⊢σ⇒Γ Γ⊢A Γ◁A⊢B Δ⊢a∷Aσ = let
     open Reason.TyEqReason
     liftσ = liftSb Δ⊢σ⇒Γ Γ⊢A
     Δ⊢id◀a⇒Δ◁Aσ = section (tySubst Γ⊢A Δ⊢σ⇒Γ) Δ⊢a∷Aσ
     Δ⊢liftσ∘section = SbComp liftσ Δ⊢id◀a⇒Δ◁Aσ
   in Δ ⊢begin-ty
-       B [ lift σ ]ₑ [ idₛ ◀ a ]ₑ
+       B [ liftAt A σ ]ₑ [ idₛ ◀ a ]ₑ
      ty-≡⟨ tyEqSubstSubst Γ◁A⊢B liftσ Δ⊢id◀a⇒Δ◁Aσ ⟩
-       B [ lift σ ∘ (idₛ ◀ a) ]ₑ
+       B [ liftAt A σ ∘ (idₛ ◀ a) ]ₑ
      ty-≡⟨ tyEqSubst₂ Γ◁A⊢B Δ⊢liftσ∘section (instantiateLift Δ⊢σ⇒Γ Γ⊢A Δ⊢a∷Aσ) ⟩∣
        B [ σ ◀ a ]ₑ ∎

@@ -5,10 +5,12 @@ open import Otus.Semantics.Completeness.Relation public
 open import Otus.Semantics.Completeness.Validity public
 open import Otus.Semantics.Completeness.Rules.Subst public
 open import Otus.Semantics.Completeness.Rules.Sigma public
-open import Otus.Semantics.Completeness.Rules.Pi public
+open import Otus.Semantics.Completeness.Rules.Bridge public
 open import Otus.Semantics.Completeness.Rules.Id public
 open import Otus.Semantics.Completeness.Rules.J public
 open import Otus.Semantics.Completeness.Rules.Nat public
+open import Otus.Semantics.Completeness.Rules.Pi public
+open import Otus.Semantics.Completeness.Rules.Adjunction public
 open import Otus.Semantics.Completeness.Fundamental public
 
 open import Otus.Utils
@@ -26,7 +28,7 @@ open Related
 private
   variable
     Γ : Context
-    a b A B : Term
+    a b A B : Tm _
 
 -- Definitional equality has a unique common type or term normal form.
 completenessTy : Γ T.⊢ A ≡ⱼ B → ∃! _≡_ (λ C → (Γ ⊢ A ⇓ᵗʸ C) × (Γ ⊢ B ⇓ᵗʸ C))

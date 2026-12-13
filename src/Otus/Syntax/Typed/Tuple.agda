@@ -12,10 +12,11 @@ open PropositionalEq using (_≡_; refl; cong; ≡-trans)
 
 private
   variable
+    ι : Stage
     Γ Δ Ξ : Context
-    Θ Ω : Tele
-    A B a b r s : Term
-    xs ys : Rec
+    Θ Ω : Tele ι
+    A B a b r s : Entry ι
+    xs ys : Rec ι
     γ δ : Substitution
     u : Universe
     k i j : ℕ
@@ -87,7 +88,7 @@ observeAt (TeleCons A t@(TeleCons _ _)) g eq = let
 
 -- A lookup path certifies the bound. Each step grows the context
 -- and the substitution by one projected field.
-record Focus (Γ : Context) (γ : Substitution) (r s : Term) (Θ : Tele) (u : Universe) : Set where
+record Focus {ι : Stage} (Γ : Context) (γ : Substitution) (r s : Entry ι) (Θ : Tele ι) (u : Universe) : Set where
   constructor focus
   field
     {base} : Context
@@ -189,6 +190,7 @@ private
       b = tmTyConv' (tupleAt t (SbExt g D a) xs) conv
     in TmEqFstBeta D′ C′ a b , TmEqConv (TmEqSndBeta D′ C′ a b) conv
 
+module _ where
   -- When the original term is a literal, β replaces each projected
   -- prefix by its actual fields before descending into the suffix.
   betaStep : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Fields Γ γ (A ▷ Θ) (a ▹ xs) →
@@ -203,7 +205,8 @@ private
       conv = tyEqSubst₂ (tySig tail) ext step
     in head , TmEqTrans (TmEqConv y conv) m
 
-  record LiteralAt (Γ : Context) (γ : Substitution) (r : Term) (xs : Rec) (Θ : Tele) (u : Universe) : Set where
+private
+  record LiteralAt {ι : Stage} (Γ : Context) (γ : Substitution) (r : Entry ι) (xs : Rec ι) (Θ : Tele ι) (u : Universe) : Set where
     constructor literalAt
     field
       {base} : Context
@@ -233,15 +236,15 @@ TailBeta (recAt t xs) path pos with literalFocus t xs path pos
 
 -- Fusion holds already on raw terms. The same equality thus works
 -- at every type, including the empty result of the final projection.
-dropFusion : ∀ r i j → dropFields (dropFields r i) j ≡ dropFields r (i + j)
+dropFusion : ∀ (r : Entry ι) i j → dropFields (dropFields r i) j ≡ dropFields r (i + j)
 dropFusion r i zero = cong (dropFields r) (PropositionalEq.≡-sym (+-identityʳ i))
 dropFusion r i (suc j) = ≡-trans (cong Snd (dropFusion r i j))
   (cong (dropFields r) (PropositionalEq.≡-sym (+-suc i j)))
 
-TailProj : ∀ r i j → Proj (Tail r i) j ≡ Proj r (suc i + j)
+TailProj : ∀ (r : Entry ι) i j → Proj (Tail r i) j ≡ Proj r (suc i + j)
 TailProj r i j = cong Fst (dropFusion r (suc i) j)
 
-TailTail : ∀ r i j → Tail (Tail r i) j ≡ Tail r (suc i + j)
+TailTail : ∀ (r : Entry ι) i j → Tail (Tail r i) j ≡ Tail r (suc i + j)
 TailTail r i j = cong Snd (dropFusion r (suc i) j)
 
 TmEqTailProj : Γ ⊢ r ∷ Sig Θ → Suffix Θ (suc i + j) (A ▷ Ω) →
@@ -252,7 +255,7 @@ TmEqTailTail : Γ ⊢ r ∷ Sig Θ → Suffix Θ (suc i + j) (A ▷ Ω) →
   Γ ⊢ Tail (Tail r i) j ≡ⱼ Tail r (suc i + j) ∷ Sig (Ω [ prefix r (suc (suc i + j)) ]ₜ)
 TmEqTailTail {r = r} {i = i} {j} p path rewrite TailTail r i j = tmEqRefl (TmTail p path)
 
-private
+module _ where
   -- Push a substitution through both observations at once. When the
   -- remaining shape is binary, FstSubst changes the type of Snd.
   observeSubst : Ξ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Δ ⊢ δ ⇒ Ξ → Δ ⊢ r ∷ Sig (A ▷ Θ) [ δ ]ₑ →
@@ -291,6 +294,7 @@ private
       tail = TmEqTrans (TmEqSndSubst D′ C′ q g) (TmEqConv (TmEqSnd D″ C″ step) conv)
     in first , TmEqConv tail (tyEqSubst₁ (instantiateFamily d D C f) g)
 
+private
   atSubst : Δ ⊢ₜ Θ ∈ᵤ u → Δ ⊢ r ∷ Sig Θ → Suffix Θ k Ω → Γ ⊢ γ ⇒ Δ →
     Σ[ Ξ ∈ Context ] (Ξ ⊢ₜ Ω ∈ᵤ u) × (Δ ⊢ prefix r k ⇒ Ξ) ×
       (Δ ⊢ dropFields r k ∷ Sig Ω [ prefix r k ]ₑ) ×

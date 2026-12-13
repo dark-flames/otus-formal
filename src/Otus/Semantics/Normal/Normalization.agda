@@ -13,14 +13,14 @@ open PropositionalEq
 private
   variable
     Γ : Context
-    A a b c : Term
+    A a b c : Tm _
 
 -- The graph of type-directed normalization in the reflected context.
-record Nbe (Γ : Context) (A a b : Term) : Set where
+record Nbe {s : Sort} (Γ : Context) (A a b : Tm s) : Set where
   constructor nbe
   field
     {ρ} : Env
-    {T v} : Value
+    {T v} : Dom s
     {x} : ℕ
     reflectCtx : ↑ Γ ⇝ ρ
     depth : ∥ ρ ∥≡ x
@@ -40,11 +40,11 @@ nbeDet (nbe ↑Γ⇝ρ₁ ∥ρ₁∥≡x ⟦A⟧⇝T₁ ⟦a⟧⇝v₁ ⌈v₁�
     v₁≡v₂ = evalCong refl ρ₁≡ρ₂ ⟦a⟧⇝v₁ ⟦a⟧⇝v₂
   in quoteCong (cong₂ ↓_∷_ v₁≡v₂ T₁≡T₂) x≡y ⌈v₁⌉≡b ⌈v₂⌉≡c
 
-record NbeTy (Γ : Context) (A B : Type) : Set where
+record NbeTy {s : Sort} (Γ : Context) (A B : Tm s) : Set where
   constructor nbeTy
   field
     {ρ} : Env
-    {T} : Value
+    {T} : Dom s
     {x} : ℕ
     reflectCtx : ↑ Γ ⇝ ρ
     depth : ∥ ρ ∥≡ x

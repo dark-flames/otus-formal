@@ -3,18 +3,22 @@ module Otus.Semantics.Normal.Eval where
 
 open import Otus.Utils
 open import Otus.Syntax.Untyped
-open import Otus.Semantics.Normal.Domain 
+open import Otus.Semantics.Normal.Domain
 
 private
   variable
+    π : Arrow _ _
     l : Universe
-    x : ℕ
+    x j : ℕ
+    ι : Stage
+    s : Sort
+    X k : Comp
     Γ : Context
     γ δ : Substitution
-    A B P p f a b c d : Term
-    R T U V r t u v w : Value
-    n m : Neutral
-    E e : Closure
+    A B P p f a b c d : Tm _
+    R T W′ V r t u v w : Dom _
+    n m : Neutral _
+    E e : Closure _
     ρ ρ₁ ρ₂ ρ₃ : Env
 
 infix 6 ↑_⇝_ ⟦_⟧ˢ_⇝_ ⟦_⟧_⇝_ ⟦_⟧⇐_⇝_ App⟨_∣_⟩⇝_ NatElim⟨_∣_∣_∣_⟩⇝_
@@ -22,13 +26,15 @@ infix 6 ↑_⇝_ ⟦_⟧ˢ_⇝_ ⟦_⟧_⇝_ ⟦_⟧⇐_⇝_ App⟨_∣_⟩⇝_ 
 data ∥_∥≡_ : Env → ℕ → Set
 data ↑_⇝_ : Context → Env → Set
 data  ⟦_⟧ˢ_⇝_ : Substitution → Env → Env → Set
-data  ⟦_⟧_⇝_ : Term → Env → Value → Set
-data  ⟦_⟧⇐_⇝_ : Closure → Arguments → Value → Set
+data  ⟦_⟧_⇝_ : ∀ {s} → Tm s → Env → Dom s → Set
+data  ⟦_⟧⇐_⇝_ : ∀ {s} → Closure s → Arguments → Dom s → Set
 
----- eliminator
-data Split : Value → Value → Value → Set
-data App⟨_∣_⟩⇝_ : Value → Value → Value → Set
-data NatElim⟨_∣_∣_∣_⟩⇝_ : Closure → Value → Closure → Value → Value → Set
+-- Eliminators
+data Split : ∀ {ι} → Bound ι → Bound ι → Bound ι → Set
+data App⟨_∣_⟩⇝_ : ∀ {s ι} → Dom s → Bound ι → Dom s → Set
+data NatElim⟨_∣_∣_∣_⟩⇝_ : Closure obj → Object → Closure obj → Object → Object → Set
+data Spliced : Value → Object → Set
+data Forced : Value → Computation → Set
 
 -- data ∥_∥≡_ : Env → ℕ → Set
 data ∥_∥≡_ where
@@ -53,21 +59,21 @@ data  ⟦_⟧ˢ_⇝_  where
   ESbComp : ⟦ γ ⟧ˢ ρ₁ ⇝ ρ₂ → ⟦ δ ⟧ˢ ρ₂ ⇝ ρ₃
     → ⟦ δ ∘ γ ⟧ˢ ρ₁ ⇝ ρ₃
 
--- data  ⟦_⟧_⇝_ : Term → Env → Value → Set
+-- data  ⟦_⟧_⇝_ : ∀ {s} → Tm s → Env → Dom s → Set
 data  ⟦_⟧_⇝_ where
-  ETmVarᶻ : ⟦ Var 0 ⟧ ρ ++ t ⇝ t
-  ETmVarˢ : ⟦ Var x ⟧ ρ ⇝ t → (u : Value)
+  ETmVarᶻ : ⟦ Var {ι} 0 ⟧ ρ ++ t ⇝ t
+  ETmVarˢ : ⟦ Var x ⟧ ρ ⇝ t → (u : Bound ι)
     → ⟦ Var (1 + x) ⟧ ρ ++ u ⇝ t
-  ETmPi : ⟦ A ⟧ ρ ⇝ T → (B : Term)
-    → ⟦ Pi A B ⟧ ρ ⇝ VPi T (⟨ B ⟩ ρ)
-  ETmLam : ⟦ Lam a ⟧ ρ ⇝ VLam (⟨ a ⟩ ρ)
+  ETmPi : ⟦ A ⟧ ρ ⇝ T → (B : Dst π)
+    → ⟦ Pi π A B ⟧ ρ ⇝ VPi π T (⟨ B ⟩ ρ)
+  ETmLam : ⟦ Lam π a ⟧ ρ ⇝ VLam π (⟨ a ⟩ ρ)
   ETmApp : ⟦ f ⟧ ρ ⇝ t → ⟦ a ⟧ ρ ⇝ u → App⟨ t ∣ u ⟩⇝ v
-    → ⟦ f ∙ a ⟧ ρ ⇝ v
-  ETmSig₀ : ⟦ Sig₀ ⟧ ρ ⇝ VSig₀
-  ETmTuple₀ : ⟦ Tuple₀ ⟧ ρ ⇝ VTuple₀
+    → ⟦ f ∙[ π ] a ⟧ ρ ⇝ v
+  ETmSig₀ : ⟦ Sig₀ {ι} ⟧ ρ ⇝ VSig₀
+  ETmTuple₀ : ⟦ Tuple₀ {ι} ⟧ ρ ⇝ VTuple₀
   ETmSig₁ : ⟦ A ⟧ ρ ⇝ T → ⟦ Sig₁ A ⟧ ρ ⇝ VSig₁ T
   ETmTuple₁ : ⟦ a ⟧ ρ ⇝ t → ⟦ Tuple₁ a ⟧ ρ ⇝ VTuple₁ t
-  ETmSigma : ⟦ A ⟧ ρ ⇝ T → (B : Term) → ⟦ Sigma A B ⟧ ρ ⇝ VSigma T (⟨ B ⟩ ρ)
+  ETmSigma : ⟦ A ⟧ ρ ⇝ T → (B : Entry ι) → ⟦ Sigma A B ⟧ ρ ⇝ VSigma T (⟨ B ⟩ ρ)
   ETmPair : ⟦ a ⟧ ρ ⇝ t → ⟦ b ⟧ ρ ⇝ u → ⟦ Pair a b ⟧ ρ ⇝ VPair t u
   ETmFst : ⟦ p ⟧ ρ ⇝ v → Split v t u → ⟦ Fst p ⟧ ρ ⇝ t
   ETmSnd : ⟦ p ⟧ ρ ⇝ v → Split v t u → ⟦ Snd p ⟧ ρ ⇝ u
@@ -78,26 +84,39 @@ data  ⟦_⟧_⇝_ where
     → ⟦ J A a b P d p ⟧ ρ ⇝ w
   -- Only a neutral path needs the annotations. Evaluate the motive at
   -- the base for readback of d and at the actual path for the result.
-  ETmJN : ⟦ P ⟧ ρ ⇝ v → ⟦ d ⟧ ρ ⇝ w → ⟦ p ⟧ ρ ⇝ ↑ n ∷ U
+  ETmJN : ⟦ P ⟧ ρ ⇝ v → ⟦ d ⟧ ρ ⇝ w → ⟦ p ⟧ ρ ⇝ ↑ n ∷ W′
     → ⟦ Id A a b ⟧ ρ ⇝ T
-    → ⟦ P ∙ a ∙ Refl ⟧ ρ ⇝ V → ⟦ P ∙ b ∙ p ⟧ ρ ⇝ R
+    → ⟦ P ∙[ object ] a ∙[ object ] Refl ⟧ ρ ⇝ V → ⟦ P ∙[ object ] b ∙[ object ] p ⟧ ρ ⇝ R
     → ⟦ J A a b P d p ⟧ ρ ⇝ ↑ NJ T v (↓ w ∷ V) n ∷ R
   ETmNat : ⟦ Nat ⟧ ρ ⇝ VNat
   ETmZero : ⟦ Zero ⟧ ρ ⇝ VZero
-  ETmSucc : ⟦ a ⟧ ρ ⇝ t 
+  ETmSucc : ⟦ a ⟧ ρ ⇝ t
     → ⟦ Succ a ⟧ ρ ⇝ VSucc t
   ETmNatElim : ⟦ a ⟧ ρ ⇝ t → ⟦ c ⟧ ρ ⇝ u → NatElim⟨ ⟨ A ⟩ ρ ∣ t ∣ ⟨ b ⟩ ρ ∣ u ⟩⇝ v
-    → ⟦ NatElim A a b c ⟧ ρ  ⇝ v 
+    → ⟦ NatElim A a b c ⟧ ρ ⇝ v
+  ETmLift : ⟦ A ⟧ ρ ⇝ T → ⟦ LiftT A ⟧ ρ ⇝ VLift T
+  ETmQuote : ⟦ a ⟧ ρ ⇝ t → ⟦ Quote a ⟧ ρ ⇝ VQuote t
+  ETmSplice : ⟦ a ⟧ ρ ⇝ t → Spliced t u → ⟦ Splice a ⟧ ρ ⇝ u
+  ETmU : ⟦ X ⟧ ρ ⇝ T → ⟦ U X ⟧ ρ ⇝ VU T
+  ETmThunk : ⟦ a ⟧ ρ ⇝ t → ⟦ Thunk a ⟧ ρ ⇝ VThunk t
+  ETmForce : ⟦ a ⟧ ρ ⇝ t → Forced t u → ⟦ Force a ⟧ ρ ⇝ u
+  ETmFree : ⟦ A ⟧ ρ ⇝ T → ⟦ Free j A ⟧ ρ ⇝ VFree j T
+  ETmRet : ⟦ a ⟧ ρ ⇝ t → ⟦ Ret j a ⟧ ρ ⇝ VRet t
+  ETmBindRet : ⟦ a ⟧ ρ ⇝ VRet t → ⟦ k ⟧ ρ ⇝ w → App⟨ w ∣ t ⟩⇝ v
+    → ⟦ Bind j A X a k ⟧ ρ ⇝ v
+  ETmBindN : ⟦ a ⟧ ρ ⇝ ↑ n ∷ W′ → ⟦ A ⟧ ρ ⇝ T → ⟦ X ⟧ ρ ⇝ R →
+    ⟦ k ⟧ ρ ⇝ w
+    → ⟦ Bind j A X a k ⟧ ρ ⇝ ↑ NLet j T R n w ∷ R
   ETmSubst : ⟦ γ ⟧ˢ ρ₁ ⇝ ρ₂ → ⟦ a ⟧ ρ₂ ⇝ t
     → ⟦ a [ γ ]ₑ ⟧ ρ₁ ⇝ t
-  ETmUniv : ⟦ Univ l ⟧ ρ ⇝ VUniv l
+  ETmUniv : ⟦ Univ {s} l ⟧ ρ ⇝ VUniv l
 
--- data  ⟦_⟧⇐_⇝_ : Closure → Arguments → Value → Set
+-- data  ⟦_⟧⇐_⇝_ : ∀ {s} → Closure s → Arguments → Dom s → Set
 data  ⟦_⟧⇐_⇝_ where
   EClosure₁ : ⟦ a ⟧ ρ ++ t ⇝ u
     → ⟦ ⟨ a ⟩ ρ ⟧⇐ [ t ]ₐ ⇝ u
   EClosure₂ : ⟦ a ⟧ ρ ++ t ++ u ⇝ v
-    → ⟦ ⟨ a ⟩ ρ ⟧⇐  [ t ,, u ]ₐ ⇝ v
+    → ⟦ ⟨ a ⟩ ρ ⟧⇐ [ t ,, u ]ₐ ⇝ v
 
 -- Both projections share a single split. At the last field even a
 -- neutral scrutinee has the empty record as its suffix.
@@ -105,17 +124,24 @@ data Split where
   ESingle : Split (VTuple₁ t) t VTuple₀
   ESingleN : Split (↑ n ∷ VSig₁ T) (↑ NFst n ∷ T) VTuple₀
   EPair : Split (VPair t u) t u
-  EPairN : ⟦ E ⟧⇐ [ ↑ NFst n ∷ T ]ₐ ⇝ U
-    → Split (↑ n ∷ VSigma T E) (↑ NFst n ∷ T) (↑ NSnd n ∷ U)
+  EPairN : ⟦ E ⟧⇐ [ ↑ NFst n ∷ T ]ₐ ⇝ W′
+    → Split (↑ n ∷ VSigma T E) (↑ NFst n ∷ T) (↑ NSnd n ∷ W′)
 
--- data App⟨_∣_⟩⇝_ : Value → Value → Value → Set
+-- data App⟨_∣_⟩⇝_ : ∀ {s ι} → Dom s → Bound ι → Dom s → Set
 data App⟨_∣_⟩⇝_ where
-  EAppBeta : ⟦ e ⟧⇐ [ t ]ₐ ⇝ u
-    → App⟨ VLam e ∣ t ⟩⇝ u
-  EAppN : ⟦ E ⟧⇐ [ t ]ₐ ⇝ U
-    → App⟨ ↑ n ∷ VPi T E ∣ t ⟩⇝ ↑ NApp n (↓ t ∷ T) ∷ U
+  EAppBeta : ∀ {t : Arg π} → ⟦ e ⟧⇐ [ t ]ₐ ⇝ u
+    → App⟨ VLam π e ∣ t ⟩⇝ u
+  EAppN : ⟦ E ⟧⇐ [ t ]ₐ ⇝ W′
+    → App⟨ ↑ n ∷ VPi π T E ∣ t ⟩⇝ ↑ NApp π n (↓ t ∷ T) ∷ W′
 
--- data NatElim⟨_∣_∣_∣_⟩⇝_ : Closure → Value → Closure → Value → Value → Set
+data Forced where
+  EForce : Forced (VThunk t) t
+  EForceN : Forced (↑ n ∷ VU T) (↑ NForce n ∷ T)
+
+data Spliced where
+  ESplice : Spliced (VQuote t) t
+  ESpliceN : Spliced (↑ n ∷ VLift T) (↑ NSplice n ∷ T)
+
 data NatElim⟨_∣_∣_∣_⟩⇝_ where
   ENatElimZero : NatElim⟨ E ∣ t ∣ e ∣ VZero ⟩⇝ t
   ENatElimSucc : NatElim⟨ E ∣ t ∣ e ∣ u ⟩⇝ v → ⟦ e ⟧⇐ [ u ,, v ]ₐ ⇝ w

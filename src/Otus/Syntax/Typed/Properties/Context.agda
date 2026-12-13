@@ -16,7 +16,7 @@ private
     x : ℕ
     Γ Δ Ξ Θ : Context
     γ γ₁ γ₂ δ : Substitution
-    a b c A B C : Term
+    a b c A B C : Tm _
 
 ctxEqRefl : ⊢ Γ → ⊢ Γ ≡ⱼ Γ
 ctxEqRefl = CEqRefl
@@ -30,13 +30,13 @@ ctxEqTrans ⊢Γ≡Δ ⊢Δ≡Ξ = weakenCtxConv (ctxConvTrans (ctxConvFundament
 tyStability : ⊢ Γ ≡ⱼ Δ → Γ ⊢ A → Δ ⊢ A
 tyStability ⊢Γ≡Δ = tyCtxConv (ctxConvFundamental ⊢Γ≡Δ)
 
-tyStability' : ⊢ Γ ≡ⱼ Δ → Δ ⊢ A → Γ ⊢ A 
+tyStability' : ⊢ Γ ≡ⱼ Δ → Δ ⊢ A → Γ ⊢ A
 tyStability' ⊢Γ≡Δ = tyStability (ctxEqSym ⊢Γ≡Δ)
 
 tmStability : ⊢ Γ ≡ⱼ Δ → Γ ⊢ a ∷ A → Δ ⊢ a ∷ A
 tmStability ⊢Γ≡Δ = tmCtxConv (ctxConvFundamental ⊢Γ≡Δ)
 
-tmStability' : ⊢ Γ ≡ⱼ Δ → Δ ⊢ a ∷ A → Γ ⊢ a ∷ A 
+tmStability' : ⊢ Γ ≡ⱼ Δ → Δ ⊢ a ∷ A → Γ ⊢ a ∷ A
 tmStability' ⊢Γ≡Δ = tmStability (ctxEqSym ⊢Γ≡Δ)
 
 sbStability : ⊢ Γ ≡ⱼ Δ → Γ ⊢ δ ⇒ Ξ → Δ ⊢ δ ⇒ Ξ

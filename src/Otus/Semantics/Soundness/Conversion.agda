@@ -24,14 +24,14 @@ open GluedTm
 private
   variable
     Γ Δ Ξ : Context
-    a b A B : Term
+    a b A B : Tm _
     γ σ : Substitution
     ρ θ : Env
-    v w T U : Value
+    v w T W′ : Dom _
     u : Universe
 
-transportReal : ∀ {u T U v w Γ a A} → (e : T ~ U ∈ ⟦Univ⟧ u) → v ~ w ∈ᵣ At.El u e →
-  Realizer Γ a A v T → Realizer Γ a A w U
+transportReal : ∀ {u s} {T : Dom s} {W′ v w Γ a A} → (e : T ~ W′ ∈ ⟦Univ⟧ u) → v ~ w ∈ᵣ At.El u e →
+  Realizer Γ a A v T → Realizer Γ a A w W′
 transportReal {u} e h (realizes p _ t) = let
     q = ~-right (⟦Univ⟧ u) e
     w~w = coherentᵣ e q (~-right (⟦El⟧ e) h)
@@ -39,7 +39,9 @@ transportReal {u} e h (realizes p _ t) = let
 
 envRespect : ∀ {Γ ρ θ Δ σ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → GluedEnv Δ Γ σ ρ → GluedEnv Δ Γ σ θ
 envRespect PEREnvEmpty (emptyEnv s) = emptyEnv s
-envRespect (PEREnvExt e (related l r (typeEq _ p)) h) (extendEnv s tail ty a) with evalCong refl refl l ty
+envRespect (PEREnvExt {ι = 𝕠} e (related l r (typeEq _ p)) h) (extendEnv s tail ty a) with evalCong refl refl l ty
+... | refl = extendEnv s (envRespect e tail) r (transportReal p h a)
+envRespect (PEREnvExt {ι = 𝕞} e (related l r (typeEq _ p)) h) (extendEnv s tail ty a) with evalCong refl refl l ty
 ... | refl = extendEnv s (envRespect e tail) r (transportReal p h a)
 
 envConvert : ⊢ Γ ≡ⱼ Δ → GluedEnv Ξ Γ σ ρ → GluedEnv Ξ Δ σ ρ

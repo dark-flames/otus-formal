@@ -17,8 +17,8 @@ private
   variable
     Γ Δ : Context
     γ γ₁ γ₂ : Substitution
-    A B C : Type
-    a b : Term
+    A B C : Tm _
+    a b : Tm _
     u u₁ u₂ : Universe
 
 tyWfCtx : Γ ⊢ A → ⊢ Γ

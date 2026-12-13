@@ -22,30 +22,30 @@ record DropSucInversion ( Γ Δ : Context ) ( x : ℕ ) : Set where
   constructor dropSucInv
   field
     Γ' : Context
-    A : Term
+    {stage} : Stage
+    A : Entry stage
     Γ'⊢A : Γ' ⊢ A
     ⊢Γ≡Γ'◁A : ⊢ Γ ≡ⱼ Γ' ◁ A
     Γ'⊢dropX⇒Δ : Γ' ⊢ drop x ⇒ Δ
-
 
 private
   variable
     x : ℕ
     Γ Δ  : Context
     γ  : Substitution
-    A a : Term
+    A a : Tm _
 
 idInversion : Γ ⊢ idₛ ⇒ Δ → ⊢ Γ ≡ⱼ Δ
 drop1Inversion : Γ ⊢ drop 1 ⇒ Δ
-  → Σ[ inv ∈ CtxExtInversion Γ ]
+  → Σ[ ι ∈ Stage ] Σ[ inv ∈ CtxExtInversion Γ ι ]
     ⊢ (CtxExtInversion.Γ' inv) ≡ⱼ Δ
 dropSInversion : Γ ⊢ drop (suc x) ⇒ Δ → DropSucInversion Γ Δ x
 dropInversion : Γ ⊢ drop x ⇒ Δ
   → Σ[ inv ∈ DropInversion Γ x ]
     ⊢ (DropInversion.Γ' inv) ≡ⱼ Δ
 
-sbExtInversion : Γ ⊢ γ ◀ a ⇒ Δ
-  → Σ[ inv ∈ CtxExtInversion Δ ]
+sbExtInversion : ∀ {ι} {a : Entry ι} → Γ ⊢ γ ◀ a ⇒ Δ
+  → Σ[ inv ∈ CtxExtInversion Δ ι ]
     Γ ⊢ γ ⇒ CtxExtInversion.Γ' inv ×
     Γ ⊢ a ∷ (CtxExtInversion.A inv) [ γ ]ₑ
 
@@ -68,11 +68,11 @@ idInversion (SbConv Γ⊢γ⇒Δ₁ ⊢Δ₁≡Δ₂) = let
   in ctxEqTrans ⊢Γ≡Δ₁ ⊢Δ₁≡Δ₂
 
 -- drop1Inversion : Γ ⊢ drop 1 ⇒ Δ
---    → Σ[ inv ∈ CtxExtInversion Γ ]
+--    → Σ[ ι ∈ Stage ] Σ[ inv ∈ CtxExtInversion Γ ι ]
 --      ⊢ (CtxExtInversion.Γ' inv) ≡ⱼ Δ
 drop1Inversion Γ⊢drop1⇒Δ = let
     dropSucInv _ _ Γ'⊢A ⊢Γ≡Γ'◁A Γ'⊢id⇒Δ₁ = dropSInversion Γ⊢drop1⇒Δ
-  in ctxExtInv _ _ Γ'⊢A ⊢Γ≡Γ'◁A , (idInversion Γ'⊢id⇒Δ₁)
+  in _ , ctxExtInv _ _ Γ'⊢A ⊢Γ≡Γ'◁A , (idInversion Γ'⊢id⇒Δ₁)
 
 -- dropInversion : Γ ⊢ drop x ⇒ Δ
 --  → Σ[ inv ∈ DropInversion Γ x ]
@@ -86,8 +86,8 @@ dropInversion (SbConv Γ⊢dropX⇒Δ₁ ⊢Δ₁≡Δ₂) = let
     inv , ⊢Γ'≡Δ₁ = dropInversion Γ⊢dropX⇒Δ₁
   in inv , (ctxEqTrans ⊢Γ'≡Δ₁ ⊢Δ₁≡Δ₂)
 
--- sbExtInversion : Γ ⊢ γ ◀ a ⇒ Δ
---   → Σ[ inv ∈ CtxExtInversion Δ ]
+-- sbExtInversion : ∀ {ι} {a : Entry ι} → Γ ⊢ γ ◀ a ⇒ Δ
+--   → Σ[ inv ∈ CtxExtInversion Δ ι ]
 --     Γ ⊢ γ ⇒ CtxExtInversion.Γ' inv ×
 --     Γ ⊢ a ∷ (CtxExtInversion.A inv) [ γ ]ₑ
 sbExtInversion (SbExt Γ⊢γ⇒Δ Δ⊢A Γ⊢a∷Aγ) = let

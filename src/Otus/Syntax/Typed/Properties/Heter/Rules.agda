@@ -15,7 +15,7 @@ private
   variable
     Γ Δ Ξ : Context
     γ γ₁ γ₂ δ : Substitution
-    A B C a b c : Term
+    A B C a b c : Tm _
 
 hTmEqWeakenTy : Γ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ A ≡ⱼ B
 hTmEqWeakenTy (HTmEqₗ  Γ⊢A≡B _) = Γ⊢A≡B

@@ -16,7 +16,7 @@ private
   variable
     Γ Δ Ξ Θ : Context
     γ γ₁ γ₂ δ δ₁ δ₂ ξ : Substitution
-    A B a b : Term
+    A B a b : Tm _
     x y : ℕ
     ρ θ ρ′ θ′ : Env
     u : Universe
@@ -35,7 +35,7 @@ sbLeft p = sbTrans p (sbSym p)
 sbId : Γ ⊨ idₛ ≡ idₛ ⇒ Γ
 sbId env = related ESbId ESbId env
 
-weakenDrop : ∀ {x ρ θ v} → ⟦ drop x ⟧ˢ ρ ⇝ θ → ⟦ drop (suc x) ⟧ˢ ρ ++ v ⇝ θ
+weakenDrop : ∀ {x ρ θ ι} {v : Bound ι} → ⟦ drop x ⟧ˢ ρ ⇝ θ → ⟦ drop (suc x) ⟧ˢ ρ ++ v ⇝ θ
 weakenDrop ESbId = ESbDropₛ ESbId
 weakenDrop (ESbDropₛ p) = ESbDropₛ (weakenDrop p)
 

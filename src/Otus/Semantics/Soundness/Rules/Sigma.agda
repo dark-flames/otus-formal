@@ -29,22 +29,23 @@ open GluedTy
 open GluedTm
 open Realizer
 open PropositionalEq
-open Layer using (PERUnivSig₀; PERUnivSig₁; PERUnivSigma)
+open Layer using (PERUnivId; PERUnivLift; PERUnivSig₀; PERUnivSig₁; PERUnivSigma)
 open Unit
 
 private
   variable
+    ι : Stage
     Γ Δ : Context
     σ : Substitution
-    A B a b f : Term
-    T U v w : Value
+    A B a b f : Tm _
+    T W′ v w : Dom _
     ρ : Env
     u u₁ u₂ : Universe
 
 sig₀Type : Γ ⊢ A ≡ⱼ Sig₀ → RealTy (Layer.PERUnivSig₀ {i = 0}) Γ A
 sig₀Type eq = glueTy (proj₁ (tyEqWf eq)) (λ r → Sig₀ , RbSig₀ , tyEqTrans (tyEqSubst₁ eq (wkSub r)) (tyEqSig₀Subst (wkSub r))) tt
 
-sig₀Term : ValidTerm Γ Sig₀ (Univ univ₀)
+sig₀Term : ValidTerm Γ (Sig₀ {ι}) (Univ univ₀)
 sig₀Term env = let
     s = envTyped env
     eq = TmEqSig₀Subst s
@@ -54,7 +55,7 @@ sig₀Term env = let
     norm = normalEq (TmEqSym eq) (tyEqSym (tyEqUSubst s)) base
   in instanceTm ETmUniv ETmSig₀ (inUniverse Layer.PERUnivSig₀ (sig₀Type (tyEqSig₀Subst s)) ty (tyEqUSubst s) norm)
 
-tuple₀Term : ValidTerm Γ Tuple₀ Sig₀
+tuple₀Term : ValidTerm Γ (Tuple₀ {ι}) Sig₀
 tuple₀Term env = let
     s = envTyped env
     ty = TmSubst (TmTuple₀ (sbWfCodomain s)) s
@@ -97,7 +98,7 @@ sig₁Term A va env with va env
 private
   singleIntro : ∀ {u} (dom : T ~ T ∈ ⟦Univ⟧ u) → RealTm dom Γ a A v →
     RealTm (PERUnivSig₁ dom) Γ (Tuple₁ a) (Sig₁ A) (VTuple₁ v)
-  singleIntro {T} {Γ} {a} {A} {v} dom d = let
+  singleIntro {T = T} {Γ = Γ} {a = a} {A = A} {v = v} dom d = let
       ty = typed d
       D = formed (gluedType d)
       one = TmTuple₁ ty
@@ -120,7 +121,7 @@ tuple₁Term a va env with va env
     change = TmEqSym (TmEqConv (TmEqTuple₁Subst a s) eq)
   in instanceTm (ETmSig₁ T) (ETmTuple₁ x) (changeReal change (tyEqSym eq) v)
 
-module SigmaInstance {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A B : Term} {T : Value} {u : Universe}
+module SigmaInstance {Γ Δ : Context} {σ : Substitution} {ρ : Env} {ι} {A B : Entry ι} {T : Bound ι} {u : Universe}
   (env : GluedEnv Δ Γ σ ρ) (Aty : Γ ⊢ A) (Bty : Γ ◁ A ⊢ B) (va : ValidType Γ A) (vb : ValidType (Γ ◁ A) B)
   (runA : ⟦ A ⟧ ρ ⇝ T) (dom : T ~ T ∈ ⟦Univ⟧ u)
   (cod : ∀ {v w} → v ~ w ∈ᵣ At.El u dom →
@@ -170,7 +171,7 @@ module SigmaInstance {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A B : Ter
 
 sigmaTerm : Γ ⊢ A ∷ Univ u₁ → Γ ◁ A ⊢ B ∷ Univ u₂ → ValidTerm Γ A (Univ u₁) → ValidTerm (Γ ◁ A) B (Univ u₂) →
   ValidTerm Γ (Sigma A B) (Univ (u₁ ⊔ᵤ u₂))
-sigmaTerm {Γ} {A} {u₁} {B} {u₂} Γ⊢A∈u₁ Γ◁A⊢B∈u₂ Γ⊨A∈u₁ Γ◁A⊨B∈u₂ {Δ} {σ} {ρ} env
+sigmaTerm {Γ = Γ} {A = A} {u₁ = u₁} {B = B} {u₂ = u₂} Γ⊢A∈u₁ Γ◁A⊢B∈u₂ Γ⊨A∈u₁ Γ◁A⊨B∈u₂ {Δ} {σ} {ρ} env
   with asTypes (proj₂ (Model.validTerm (P.tmFund (TmSigma Γ⊢A∈u₁ Γ◁A⊢B∈u₂))) (envMember env))
 ...| related (ETmSigma ⟦A⟧⇝T _) (ETmSigma ⟦A⟧⇝U _) (PERUnivSigma dom cod) with evalCong refl refl ⟦A⟧⇝T ⟦A⟧⇝U
 ...  | refl = let
@@ -200,7 +201,7 @@ sigmaTerm {Γ} {A} {u₁} {B} {u₂} Γ⊢A∈u₁ Γ◁A⊢B∈u₂ Γ⊨A∈u�
           tm-≡⟨ TmEqConv (TmEqSubstSubst Γ⊢SigmaAB∈u Δ⊢σ⇒Γ Ξ⊢dropK⇒Δ) (tyEqUSubst Ξ⊢δ⇒Γ) ⟩
             Sigma A B [ δ ]ₑ
           tm-≡⟨ TmEqSigmaSubst Γ⊢A∈u₁ Γ◁A⊢B∈u₂ Ξ⊢δ⇒Γ ⟩
-            Sigma (A [ δ ]ₑ) (B [ lift δ ]ₑ)
+            Sigma (A [ δ ]ₑ) (B [ liftAt A δ ]ₑ)
           tm-≡⟨ TmEqSigma (tySubst Γ⊢A Ξ⊢δ⇒Γ) Ξ⊢Aδ≡N Ξ◁Aδ⊢B↑δ≡M ⟩∣
             Sigma N M ∎∷ Univ u
         Ξ⊢Uσ[dropK]≡U = tyEqTrans (tyEqSubst₁ (tyEqUSubst Δ⊢σ⇒Γ) Ξ⊢dropK⇒Δ) (tyEqUSubst Ξ⊢dropK⇒Δ)
@@ -224,11 +225,11 @@ private
 pairTerm : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a ∷ A → Γ ⊢ b ∷ B [ idₛ ◀ a ]ₑ →
   ValidType Γ A → ValidType (Γ ◁ A) B → ValidTerm Γ a A → ValidTerm Γ b (B [ idₛ ◀ a ]ₑ) →
   ValidTerm Γ (Pair a b) (Sigma A B)
-pairTerm {Γ} {A} {B} {a} {b} D C x y vd vc vx vy {Δ} {σ} env
+pairTerm {Γ = Γ} {A = A} {B = B} {a = a} {b = b} D C x y vd vc vx vy {Δ} {σ} env
   with proj₂ (Model.validTerm (P.tmFund (TmPair D C x y))) (envMember env)
-... | atType (related (ETmSigma T _) (ETmSigma U _) p@(PERUnivSigma dom cod))
+... | atType (related (ETmSigma T _) (ETmSigma W′ _) p@(PERUnivSigma dom cod))
              (related (ETmPair X Y) (ETmPair X′ Y′) (_ , _ , _ , _ , EPair , EPair , h , k))
-  with evalCong refl refl T U | evalCong refl refl X X′ | evalCong refl refl Y Y′
+  with evalCong refl refl T W′ | evalCong refl refl X X′ | evalCong refl refl Y Y′
 ... | refl | refl | refl = let
     module I = SigmaInstance env D C vd vc T dom cod
     s = envTyped env
@@ -265,7 +266,7 @@ private
 
   -- The view obtained from the scrutinee and the type supplied by the
   -- rule may differ syntactically. Their readbacks at T agree.
-  project : ∀ {u U} {d : T ~ U ∈ ⟦Univ⟧ u} → RealTm d Γ a A v → RealTy d Γ B →
+  project : ∀ {u W′} {d : T ~ W′ ∈ ⟦Univ⟧ u} → RealTm d Γ a A v → RealTy d Γ B →
     v ~ v ∈ ⟦El⟧ d → Γ ⊢ b ≡ⱼ a ∷ B → Realizer Γ b B v T
   project {d = d} a B h eq = let
       A = gluedType a

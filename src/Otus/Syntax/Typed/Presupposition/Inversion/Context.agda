@@ -8,24 +8,24 @@ open import Otus.Syntax.Typed.Presupposition.Relation
 open import Otus.Syntax.Typed.Presupposition.Stability
 open import Otus.Syntax.Typed.Presupposition.Inversion.Base
 
-
 open Product
 
-record CtxExtInversion ( Γ : Context ) : Set where
+record CtxExtInversion ( Γ : Context ) (ι : Stage) : Set where
   constructor ctxExtInv
   field
     Γ' : Context
-    A : Term
+    A : Entry ι
     Γ'⊢A : Γ' ⊢ A
     ⊢Γ≡Γ'◁A : ⊢ Γ ≡ⱼ Γ' ◁ A
-
 
 private
   variable
     Γ Δ : Context
-    A B : Term
+    A B : Tm _
 
-ctxEqExtInversion : ⊢ Γ ◁ A ≡ⱼ Δ ◁ B →  ⊢ Γ ≡ⱼ Δ × Γ ⊢ A ≡ⱼ B
-ctxEqExtInversion (CEqExt ⊢Γ≡Δ _ _ Γ⊢A≡B _ _ _) = ⊢Γ≡Δ , Γ⊢A≡B
+ctxEqExtPrefix : ⊢ Γ ◁ A ≡ⱼ Δ ◁ B → ⊢ Γ ≡ⱼ Δ
+ctxEqExtPrefix (CEqExt h _ _ _ _ _ _) = h
 
-  
+ctxEqExtInversion : ∀ {ι} {A B : Entry ι} → ⊢ Γ ◁ A ≡ⱼ Δ ◁ B →  ⊢ Γ ≡ⱼ Δ × Γ ⊢ A ≡ⱼ B
+ctxEqExtInversion {ι = 𝕠} (CEqExt ⊢Γ≡Δ _ _ Γ⊢A≡B _ _ _) = ⊢Γ≡Δ , Γ⊢A≡B
+ctxEqExtInversion {ι = 𝕞} (CEqExt ⊢Γ≡Δ _ _ Γ⊢A≡B _ _ _) = ⊢Γ≡Δ , Γ⊢A≡B

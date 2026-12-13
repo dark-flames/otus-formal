@@ -6,8 +6,8 @@ open import Otus.Syntax
 open import Otus.Semantics.Completeness.Relation.PER using (_~_∈_; _~_∈ᵣ_)
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.Univ
-open import Otus.Semantics.Soundness.Weakening
 open import Otus.Semantics.Soundness.Nat
+open import Otus.Semantics.Soundness.Weakening
 open import Otus.Semantics.Soundness.Relation
 open import Otus.Semantics.Soundness.Coherence
 open import Otus.Semantics.Soundness.Environment
@@ -21,8 +21,8 @@ open Unit
 private
   variable
     Γ : Context
-    A a : Term
-    T v : Value
+    A a : Tm _
+    T v : Dom _
     u : Universe
 
 natType : Γ ⊢ A ≡ⱼ Nat → RealTy (Layer.PERUnivNat {i = 0}) Γ A
@@ -32,7 +32,7 @@ universeType : ∀ u → Γ ⊢ A ≡ⱼ Univ u → RealTy (U-in-U (Universe.lev
 universeType (univ i) eq = glueTy (proj₁ (tyEqWf eq))
   (λ r → Univ (univ i) , RbUniv , tyEqTrans (tyEqSubst₁ eq (wkSub r)) (tyEqUSubst (wkSub r))) tt
 
-inUniverse : ∀ {u T Γ a A} → (p : T ~ T ∈ ⟦Univ⟧ u) → RealTy p Γ a → Γ ⊢ a ∷ A → Γ ⊢ A ≡ⱼ Univ u →
+inUniverse : ∀ {u s} {T : Dom s} {Γ a A} → (p : T ~ T ∈ ⟦Univ⟧ u) → RealTy p Γ a → Γ ⊢ a ∷ A → Γ ⊢ A ≡ⱼ Univ u →
   NormalAt Γ a A (↓ T ∷ VUniv u) → Realizer Γ a A T (VUniv u)
 inUniverse {u = univ i} p real a eq norm = realizes (U-in-U i) p
   (glueTm a (universeType (univ i) eq) norm (p , real))
@@ -47,11 +47,11 @@ natTerm env = let
     norm = normalEq (TmEqSym eq) (tyEqSym (tyEqUSubst s)) base
   in instanceTm ETmUniv ETmNat (inUniverse Layer.PERUnivNat (natType (tyEqNatSubst s)) ty (tyEqUSubst s) norm)
 
-universeTerm : ∀ u → ValidTerm Γ (Univ u) (Univ (lsuc u))
-universeTerm u env = let
+universeTerm : ∀ {s} u → ValidTerm Γ (Univ {s} u) (Univ (lsuc u))
+universeTerm {s = pol} u env = let
     s = envTyped env
     ty = TmSubst (TmUniv (sbWfCodomain s)) s
-    base : NormalAt _ (Univ u) (Univ (lsuc u)) (↓ VUniv u ∷ VUniv (lsuc u))
+    base : NormalAt _ (Univ {pol} u) (Univ (lsuc u)) (↓ VUniv u ∷ VUniv (lsuc u))
     base = λ r → Univ u , RbTy RbUniv , tmEqConv' (TmEqUSubst (wkSub r)) (tyEqUSubst (wkSub r))
     norm = normalEq (TmEqSym (TmEqUSubst s)) (tyEqSym (tyEqUSubst s)) base
   in instanceTm ETmUniv ETmUniv (inUniverse (U-in-U (Universe.level u)) (universeType u (tyEqUSubst s)) ty (tyEqUSubst s) norm)
@@ -70,7 +70,7 @@ cumTerm {A = A} {u = u} f {Δ} {σ} env with f env
                  in b , up rb , tmEqConv' (TmEqCum (TmEqConv eq small)) big
   in instanceTm ETmUniv a (inUniverse large (Coherent.ty u q q large real) ty (tyEqUSubst s) norm)
   where
-    up : ∀ {T k b} → ⌈ ↓ T ∷ VUniv u ⌉ k ≡ᵣ b → ⌈ ↓ T ∷ VUniv (lsuc u) ⌉ k ≡ᵣ b
+    up : ∀ {s} {T : Dom s} {k b} → ⌈ ↓ T ∷ VUniv u ⌉ k ≡ᵣ b → ⌈ ↓ T ∷ VUniv (lsuc u) ⌉ k ≡ᵣ b
     up (RbTy r) = RbTy r
 
 atNat : Γ ⊢ A ≡ⱼ Nat → NatReal Γ a v → v ~ v ∈ᵣ At.El univ₀ Layer.PERUnivNat → Realizer Γ a A v VNat
@@ -80,7 +80,7 @@ atNat eq n h = let
   in realizes {level = univ₀} Layer.PERUnivNat h (glueTm (tmTyConv' t eq) (natType eq) norm n)
 
 readUniverse : ∀ {Δ σ ρ} → GluedEnv Δ Γ σ ρ → TermInstance Δ σ ρ A (Univ u) → ⟦ A ⟧ ρ ⇝ T →
-  Σ[ B ∈ Type ] ⌈ T ⌉ᵗʸ (ctxLength Δ) ≡ᵣ B × Δ ⊢ A [ σ ]ₑ ≡ⱼ B ∷ Univ u
+  Σ[ B ∈ Tm _ ] ⌈ T ⌉ᵗʸ (ctxLength Δ) ≡ᵣ B × Δ ⊢ A [ σ ]ₑ ≡ⱼ B ∷ Univ u
 readUniverse env (instanceTm ETmUniv a (realizes _ _ t)) a′ with PropositionalEq.refl ← evalCong PropositionalEq.refl PropositionalEq.refl a a′
   with termReadback t (wkId (tmWfCtx (typed t)))
 ... | b , rb@(RbTy r) , _ = b , r , TmEqConv (readAt (typed t) (termReadback t) rb) (tyEqUSubst (envTyped env))

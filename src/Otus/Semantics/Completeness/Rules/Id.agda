@@ -15,7 +15,7 @@ open Related
 private
   variable
     Γ Δ : Context
-    A B a a′ b b′ : Term
+    A B a a′ b b′ : Obj
     γ : Substitution
     u : Universe
 

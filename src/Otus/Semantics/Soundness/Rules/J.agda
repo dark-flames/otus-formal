@@ -30,25 +30,25 @@ open Layer using (PERUnivId)
 private
   variable
     Γ Δ : Context
-    A a b P d p : Term
+    A a b P d p : Obj
     σ : Substitution
     ρ : Env
-    T t u V v w D R U : Value
+    T t u V v w D R W′ : Object
     i j : Universe
-    n : Neutral
+    n : Neutral obj
 
   -- Uniform readback at the given world, independent of which
   -- evaluation derivations supplied the semantic term and type.
   readTermAt : TermInstance Δ σ ρ a A → ⟦ A ⟧ ρ ⇝ T → ⟦ a ⟧ ρ ⇝ v →
-    Σ[ b ∈ Term ] ⌈ ↓ v ∷ T ⌉ (ctxLength Δ) ≡ᵣ b × Δ ⊢ a [ σ ]ₑ ≡ⱼ b ∷ A [ σ ]ₑ
+    Σ[ b ∈ Obj ] ⌈ ↓ v ∷ T ⌉ (ctxLength Δ) ≡ᵣ b × Δ ⊢ a [ σ ]ₑ ≡ⱼ b ∷ A [ σ ]ₑ
   readTermAt (instanceTm A a (realizes _ _ t)) A′ a′
     with evalCong refl refl A A′ | evalCong refl refl a a′
   ... | refl | refl = let
       b , rb , _ = termReadback t (wkId (tmWfCtx (typed t)))
     in b , rb , readAt (typed t) (termReadback t) rb
 
-  readPath : TermInstance Δ σ ρ p (Id A a b) → ⟦ p ⟧ ρ ⇝ ↑ n ∷ U →
-    Σ[ q ∈ Term ] ⌈ n ⌉ⁿ (ctxLength Δ) ≡ᵣ q × Δ ⊢ p [ σ ]ₑ ≡ⱼ q ∷ Id A a b [ σ ]ₑ
+  readPath : TermInstance Δ σ ρ p (Id A a b) → ⟦ p ⟧ ρ ⇝ ↑ n ∷ W′ →
+    Σ[ q ∈ Obj ] ⌈ n ⌉ⁿ (ctxLength Δ) ≡ᵣ q × Δ ⊢ p [ σ ]ₑ ≡ⱼ q ∷ Id A a b [ σ ]ₑ
   readPath tm@(instanceTm I@(ETmId _ _ _) _ _) run with readTermAt tm I run
   ... | q , RbNId rb , eq = q , rb , eq
 
@@ -56,7 +56,7 @@ private
   -- The second binder is specialized by motiveAt before applying the path.
   validResult : Γ ⊢ A ∈ᵤ i → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A → Γ ⊢ P ∷ Motive A a j →
     Γ ⊢ p ∷ Id A a b → ValidTerm Γ A (Univ i) → ValidTerm Γ a A → ValidTerm Γ b A →
-    ValidTerm Γ P (Motive A a j) → ValidTerm Γ p (Id A a b) → ValidType Γ (P ∙ b ∙ p)
+    ValidTerm Γ P (Motive A a j) → ValidTerm Γ p (Id A a b) → ValidType Γ (P ∙[ object ] b ∙[ object ] p)
   validResult {Γ} {A} {i} {a} {j = j} carrier x y fn path vA vx vy vf vp = let
       D = tyRussel carrier
       g = display D
@@ -75,11 +75,11 @@ private
   -- Rewriting both the endpoint and the proof brings the expression
   -- into the precise syntactic shape required by the β rule.
   contract : Γ ⊢ A ∈ᵤ i → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A → Γ ⊢ P ∷ Motive A a j →
-    Γ ⊢ d ∷ P ∙ a ∙ Refl → Γ ⊢ p ∷ Id A a b → Δ ⊢ σ ⇒ Γ →
+    Γ ⊢ d ∷ P ∙[ object ] a ∙[ object ] Refl → Γ ⊢ p ∷ Id A a b → Δ ⊢ σ ⇒ Γ →
     Δ ⊢ b [ σ ]ₑ ≡ⱼ a [ σ ]ₑ ∷ A [ σ ]ₑ →
     Δ ⊢ p [ σ ]ₑ ≡ⱼ Refl ∷ Id A a b [ σ ]ₑ →
-    (Δ ⊢ J A a b P d p [ σ ]ₑ ≡ⱼ d [ σ ]ₑ ∷ (P ∙ b ∙ p) [ σ ]ₑ) ×
-    (Δ ⊢ (P ∙ b ∙ p) [ σ ]ₑ ≡ⱼ (P ∙ a ∙ Refl) [ σ ]ₑ)
+    (Δ ⊢ J A a b P d p [ σ ]ₑ ≡ⱼ d [ σ ]ₑ ∷ (P ∙[ object ] b ∙[ object ] p) [ σ ]ₑ) ×
+    (Δ ⊢ (P ∙[ object ] b ∙[ object ] p) [ σ ]ₑ ≡ⱼ (P ∙[ object ] a ∙[ object ] Refl) [ σ ]ₑ)
   contract A a b P d p s b≡a p≡r = let
       A′ , a′ , b′ , P′ , d′ , p′ = jSubstArgs A a b P d p s
       path = TmEqConv p≡r (tyEqRussel (TmEqIdSubst A a b s))
@@ -96,9 +96,9 @@ private
   -- This step is essential when the two equal endpoints evaluate to
   -- different values, e.g. a neutral function and its η-expansion.
   baseAtResult : Γ ⊢ P ∷ Motive A a j → Γ ⊢ p ∷ Id A a b → GluedEnv Δ Γ σ ρ →
-    ⟦ p ⟧ ρ ⇝ VRefl → ⟦ P ∙ a ∙ Refl ⟧ ρ ⇝ D → ⟦ P ∙ b ∙ p ⟧ ρ ⇝ R →
-    Realizer Δ (d [ σ ]ₑ) ((P ∙ a ∙ Refl) [ σ ]ₑ) w D →
-    Realizer Δ (d [ σ ]ₑ) ((P ∙ a ∙ Refl) [ σ ]ₑ) w R
+    ⟦ p ⟧ ρ ⇝ VRefl → ⟦ P ∙[ object ] a ∙[ object ] Refl ⟧ ρ ⇝ D → ⟦ P ∙[ object ] b ∙[ object ] p ⟧ ρ ⇝ R →
+    Realizer Δ (d [ σ ]ₑ) ((P ∙[ object ] a ∙[ object ] Refl) [ σ ]ₑ) w D →
+    Realizer Δ (d [ σ ]ₑ) ((P ∙[ object ] a ∙[ object ] Refl) [ σ ]ₑ) w R
   baseAtResult P p env r D R z
     with symTypes (reflFiber (proj₂ (Model.validTerm (Pres.tmFund P)) (envMember env))
                              (proj₂ (Model.validTerm (Pres.tmFund p)) (envMember env)) r)
@@ -119,11 +119,11 @@ private
       rb = RbNJ I (readMotive M A a r) s t
     in J _ _ _ P d p , rb , rb
 
-module PathInduction {Γ : Context} {A a b P d p : Term} {i j : Universe}
+module PathInduction {Γ : Context} {A a b P d p : Obj} {i j : Universe}
   (carrier : Γ ⊢ A ∈ᵤ i) (x : Γ ⊢ a ∷ A) (y : Γ ⊢ b ∷ A) (fn : Γ ⊢ P ∷ Motive A a j)
-  (base : Γ ⊢ d ∷ P ∙ a ∙ Refl) (path : Γ ⊢ p ∷ Id A a b)
+  (base : Γ ⊢ d ∷ P ∙[ object ] a ∙[ object ] Refl) (path : Γ ⊢ p ∷ Id A a b)
   (vA : ValidTerm Γ A (Univ i)) (vx : ValidTerm Γ a A) (vy : ValidTerm Γ b A)
-  (vf : ValidTerm Γ P (Motive A a j)) (vd : ValidTerm Γ d (P ∙ a ∙ Refl))
+  (vf : ValidTerm Γ P (Motive A a j)) (vd : ValidTerm Γ d (P ∙[ object ] a ∙[ object ] Refl))
   (vp : ValidTerm Γ p (Id A a b)) where
 
   private
@@ -134,9 +134,9 @@ module PathInduction {Γ : Context} {A a b P d p : Term} {i j : Universe}
   -- d and the path are first read at their substituted types. Moving
   -- the substitution through the motive then makes J congruence apply.
   neutral : GluedEnv Δ Γ σ ρ → ⟦ A ⟧ ρ ⇝ T → ⟦ a ⟧ ρ ⇝ t → ⟦ b ⟧ ρ ⇝ u →
-    ⟦ Motive A a j ⟧ ρ ⇝ V → ⟦ P ⟧ ρ ⇝ v → ⟦ P ∙ a ∙ Refl ⟧ ρ ⇝ D →
-    ⟦ d ⟧ ρ ⇝ w → ⟦ p ⟧ ρ ⇝ ↑ n ∷ U →
-    NeutralAt Δ (J A a b P d p [ σ ]ₑ) ((P ∙ b ∙ p) [ σ ]ₑ) (NJ (VId T t u) v (↓ w ∷ D) n)
+    ⟦ Motive A a j ⟧ ρ ⇝ V → ⟦ P ⟧ ρ ⇝ v → ⟦ P ∙[ object ] a ∙[ object ] Refl ⟧ ρ ⇝ D →
+    ⟦ d ⟧ ρ ⇝ w → ⟦ p ⟧ ρ ⇝ ↑ n ∷ W′ →
+    NeutralAt Δ (J A a b P d p [ σ ]ₑ) ((P ∙[ object ] b ∙[ object ] p) [ σ ]ₑ) (NJ (VId T t u) v (↓ w ∷ D) n)
   neutral env T x′ y′ M F D z proof wk = let
       tail = envWeak env wk
       g = envTyped tail
@@ -157,8 +157,8 @@ module PathInduction {Γ : Context} {A a b P d p : Term} {i j : Universe}
     in J N l r Q c q , RbNJ (RbId rA rx ry) (readMotive M T x′ rf) rd rp , eq
 
   realize : GluedEnv Δ Γ σ ρ → TermInstance Δ σ ρ p (Id A a b) →
-    TermInstance Δ σ ρ P (Motive A a j) → TermInstance Δ σ ρ d (P ∙ a ∙ Refl) →
-    TypeInstance Δ σ ρ (P ∙ b ∙ p) → TermInstance Δ σ ρ (J A a b P d p) (P ∙ b ∙ p)
+    TermInstance Δ σ ρ P (Motive A a j) → TermInstance Δ σ ρ d (P ∙[ object ] a ∙[ object ] Refl) →
+    TypeInstance Δ σ ρ (P ∙[ object ] b ∙[ object ] p) → TermInstance Δ σ ρ (J A a b P d p) (P ∙[ object ] b ∙[ object ] p)
   realize {Δ} env (instanceTm (ETmId T a′ b′) proof (realizes {k} (PERUnivId dom _ _ _) (PERRefl a~b _) t))
           (instanceTm M F f) (instanceTm D z baseVal) (instanceTy R _ _) = let
       left = instanceRealAt (vx env) a′ T dom
@@ -179,6 +179,6 @@ module PathInduction {Γ : Context} {A a b P d p : Term} {i j : Universe}
       real = reflect codeR ne (TmSubst elim (envTyped env)) realR read
     in instanceTm R (ETmJN F z proof I D R) (realizes codeR (Readback.reflectNe l codeR ne) real)
 
-  term : ValidTerm Γ (J A a b P d p) (P ∙ b ∙ p)
+  term : ValidTerm Γ (J A a b P d p) (P ∙[ object ] b ∙[ object ] p)
   term env = realize env (vp env) (vf env) (vd env)
     (validResult carrier x y fn path vA vx vy vf vp env)

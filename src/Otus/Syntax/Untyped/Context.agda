@@ -8,8 +8,7 @@ infixl 7 _⧺_
 
 data Context : Set where
   ε   : Context
-  _◁_ : Context → Type → Context
-
+  _◁_ : ∀ {ι} → Context → Entry ι → Context
 
 _⧺_ : Context → Context → Context
 Γ ⧺ ε = Γ

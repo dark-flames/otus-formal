@@ -11,13 +11,14 @@ open Product
 
 private
   variable
+    π : Arrow _ _
+    s : Sort
     l l₁ l₂ : Universe
     x y : ℕ
     Γ Δ : Context
     γ : Substitution
-    A B C : Term
-    f a b c : Term
-
+    A B C : Tm _
+    f a b c : Tm _
 
 -- tactics
 
@@ -34,23 +35,23 @@ Tm-Var-ext : Γ ⊢ B → Γ ⊢ Var x ∷ A
 Tm-Var-ext Γ⊢B Γ⊢Var-x∷A = TmVarˢ Γ⊢Var-x∷A Γ⊢B
 
 Tm-Lam : (Γ ⊢ A) × (Γ ◁ A ⊢ b ∷ B)
-    → Γ ⊢ Lam b ∷ Pi A B
+    → Γ ⊢ Lam π b ∷ Pi π A B
 Tm-Lam (_ , body) = TmLam body
 
 Tm-Lam-abs : Γ ⊢ A → Γ ◁ A ⊢ b ∷ B
-    → Γ ⊢ Lam b ∷ Pi A B
+    → Γ ⊢ Lam π b ∷ Pi π A B
 Tm-Lam-abs _ = TmLam
 
 Tm-Pi : Γ ⊢ A ∷ Univ l₁ × Γ ◁ A ⊢ B ∷ Univ l₂
-    → Γ ⊢ Pi A B ∷ Univ (l₁ ⊔ᵤ l₂)
+    → Γ ⊢ Pi π A B ∷ Univ (l₁ ⊔ᵤ l₂)
 Tm-Pi = uncurry TmPi
 
-Tm-App : Γ ⊢ f ∷ Pi A B × Γ ⊢ a ∷ A
-    → Γ ⊢ f ∙ a ∷ B [ idₛ ◀ a ]ₑ
+Tm-App : Γ ⊢ f ∷ Pi π A B × Γ ⊢ a ∷ A
+    → Γ ⊢ f ∙[ π ] a ∷ B [ idₛ ◀ a ]ₑ
 Tm-App = uncurry TmApp
 
-Tm-App-on : Γ ⊢ a ∷ A → Γ ⊢ f ∷ Pi A B
-    → Γ ⊢ f ∙ a ∷ B [ idₛ ◀ a ]ₑ
+Tm-App-on : Γ ⊢ a ∷ A → Γ ⊢ f ∷ Pi π A B
+    → Γ ⊢ f ∙[ π ] a ∷ B [ idₛ ◀ a ]ₑ
 Tm-App-on Γ⊢a∷A Γ⊢f∷PiAB = TmApp Γ⊢f∷PiAB Γ⊢a∷A
 
 Tm-Subst : Δ ⊢ a ∷ A × Γ ⊢ γ ⇒ Δ
@@ -65,8 +66,8 @@ Tm-Subst-on : Δ ⊢ a ∷ A → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ a [ γ ]ₑ ∷ A [ γ ]ₑ
 Tm-Subst-on = TmSubst
 
-Tm-Univ : ⊢ Γ 
-    → Γ ⊢ Univ l ∷ Univ (lsuc l) 
+Tm-Univ : ⊢ Γ
+    → Γ ⊢ Univ {s} l ∷ Univ (lsuc l)
 Tm-Univ = TmUniv
 
 Tm-TyConv : Γ ⊢ a ∷ A × Γ ⊢ A ≡ⱼ B
@@ -79,7 +80,7 @@ Tm-TyConv-by Γ⊢A≡B Γ⊢a∷A = tmTyConv Γ⊢a∷A Γ⊢A≡B
 
 Tm-TyConv-by' : Γ ⊢ B ≡ⱼ A →  Γ ⊢ a ∷ A
     → Γ ⊢ a ∷ B
-Tm-TyConv-by' Γ⊢B≡A Γ⊢a∷A = tmTyConv' Γ⊢a∷A Γ⊢B≡A 
+Tm-TyConv-by' Γ⊢B≡A Γ⊢a∷A = tmTyConv' Γ⊢a∷A Γ⊢B≡A
 
 Tm-TyConv-on : Γ ⊢ a ∷ A → Γ ⊢ A ≡ⱼ B
     → Γ ⊢ a ∷ B
@@ -96,9 +97,3 @@ Tm-Stability = tmStability
 Tm-Stability' : ⊢ Δ ≡ⱼ Γ → Γ ⊢ a ∷ A
     → Δ ⊢ a ∷ A
 Tm-Stability' = tmStability'
-
-
-
-
-
-

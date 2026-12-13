@@ -16,24 +16,24 @@ private
     x y : ℕ
     Γ  Δ Ξ : Context
     γ γ₁ γ₂ δ δ₁ δ₂ : Substitution
-    A B a b : Term
+    A B a b : Tm _
 
 --- Substitution
 
 display : Γ ⊢ A → Γ ◁ A ⊢ drop 1 ⇒ Γ
-display Γ⊢A = let 
+display Γ⊢A = let
     ⊢Γ = tyWfCtx Γ⊢A
   in SbDropˢ (SbId ⊢Γ) Γ⊢A
 
 section : Γ ⊢ A → Γ ⊢ a ∷ A → Γ ⊢ idₛ ◀ a ⇒ Γ ◁ A
-section Γ⊢A Γ⊢a∷A = let 
+section Γ⊢A Γ⊢a∷A = let
     ⊢Γ = tyWfCtx Γ⊢A
     Γ⊢A[id]≡A = tyEqSubstId Γ⊢A
     Γ⊢a∷A[id] = TmTyConv Γ⊢a∷A (tyEqSym Γ⊢A[id]≡A)
   in SbExt (SbId ⊢Γ) Γ⊢A Γ⊢a∷A[id]
 
 sectionEq : Γ ⊢ A → Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ idₛ ◀ a ≡ⱼ idₛ ◀ b ⇒ Γ ◁ A
-sectionEq Γ⊢A Γ⊢a≡b∷A = let 
+sectionEq Γ⊢A Γ⊢a≡b∷A = let
     ⊢Γ = tyWfCtx Γ⊢A
     Γ⊢A[id]≡A = tyEqSubstId Γ⊢A
     Γ⊢a≡b∷A[id] = TmEqConv Γ⊢a≡b∷A (tyEqSym Γ⊢A[id]≡A)
@@ -51,9 +51,9 @@ natVarˢ Γ⊢Var-x∷ℕ Γ⊢A = TmTyConv (TmVarˢ Γ⊢Var-x∷ℕ Γ⊢A) (t
 drop2 : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ◁ A ◁ B ⊢ drop 2 ⇒ Γ
 drop2 Γ⊢A Γ◁A⊢B = SbDropˢ (display Γ⊢A) Γ◁A⊢B
 
-liftSb : Γ ⊢ γ ⇒ Δ → Δ ⊢ A 
-  → Γ ◁ (A [ γ ]ₑ) ⊢ lift γ ⇒ Δ ◁ A
-liftSb Γ⊢γ⇒Δ Δ⊢A = let 
+liftSb : Γ ⊢ γ ⇒ Δ → Δ ⊢ A
+  → Γ ◁ (A [ γ ]ₑ) ⊢ liftAt A γ ⇒ Δ ◁ A
+liftSb Γ⊢γ⇒Δ Δ⊢A = let
     Γ⊢Aγ = tySubst Δ⊢A Γ⊢γ⇒Δ
     Γ◁Aγ⊢drop1⇒Γ = display Γ⊢Aγ
     Γ◁Aγ⊢γ∘drop1⇒Δ = SbComp Γ⊢γ⇒Δ Γ◁Aγ⊢drop1⇒Γ
@@ -61,17 +61,16 @@ liftSb Γ⊢γ⇒Δ Δ⊢A = let
     Γ◁Aγ⊢Var0∷↑A = TmTyConv (TmVarᶻ Γ⊢Aγ) Γ◁Aγ⊢Aγdrop≡A[γ∘drop]
   in SbExt Γ◁Aγ⊢γ∘drop1⇒Δ Δ⊢A Γ◁Aγ⊢Var0∷↑A
 
-
 --- Substition Pairtial Congruence
 sbEqExt : Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Δ ⊢ A → Γ ⊢ a ∷ A [ γ₁ ]ₑ
     → Γ ⊢ γ₁ ◀ a ≡ⱼ γ₂ ◀ a  ⇒ Δ ◁ A
 sbEqExt Γ⊢γ₁≡γ₂⇒Δ Δ⊢A Γ⊢a∷A[γ₁] = SbEqExt Γ⊢γ₁≡γ₂⇒Δ Δ⊢A (tmEqRefl Γ⊢a∷A[γ₁])
 
-sbEqExt₂ : Γ ⊢ γ ⇒ Δ → Δ ⊢ A → Γ ⊢ a ≡ⱼ b ∷ A [ γ ]ₑ 
+sbEqExt₂ : Γ ⊢ γ ⇒ Δ → Δ ⊢ A → Γ ⊢ a ≡ⱼ b ∷ A [ γ ]ₑ
     → Γ ⊢ γ ◀ a ≡ⱼ γ ◀ b  ⇒ Δ ◁ A
 sbEqExt₂ Γ⊢γ⇒Δ Δ⊢A Γ⊢a≡b∷A[γ₁] = SbEqExt (sbEqRefl Γ⊢γ⇒Δ) Δ⊢A Γ⊢a≡b∷A[γ₁]
 
-sbEqExt₁ : Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Δ ⊢ A → Γ ⊢ a ∷ A [ γ₁ ]ₑ 
+sbEqExt₁ : Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ → Δ ⊢ A → Γ ⊢ a ∷ A [ γ₁ ]ₑ
     → Γ ⊢ γ₁ ◀ a ≡ⱼ γ₂ ◀ a  ⇒ Δ ◁ A
 sbEqExt₁ Γ⊢γ₁≡γ₂⇒Δ Δ⊢A Γ⊢a∷A[γ₁] = SbEqExt Γ⊢γ₁≡γ₂⇒Δ Δ⊢A (tmEqRefl Γ⊢a∷A[γ₁])
 

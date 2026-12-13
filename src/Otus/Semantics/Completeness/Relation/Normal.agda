@@ -11,25 +11,24 @@ open Level using (Level; 0ℓ)
 open PropositionalEq
 open Product
 
-PERNf : Rel Normal 0ℓ
-PERNf = λ { p₁ p₂ → (x : ℕ) → Σ[ a ∈ Term ] ⌈ p₁ ⌉ x ≡ᵣ a × ⌈ p₂ ⌉ x ≡ᵣ a }
-
+PERNf : ∀ {s} → Rel (Normal s) 0ℓ
+PERNf {s} = λ { p₁ p₂ → (x : ℕ) → Σ[ a ∈ Tm s ] ⌈ p₁ ⌉ x ≡ᵣ a × ⌈ p₂ ⌉ x ≡ᵣ a }
 
 open IsPartialEquivalence {{...}}
 
 instance
-  perNf : IsPartialEquivalence PERNf
+  perNf : ∀ {s} → IsPartialEquivalence (PERNf {s})
   sym {{ perNf }} p = λ { n → (
-      let res , quoteL , quoteR = p n 
+      let res , quoteL , quoteR = p n
       in res , quoteR , quoteL
     ) }
   trans {{ perNf }} p q = λ { n → (
-      let 
-        resP , quoteP₁ , quoteP₂ = p n 
-        resQ , quoteQ₁ , quoteQ₂ = q n 
+      let
+        resP , quoteP₁ , quoteP₂ = p n
+        resQ , quoteQ₁ , quoteQ₂ = q n
         resEq = quoteCong refl refl quoteQ₁ quoteP₂
       in resP , quoteP₁ , quoteNfConv resEq quoteQ₂
     )}
 
-Nf : PER Normal 0ℓ
+Nf : ∀ {s} → PER (Normal s) 0ℓ
 Nf = record {rel = PERNf ; isPER = perNf}

@@ -2,7 +2,7 @@
 module Otus.Semantics.Normalization where
 
 open import Otus.Utils
-open import Otus.Syntax using (Context; Term; _⊢_; _⊢_∷_; tyEqRefl; tmEqRefl)
+open import Otus.Syntax using (Context; Tm; _⊢_; _⊢_∷_; tyEqRefl; tmEqRefl)
 open import Otus.Semantics.Normal.Normalization
 open import Otus.Semantics.Completeness using (completenessTy; completeness)
 
@@ -12,7 +12,7 @@ open PropositionalEq
 private
   variable
     Γ : Context
-    A a : Term
+    A a : Tm _
 
 -- Completeness at reflexivity gives two runs on the same input.
 -- Keep one run and use determinism to identify every other result.

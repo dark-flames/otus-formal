@@ -20,7 +20,7 @@ open import Otus.Semantics.Normal.Normalization
 private
   variable
     Γ : Context
-    a b A B : Term
+    a b A B : Tm _
 
 -- The computed type or term is judgmentally equal to its source.
 correctnessTy : Γ T.⊢ A → Γ ⊢ A ⇓ᵗʸ B → Γ T.⊢ A ≡ⱼ B

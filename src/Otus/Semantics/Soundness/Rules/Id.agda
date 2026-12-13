@@ -21,8 +21,8 @@ private
   variable
     Γ Δ : Context
     σ : Substitution
-    A a b : Term
-    T t v : Value
+    A a b : Obj
+    T t v : Object
     u : Universe
     k : ℕ
 
@@ -38,7 +38,7 @@ private
     in Id N n n , RbId rbA rba rba , tyEqTrans push (tyEqRussel (TmEqId eqA eqa eqa))
 
   readCarrier : NormalAt Γ A (Univ u) (↓ T ∷ VUniv u) → Wk Δ k Γ →
-    Σ[ N ∈ Type ] ⌈ T ⌉ᵗʸ (ctxLength Δ) ≡ᵣ N × Δ ⊢ A [ drop k ]ₑ ≡ⱼ N ∈ᵤ u
+    Σ[ N ∈ Obj ] ⌈ T ⌉ᵗʸ (ctxLength Δ) ≡ᵣ N × Δ ⊢ A [ drop k ]ₑ ≡ⱼ N ∈ᵤ u
   readCarrier read r with read r
   ... | N , RbTy rb , eq = N , rb , TmEqConv eq (tyEqUSubst (wkSub r))
 
@@ -62,8 +62,8 @@ idTerm : Γ ⊢ A ∈ᵤ u → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A →
 idTerm A a b va vl vr env with va env | vl env | vr env
 ... | instanceTm ETmUniv runA (realizes p _ carrier)
     | instanceTm T runL (realizes q x l)
-    | instanceTm U runR (realizes r y h)
-  with evalCong refl refl runA T | evalCong refl refl runA U
+    | instanceTm W′ runR (realizes r y h)
+  with evalCong refl refl runA T | evalCong refl refl runA W′
 ... | refl | refl = let
     s = envTyped env
     conv = tyEqUSubst s

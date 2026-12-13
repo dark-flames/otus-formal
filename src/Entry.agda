@@ -2,7 +2,11 @@
 module Entry where
 
 import Otus.Syntax
+import Otus.Computation
+import Otus.Bridge
 import Otus.Semantics
 
 module Syntax = Otus.Syntax
+module Computation = Otus.Computation
+module Bridge = Otus.Bridge
 module Semantics = Otus.Semantics

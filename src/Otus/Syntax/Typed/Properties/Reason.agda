@@ -14,9 +14,10 @@ open import Otus.Syntax.Typed.Properties.Heter.Rules
 
 private
   variable
+    s : Sort
     Γ Δ : Context
     γ γ₁ γ₂ γ₃ δ : Substitution
-    A B C a b c : Term
+    A B C a b c : Tm _
 
 module TyEqReason = Eq.TyEqReason _⊢_≡ⱼ_ tyEqSym tyEqTrans
 module TmEqReason = Eq.TmEqReason _⊢_≡ⱼ_∷_ TmEqSym TmEqTrans
@@ -38,30 +39,30 @@ module TmHEqReason where
   infixr 2 heter-step-≡-∣ heter-stepₗ-≡-⟩ heter-stepₗ-≡-⟨ heter-stepᵣ-≡-⟩ heter-stepᵣ-≡-⟨
   infixr 2 conv-step-≡-⟩ conv-step-≡-⟨
 
-  homo-step-≡-⟩ : (a B : Term) → Γ ⊢ a ≡ⱼ b ∷ B → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ B ≡ⱼ c ∷ C
+  homo-step-≡-⟩ : (a B : Tm s) → Γ ⊢ a ≡ⱼ b ∷ B → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ B ≡ⱼ c ∷ C
   homo-step-≡-⟩ _ _ Γ⊢a≡b∷B Γ⊢b∷B≡c∷C = hTmEqHomoTransₗ Γ⊢a≡b∷B Γ⊢b∷B≡c∷C
-  homo-step-≡-⟨ : (a B : Term) → Γ ⊢ b ≡ⱼ a ∷ B → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ B ≡ⱼ c ∷ C
+  homo-step-≡-⟨ : (a B : Tm s) → Γ ⊢ b ≡ⱼ a ∷ B → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ B ≡ⱼ c ∷ C
   homo-step-≡-⟨ _ _ Γ⊢b≡a∷B Γ⊢b∷B≡c∷C = hTmEqHomoTransₗ (TmEqSym Γ⊢b≡a∷B) Γ⊢b∷B≡c∷C
 
-  heter-step-≡-∣ : (a A : Term) → Γ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
+  heter-step-≡-∣ : (a A : Tm s) → Γ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
   heter-step-≡-∣ _ _ Γ⊢a∷A≡b∷B = Γ⊢a∷A≡b∷B
   -- by heter
-  heter-stepₗ-≡-⟩ : (a A : Term) → Γ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ A ≡ⱼ c ∷ C
+  heter-stepₗ-≡-⟩ : (a A : Tm s) → Γ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ A ≡ⱼ c ∷ C
   heter-stepₗ-≡-⟩ _ _ Γ⊢a∷A≡b∷B Γ⊢b∷B≡c∷C = hTmEqTrans Γ⊢a∷A≡b∷B Γ⊢b∷B≡c∷C
 
-  heter-stepₗ-≡-⟨ : (a A : Term) → Γ ⊢ b ∷ B ≡ⱼ a ∷ A → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ A ≡ⱼ c ∷ C
+  heter-stepₗ-≡-⟨ : (a A : Tm s) → Γ ⊢ b ∷ B ≡ⱼ a ∷ A → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ A ≡ⱼ c ∷ C
   heter-stepₗ-≡-⟨ _ _ Γ⊢b∷B≡a∷A Γ⊢b∷B≡c∷C = hTmEqTrans (hTmEqSym Γ⊢b∷B≡a∷A) Γ⊢b∷B≡c∷C
 
-  heter-stepᵣ-≡-⟩ : (a A : Term) → Γ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ B ≡ⱼ c ∷ C
+  heter-stepᵣ-≡-⟩ : (a A : Tm s) → Γ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ B ≡ⱼ c ∷ C
   heter-stepᵣ-≡-⟩ _ _ Γ⊢a∷A≡b∷B Γ⊢b∷B≡c∷C = hTmEqTransᵣ Γ⊢a∷A≡b∷B Γ⊢b∷B≡c∷C
 
-  heter-stepᵣ-≡-⟨ : (a A : Term) → Γ ⊢ b ∷ B ≡ⱼ a ∷ A → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ B ≡ⱼ c ∷ C
+  heter-stepᵣ-≡-⟨ : (a A : Tm s) → Γ ⊢ b ∷ B ≡ⱼ a ∷ A → Γ ⊢ b ∷ B ≡ⱼ c ∷ C → Γ ⊢ a ∷ B ≡ⱼ c ∷ C
   heter-stepᵣ-≡-⟨ _ _ Γ⊢b∷B≡a∷A Γ⊢b∷B≡c∷C = hTmEqTransᵣ (hTmEqSym Γ⊢b∷B≡a∷A) Γ⊢b∷B≡c∷C
 
-  conv-step-≡-⟩ : (a A : Term) → Γ ⊢ A ≡ⱼ C → Γ ⊢ a ∷ C ≡ⱼ b ∷ B → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
+  conv-step-≡-⟩ : (a A : Tm s) → Γ ⊢ A ≡ⱼ C → Γ ⊢ a ∷ C ≡ⱼ b ∷ B → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
   conv-step-≡-⟩ _ _ Γ⊢A≡C Γ⊢a∷C≡b∷B = hTmEqConvₗ (tyEqSym Γ⊢A≡C) Γ⊢a∷C≡b∷B
 
-  conv-step-≡-⟨ : (a A : Term) → Γ ⊢ C ≡ⱼ A → Γ ⊢ a ∷ C ≡ⱼ b ∷ B → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
+  conv-step-≡-⟨ : (a A : Tm s) → Γ ⊢ C ≡ⱼ A → Γ ⊢ a ∷ C ≡ⱼ b ∷ B → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
   conv-step-≡-⟨ _ _ Γ⊢C≡A Γ⊢a∷C≡b∷B = hTmEqConvₗ Γ⊢C≡A Γ⊢a∷C≡b∷B
 
   syntax homo-step-≡-⟩ x X x≡y y≡z     = x ∷ X heq-≡⟨ x≡y ⟩ y≡z
@@ -74,33 +75,32 @@ module TmHEqReason where
   syntax conv-step-≡-⟩ x X X≡Y x≡z     = x ∷ X heq-≡⟨∷ X≡Y ∷⟩ x≡z
   syntax conv-step-≡-⟨ x X Y≡X x≡z     = x ∷ X heq-≡⟨∷ Y≡X ∷⟨ x≡z
 
-
   infixr 3 heter-step-≡-⟩-∎ heter-step-≡-⟨-∎
   infixr 3 homo-step-≡-⟩-∎ homo-step-≡-⟨-∎
   infixr 3 conv-step-≡-⟩-A∎ conv-step-≡-⟨-A∎ conv-step-≡-⟩-B∎ conv-step-≡-⟨-B∎
 
-  homo-step-≡-⟩-∎ : (a b A B : Term) → Γ ⊢ A → Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A ≡ⱼ b ∷ A
+  homo-step-≡-⟩-∎ : (a b A B : Tm s) → Γ ⊢ A → Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A ≡ⱼ b ∷ A
   homo-step-≡-⟩-∎ _ _ _ _ = hTmEqFund
 
-  homo-step-≡-⟨-∎ : (a b A B : Term) → Γ ⊢ A → Γ ⊢ b ≡ⱼ a ∷ A → Γ ⊢ a ∷ A ≡ⱼ b ∷ A
+  homo-step-≡-⟨-∎ : (a b A B : Tm s) → Γ ⊢ A → Γ ⊢ b ≡ⱼ a ∷ A → Γ ⊢ a ∷ A ≡ⱼ b ∷ A
   homo-step-≡-⟨-∎ _ _ _ _ = hTmEqFund'
 
-  heter-step-≡-⟩-∎ : (a b A B : Term) → Γ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
+  heter-step-≡-⟩-∎ : (a b A B : Tm s) → Γ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
   heter-step-≡-⟩-∎ _ _ _ _ Γ⊢a∷A≡b∷B = Γ⊢a∷A≡b∷B
 
-  heter-step-≡-⟨-∎ : (a b A B : Term) → Γ ⊢ b ∷ B ≡ⱼ a ∷ A → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
+  heter-step-≡-⟨-∎ : (a b A B : Tm s) → Γ ⊢ b ∷ B ≡ⱼ a ∷ A → Γ ⊢ a ∷ A ≡ⱼ b ∷ B
   heter-step-≡-⟨-∎ _ _ _ _ Γ⊢b∷B≡a∷A = hTmEqSym Γ⊢b∷B≡a∷A
 
-  conv-step-≡-⟩-A∎ : (a A B : Term) → Γ ⊢ a ∷ A → Γ ⊢ A ≡ⱼ B → Γ ⊢ a ∷ A ≡ⱼ a ∷ B
+  conv-step-≡-⟩-A∎ : (a A B : Tm s) → Γ ⊢ a ∷ A → Γ ⊢ A ≡ⱼ B → Γ ⊢ a ∷ A ≡ⱼ a ∷ B
   conv-step-≡-⟩-A∎ _ _ _ = hTmEqFundTyₗ
 
-  conv-step-≡-⟩-B∎ : (a A B : Term) → Γ ⊢ a ∷ B → Γ ⊢ A ≡ⱼ B → Γ ⊢ a ∷ A ≡ⱼ a ∷ B
+  conv-step-≡-⟩-B∎ : (a A B : Tm s) → Γ ⊢ a ∷ B → Γ ⊢ A ≡ⱼ B → Γ ⊢ a ∷ A ≡ⱼ a ∷ B
   conv-step-≡-⟩-B∎ _ _ _ = hTmEqFundTyᵣ
 
-  conv-step-≡-⟨-A∎ : (a A B : Term) → Γ ⊢ a ∷ A → Γ ⊢ B ≡ⱼ A → Γ ⊢ a ∷ A ≡ⱼ a ∷ B
+  conv-step-≡-⟨-A∎ : (a A B : Tm s) → Γ ⊢ a ∷ A → Γ ⊢ B ≡ⱼ A → Γ ⊢ a ∷ A ≡ⱼ a ∷ B
   conv-step-≡-⟨-A∎ _ _ _ = hTmEqFundTyₗ'
 
-  conv-step-≡-⟨-B∎ : (a A B : Term) → Γ ⊢ a ∷ B → Γ ⊢ B ≡ⱼ A → Γ ⊢ a ∷ A ≡ⱼ a ∷ B
+  conv-step-≡-⟨-B∎ : (a A B : Tm s) → Γ ⊢ a ∷ B → Γ ⊢ B ≡ⱼ A → Γ ⊢ a ∷ A ≡ⱼ a ∷ B
   conv-step-≡-⟨-B∎ _ _ _ = hTmEqFundTyᵣ'
 
   syntax homo-step-≡-⟩-∎  x y X Y j x≡y   = x ∷ X heq-≡⟨ x≡y ⟩∣ j ∣ y ∷ Y ∎

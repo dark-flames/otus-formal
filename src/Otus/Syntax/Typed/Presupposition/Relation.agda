@@ -7,14 +7,12 @@ open import Otus.Syntax.Typed.Presupposition.Base
 open import Otus.Syntax.Typed.Presupposition.WfCtx
 open import Otus.Syntax.Typed.Presupposition.Utils.Univ
 
-
 private
   variable
     Γ Δ Ξ : Context
     γ δ : Substitution
-    A B C : Type
-    a b  : Term
-
+    A B C : Tm _
+    a b  : Tm _
 
 tmEqRefl : Γ ⊢ a ∷ A → Γ ⊢ a ≡ⱼ a ∷ A
 tmEqRefl Γ⊢a∷A = let
@@ -41,7 +39,6 @@ tyEqTrans (tyEqJdg u₁ Γ⊢A≡B∈u₁) (tyEqJdg u₂ Γ⊢B≡C∈u₂) = le
     Γ⊢A≡C∈u₁⊔u₂ = TmEqTrans Γ⊢A≡B∈u₁⊔u₂ Γ⊢B≡C∈u₁⊔u₂
   in tyEqJdg (u₁ ⊔ᵤ u₂) Γ⊢A≡C∈u₁⊔u₂
 
-
 ctxEqExtRefl : ⊢ Γ ≡ⱼ Δ → Γ ⊢ A → Δ ⊢ A → ⊢ Γ ◁ A ≡ⱼ Δ ◁ A
 ctxEqExtRefl ⊢Γ≡Δ Γ⊢A Δ⊢A = CEqExt ⊢Γ≡Δ Γ⊢A Γ⊢A (tyEqRefl Γ⊢A) Δ⊢A Δ⊢A (tyEqRefl Δ⊢A)
 
@@ -53,5 +50,5 @@ ctxEqRefl (CExt ⊢Γ Γ⊢A) = let ⊢Γ≡Γ = ctxEqRefl ⊢Γ
 ctxEqSym : ⊢ Γ ≡ⱼ Δ → ⊢ Δ ≡ⱼ Γ
 ctxEqSym eq with eq
 ...| CEqEmp = CEqEmp
-...| CEqExt ⊢Γ≡ⱼΔ Γ⊢A Γ⊢B Γ⊢A≡B Δ⊢A Δ⊢B Δ⊢A≡B = 
+...| CEqExt ⊢Γ≡ⱼΔ Γ⊢A Γ⊢B Γ⊢A≡B Δ⊢A Δ⊢B Δ⊢A≡B =
   CEqExt (ctxEqSym ⊢Γ≡ⱼΔ) Δ⊢B Δ⊢A (tyEqSym Δ⊢A≡B) Γ⊢B Γ⊢A (tyEqSym Γ⊢A≡B)

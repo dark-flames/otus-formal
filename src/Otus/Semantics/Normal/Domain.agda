@@ -4,73 +4,76 @@ module Otus.Semantics.Normal.Domain where
 open import Otus.Utils
 open import Otus.Syntax.Untyped
 
-private
-  variable
-    n : ℕ
-
-data Value : Set
-data Neutral : Set
-data Normal : Set
+data Dom : Sort → Set
+data Neutral : Sort → Set
+data Normal : Sort → Set
 data Env : Set
 
-VType : Set
-VType = Value
+Bound : Stage → Set
+Bound ι = Dom (bindable ι)
+
+Arg : ∀ {ι s} → Arrow ι s → Set
+Arg {ι} _ = Bound ι
+
+Res : ∀ {ι s} → Arrow ι s → Set
+Res {s = s} _ = Dom s
+
+Object Value Computation : Set
+Object = Dom obj
+Value = Dom val
+Computation = Dom cmp
 
 infixl 9 ⟨_⟩_ ↑_∷_
 infixl 8 ↓_∷_
 infixl 7 _++_
 
-data Closure : Set where
-  ⟨_⟩_ : Term → Env → Closure
-
-open Closure
+data Closure (s : Sort) : Set where
+  ⟨_⟩_ : Tm s → Env → Closure s
 
 data Arguments : Set where
-  [_]ₐ : Value → Arguments
-  [_,,_]ₐ : Value → Value → Arguments
+  [_]ₐ : ∀ {ι} → Bound ι → Arguments
+  [_,,_]ₐ : Object → Object → Arguments
 
+data Dom where
+  VUniv : ∀ {s} → Universe → Dom s
+  ↑_∷_ : ∀ {s} → Neutral s → Dom s → Dom s
 
--- data Value : Set
-data Value where
-  VPi  : Value → Closure → Value
-  VLam : Closure → Value
-  VSig₀ : VType
-  VSig₁ : VType → VType
-  VSigma : VType → Closure → VType
-  VTuple₀ : Value
-  VTuple₁ : Value → Value
-  VPair : Value → Value → Value
-  VId : VType → Value → Value → Value
-  VRefl : Value
-  VNat : Value
-  VZero : Value
-  VSucc : Value → Value
-  VUniv : Universe → Value
-  ↑_∷_ : Neutral → VType → Value
-open Value
+  VSig₀ : ∀ {ι} → Bound ι
+  VSig₁ : ∀ {ι} → Bound ι → Bound ι
+  VSigma : ∀ {ι} → Bound ι → Closure (bindable ι) → Bound ι
+  VTuple₀ : ∀ {ι} → Bound ι
+  VTuple₁ : ∀ {ι} → Bound ι → Bound ι
+  VPair : ∀ {ι} → Bound ι → Bound ι → Bound ι
+  VU : Computation → Value
+  VThunk : Computation → Value
 
--- data Neutral : Set
+  VId : Object → Object → Object → Object
+  VRefl : Object
+  VNat VZero : Object
+  VSucc : Object → Object
+  VLift VQuote : Object → Value
+
+  VPi  : ∀ {ι s} → Arrow ι s → Bound ι → Closure s → Dom s
+  VLam : ∀ {ι s} → Arrow ι s → Closure s → Dom s
+  VFree : ℕ → Value → Computation
+  VRet : Value → Computation
+
+-- Object heads are variables or stuck splices. Meta values start at
+-- variables, computations at force. Preserve the order of app and let
+-- frames even when a let produces another function.
 data Neutral where
-  NVar : ℕ → Neutral
-  NFst : Neutral → Neutral
-  NSnd : Neutral → Neutral
-  NApp : Neutral → Normal → Neutral
-  -- The path type determines the two fresh arguments of the motive.
-  NJ : VType → Value → Normal → Neutral → Neutral
-  NNatElim : Closure → Value → Closure → Neutral → Neutral
+  NVar : ∀ {ι} → ℕ → Neutral (bindable ι)
+  NFst NSnd : ∀ {ι} → Neutral (bindable ι) → Neutral (bindable ι)
+  NSplice : Neutral val → Neutral obj
+  NJ : Object → Object → Normal obj → Neutral obj → Neutral obj
+  NNatElim : Closure obj → Object → Closure obj → Neutral obj → Neutral obj
+  NForce : Neutral val → Neutral cmp
+  NApp : ∀ {ι s} → Arrow ι s → Neutral s → Normal (bindable ι) → Neutral s
+  NLet : ℕ → Value → Computation → Neutral cmp → Computation → Neutral cmp
 
-open Neutral
-
--- data Normal : Set
 data Normal where
-  -- Readback uses this type to η-expand a value at a Pi type.
-  ↓_∷_ : Value → VType → Normal
+  ↓_∷_ : ∀ {s} → Dom s → Dom s → Normal s
 
-open Normal
-
--- data Env : Set
 data Env where
-    [] : Env
-    _++_ : Env → Value → Env
-
-open Env
+  [] : Env
+  _++_ : ∀ {ι} → Env → Bound ι → Env

@@ -14,13 +14,13 @@ open PropositionalEq
 private
   variable
     Γ Δ : Context
-    a b : Term
+    a b : Obj
     n : ℕ
-    v w : Value
-    e : Neutral
+    v w : Object
+    e : Neutral obj
 
 -- A successor retains its computable predecessor for dependent elimination.
-data NatReal (Γ : Context) (a : Term) : Value → Set where
+data NatReal (Γ : Context) (a : Obj) : Object → Set where
   realZero : Γ ⊢ a ≡ⱼ Zero ∷ Nat → NatReal Γ a VZero
   realSucc : Γ ⊢ a ≡ⱼ Succ b ∷ Nat → NatReal Γ b v → NatReal Γ a (VSucc v)
   realNeutral : Γ ⊢ a ∷ Nat → NeutralAt Γ a Nat e → NatReal Γ a (↑ e ∷ VNat)
@@ -47,7 +47,7 @@ natRealWk (realNeutral a p) r = let
     t = TmSubst a g
   in realNeutral (TmTyConv t (tyEqNatSubst g)) (neutralEq (tmEqRefl t) (tyEqNatSubst g) (neutralWk a p r))
 
-natRealRead : NatReal Γ a v → Σ[ b ∈ Term ] ⌈ ↓ v ∷ VNat ⌉ (ctxLength Γ) ≡ᵣ b × Γ ⊢ a ≡ⱼ b ∷ Nat
+natRealRead : NatReal Γ a v → Σ[ b ∈ Obj ] ⌈ ↓ v ∷ VNat ⌉ (ctxLength Γ) ≡ᵣ b × Γ ⊢ a ≡ⱼ b ∷ Nat
 natRealRead (realZero Γ⊢a≡Z) = Zero , RbZero , Γ⊢a≡Z
 natRealRead (realSucc Γ⊢a≡Sb real-b) with natRealRead real-b
 ...| c , ⌈v⌉≡c , Γ⊢b≡c = Succ c , RbSucc ⌈v⌉≡c , TmEqTrans Γ⊢a≡Sb (TmEqSucc Γ⊢b≡c)

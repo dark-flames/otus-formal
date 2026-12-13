@@ -17,8 +17,8 @@ private
   variable
     Γ : Context
     ρ θ : Env
-    A B a b c d : Term
-    t s v w : Value
+    A B a b c d : Obj
+    t s v w : Object
     u : Universe
 
 natTypes : ρ ∣ θ ⊨[ univ₀ ] Nat ≡ Nat
@@ -38,7 +38,7 @@ validSucc (_ , p) = univ₀ , λ env → let t = atNat (p env)
   in atType natTypes (related (ETmSucc (runₗ t)) (ETmSucc (runᵣ t)) (PERSuc (result t)))
 
 -- Work with evaluated closures so the same induction covers substituted motives.
-module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closure)
+module Elimination (u : Universe) (E F : Closure obj) (z z′ : Object) (e f : Closure obj)
   (motive : ∀ {v w} → v ~ w ∈ ⟦Nat⟧ → Related (⟦ E ⟧⇐ [ v ]ₐ ⇝_) (⟦ F ⟧⇐ [ w ]ₐ ⇝_) (PERUniv u))
   (base : z ~ z′ ∈ᵣ At.El u (result (motive PERZero)))
   (step : ∀ {v w i j} (p : v ~ w ∈ ⟦Nat⟧) → i ~ j ∈ᵣ At.El u (result (motive p)) →
@@ -47,18 +47,18 @@ module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closur
   elimNe : ∀ {n m} → n ~ m ∈ Ne → NNatElim E z e n ~ NNatElim F z′ f m ∈ Ne
   elimNe n x = let
         var = PERNatRefl (varNe x)
-        U = motive var
+        W′ = motive var
         W = motive (PERSuc var)
         V = motive PERZero
-        ih = Readback.reflectNe u (result U) (varNe (suc x))
+        ih = Readback.reflectNe u (result W′) (varNe (suc x))
         s = step var ih
-        A , Aₗ , Aᵣ = Readback.readType u (result U) (suc x)
+        A , Aₗ , Aᵣ = Readback.readType u (result W′) (suc x)
         a , aₗ , aᵣ = Readback.readTerm u (result V) base x
         b , bₗ , bᵣ = Readback.readTerm u (result W) (result s) (suc (suc x))
         c , cₗ , cᵣ = n x
       in NatElim A a b c ,
-        RbNNatElim (runₗ U) Aₗ (runₗ V) aₗ (runₗ W) (runₗ s) bₗ cₗ ,
-        RbNNatElim (runᵣ U) Aᵣ (runᵣ V) aᵣ (runᵣ W) (runᵣ s) bᵣ cᵣ
+        RbNNatElim (runₗ W′) Aₗ (runₗ V) aₗ (runₗ W) (runₗ s) bₗ cₗ ,
+        RbNNatElim (runᵣ W′) Aᵣ (runᵣ V) aᵣ (runᵣ W) (runᵣ s) bᵣ cᵣ
 
   elim : (p : v ~ w ∈ ⟦Nat⟧) → Related (NatElim⟨ E ∣ z ∣ e ∣ v ⟩⇝_) (NatElim⟨ F ∣ z′ ∣ f ∣ w ⟩⇝_)
     (At.El u (result (motive p)))
@@ -68,10 +68,10 @@ module Elimination (u : Universe) (E F : Closure) (z z′ : Value) (e f : Closur
       related stepₗ stepᵣ succ~succ′ = step v~w ih~ih′
     in related (ENatElimSucc recₗ stepₗ) (ENatElimSucc recᵣ stepᵣ) succ~succ′
   elim (PERNatRefl n~m) = let
-      related ⟦E⟧⇝T ⟦F⟧⇝U T~U = motive (PERNatRefl n~m)
-    in related (ENatElimN ⟦E⟧⇝T) (ENatElimN ⟦F⟧⇝U) (Readback.reflectNe u T~U (elimNe n~m))
+      related ⟦E⟧⇝T ⟦F⟧⇝W′ T~W′ = motive (PERNatRefl n~m)
+    in related (ENatElimN ⟦E⟧⇝T) (ENatElimN ⟦F⟧⇝W′) (Readback.reflectNe u T~W′ (elimNe n~m))
 
-module Cases {Γ : Context} {u k l : Universe} {A A′ a a′ b b′ : Term} {ρ θ : Env}
+module Cases {Γ : Context} {u k l : Universe} {A A′ a a′ b b′ : Obj} {ρ θ : Env}
   (dom : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ (Γ ◁ Nat) → ρ ∣ θ ⊨[ u ] A ≡ A′)
   (z : ρ ∣ θ ⊨[ k ] a ≡ a′ ∷ A [ idₛ ◀ Zero ]ₑ)
   (s : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ (Γ ◁ Nat ◁ A) → ρ ∣ θ ⊨[ l ] b ≡ b′ ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ)
@@ -93,7 +93,7 @@ module Cases {Γ : Context} {u k l : Universe} {A A′ a a′ b b′ : Term} {ρ
       e = natEnv env p
       aa = leftTypes dom e
       atType ty tm = s (PEREnvExt e (pack aa) (retypeₗ (family p) aa q))
-      sub : ∀ {ρ v i} → ⟦ drop 2 ◀ Succ (Var 1) ⟧ˢ ρ ++ v ++ i ⇝ ρ ++ VSucc v
+      sub : ∀ {ρ v} {i : Object} → ⟦ drop 2 ◀ Succ (Var 1) ⟧ˢ ρ ++ v ++ i ⇝ ρ ++ VSucc v
       sub = ESbExt (ESbDropₛ (ESbDropₛ ESbId)) (ETmSucc (ETmVarˢ ETmVarᶻ _))
     in related (EClosure₂ (runₗ tm)) (EClosure₂ (runᵣ tm))
                (retypeₗ ty (underSb sub (sub {i = j}) (family (PERSuc p))) (result tm))

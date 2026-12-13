@@ -20,7 +20,7 @@ private
     x : ℕ
     Γ Δ Ξ  : Context
     γ γ₁ γ₂ δ : Substitution
-    a b A B : Term
+    a b A B : Tm _
 
 ---- Theorems
 ctxConvFundamental : ⊢ Γ ≡ⱼ Δ → ⊢ Γ ≃ Δ
@@ -51,7 +51,7 @@ ctxConvRefl (CExt ⊢Γ Γ⊢A) = let ⊢Γ≡Γ = ctxConvRefl ⊢Γ
 -- ctxConvSym : ⊢ Γ ≃ Δ → ⊢ Δ ≃ Γ
 ctxConvSym eq with eq
 ...| CConvEmpty = CConvEmpty
-...| CConvExt ⊢Γ≃Δ Γ⊢A Γ⊢B Γ⊢A≡B Δ⊢A Δ⊢B Δ⊢A≡B = 
+...| CConvExt ⊢Γ≃Δ Γ⊢A Γ⊢B Γ⊢A≡B Δ⊢A Δ⊢B Δ⊢A≡B =
   CConvExt (ctxConvSym ⊢Γ≃Δ) Δ⊢B Δ⊢A (tyEqSym Δ⊢A≡B) Γ⊢B Γ⊢A (tyEqSym Γ⊢A≡B)
 
 -- ctxConvWf : ⊢ Γ ≃ Δ → ⊢ Γ × ⊢ Δ
@@ -77,7 +77,7 @@ sbEqCtxConv eq p = sbEqErase (P.sbEqStability (ctxEqFund (weakenCtxConv eq)) (sb
 
 -- ctxConvFundamental : ⊢ Γ ≡ⱼ Δ → ⊢ Γ ≃ Δ
 ctxConvFundamental (CEqRefl ⊢Γ) = ctxConvRefl ⊢Γ
-ctxConvFundamental (CEqExt ⊢Γ≡Δ Γ⊢A Γ⊢B Γ⊢A≡B) = let 
+ctxConvFundamental (CEqExt ⊢Γ≡Δ Γ⊢A Γ⊢B Γ⊢A≡B) = let
     ⊢Γ≃Δ = ctxConvFundamental ⊢Γ≡Δ
     Δ⊢A = tyCtxConv ⊢Γ≃Δ Γ⊢A
     Δ⊢B = tyCtxConv ⊢Γ≃Δ Γ⊢B
@@ -86,12 +86,12 @@ ctxConvFundamental (CEqExt ⊢Γ≡Δ Γ⊢A Γ⊢B Γ⊢A≡B) = let
 
 -- ctxConvTrans : ⊢ Γ ≃ Δ → ⊢ Δ ≃ Ξ → ⊢ Γ ≃ Ξ
 ctxConvTrans (CConvEmpty) ⊢ε≃Ξ = ⊢ε≃Ξ
-ctxConvTrans (CConvExt ⊢Γ≃Δ Γ⊢A Γ⊢B Γ⊢A≡B Δ⊢A Δ⊢B Δ⊢A≡B) (CConvExt ⊢Δ≃Ξ _ Δ⊢C Δ⊢B≡C Ξ⊢B Ξ⊢C Ξ⊢B≡C) = let 
+ctxConvTrans (CConvExt ⊢Γ≃Δ Γ⊢A Γ⊢B Γ⊢A≡B Δ⊢A Δ⊢B Δ⊢A≡B) (CConvExt ⊢Δ≃Ξ _ Δ⊢C Δ⊢B≡C Ξ⊢B Ξ⊢C Ξ⊢B≡C) = let
     ⊢Γ≃Ξ = ctxConvTrans ⊢Γ≃Δ ⊢Δ≃Ξ
     Γ⊢C = tyCtxConv (ctxConvSym ⊢Γ≃Δ) Δ⊢C
     Ξ⊢A = tyCtxConv ⊢Δ≃Ξ Δ⊢A
     Δ⊢A≡C = tyEqTrans Δ⊢A≡B Δ⊢B≡C
-    Γ⊢A≡C = tyEqCtxConv (ctxConvSym ⊢Γ≃Δ) Δ⊢A≡C 
+    Γ⊢A≡C = tyEqCtxConv (ctxConvSym ⊢Γ≃Δ) Δ⊢A≡C
     Ξ⊢A≡C = tyEqCtxConv ⊢Δ≃Ξ Δ⊢A≡C
   in CConvExt ⊢Γ≃Ξ Γ⊢A Γ⊢C Γ⊢A≡C Ξ⊢A Ξ⊢C Ξ⊢A≡C
 

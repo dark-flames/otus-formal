@@ -2,6 +2,7 @@
 module Otus.Semantics.Completeness.Relation.Nat where
 
 open import Otus.Utils
+open import Otus.Syntax.Untyped using (obj)
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness.Relation.PER
 open import Otus.Semantics.Completeness.Relation.Neutral
@@ -11,16 +12,15 @@ open Level using (0ℓ)
 
 private
   variable
-    t u v : Value
-    n m : Neutral
+    t u v : Object
+    n m : Neutral obj
 
-data PERNat : Rel Value 0ℓ where
+data PERNat : Rel Object 0ℓ where
   PERZero : VZero ~ VZero ∈ᵣ PERNat
   PERSuc : t ~ u ∈ᵣ PERNat
     → VSucc t ~ VSucc u ∈ᵣ PERNat
   PERNatRefl : n ~ m ∈ Ne
     → ↑ n ∷ VNat ~ ↑ m ∷ VNat ∈ᵣ PERNat
-
 
 open IsPartialEquivalence {{...}}
 private
@@ -39,7 +39,7 @@ private
 instance
   perNat : IsPartialEquivalence PERNat
   sym {{ perNat }} = perNatSym
-  trans {{ perNat }} = perNatTrans 
+  trans {{ perNat }} = perNatTrans
 
-⟦Nat⟧ : PER Value 0ℓ
+⟦Nat⟧ : PER Object 0ℓ
 ⟦Nat⟧ = record {rel = PERNat ; isPER = perNat }

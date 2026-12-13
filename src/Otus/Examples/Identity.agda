@@ -11,11 +11,11 @@ open PropositionalEq using (_≡_)
 -- The same function occurs once as a variable and once η-expanded.
 -- The carrier determines how to read both endpoints.
 module FunctionEndpoints where
-  F = Pi Nat Nat
+  F = Pi object Nat Nat
   Γ = ε ◁ F
-  f = Var 0
-  fη = Lam (Var 1 ∙ Var 0)
-  expanded = Lam ((f [ drop 1 ]ₑ) ∙ Var 0)
+  f = Var {𝕠} 0
+  fη = Lam object (Var 1 ∙[ object ] Var 0)
+  expanded = Lam object ((f [ drop 1 ]ₑ) ∙[ object ] Var 0)
 
   ⊢F : ε ⊢ F
   ⊢F = tyPi (tyNat CEmp) (tyNat (ctxExt (tyNat CEmp)))
@@ -53,13 +53,12 @@ module FunctionEndpoints where
   reflAtη = TmTyConv (TmRefl Γ⊢f)
     (tyEqRussel (TmEqId (tmEqRefl Γ⊢F) (tmEqRefl Γ⊢f) (TmEqPiEta Γ⊢f)))
 
-
 -- The carrier lives in U₀. The motive returns U₀, so it lives one
 -- universe higher. The base itself still has a substitution to compute.
 module LargeElimination where
-  P = Lam (Lam (Univ univ₀))
+  P = Lam object (Lam object (Univ univ₀))
   d = Nat [ idₛ ]ₑ
-  C = P ∙ Zero ∙ Refl
+  C = P ∙[ object ] Zero ∙[ object ] Refl
   j = J Nat Zero Zero P d Refl
 
   ⊢P : ε ⊢ P ∷ Motive Nat Zero (lsuc univ₀)
@@ -95,11 +94,11 @@ module OpenPath where
 
   I = Id Nat Zero Zero
   Γ = ε ◁ I
-  p = Var 0
+  p = Var {𝕠} 0
   motiveBody = Id (paths Nat Zero [ drop 1 ]ₑ) (Var 0) (Var 0)
-  P = Lam (Lam motiveBody)
-  Q = Lam (Lam (Id (Id Nat Zero (Var 1)) (Var 0) (Var 0)))
-  C = P ∙ Zero ∙ p
+  P = Lam object (Lam object motiveBody)
+  Q = Lam object (Lam object (Id (Id Nat Zero (Var 1)) (Var 0) (Var 0)))
+  C = P ∙[ object ] Zero ∙[ object ] p
   j = J Nat Zero Zero P Refl p
   j′ = J Nat Zero Zero Q Refl p
 
@@ -136,10 +135,10 @@ module OpenPath where
       paths′ = ETmId (ETmSubst wk ETmNat) (ETmSubst wk ETmZero) ETmVarᶻ
     in ETmId (ETmSubst (ESbDropₛ ESbId) paths′) ETmVarᶻ ETmVarᶻ
 
-  run : ∀ {q v} → ⟦ q ⟧ ρ ⇝ v → ⟦ P ∙ Zero ∙ q ⟧ ρ ⇝ VId T v v
+  run : ∀ {q v} → ⟦ q ⟧ ρ ⇝ v → ⟦ P ∙[ object ] Zero ∙[ object ] q ⟧ ρ ⇝ VId T v v
   run q = ETmApp (ETmApp ETmLam ETmZero (EAppBeta (EClosure₁ ETmLam))) q (EAppBeta (EClosure₁ body))
 
-  ⊢base : Γ ⊢ Refl ∷ P ∙ Zero ∙ Refl
+  ⊢base : Γ ⊢ Refl ∷ P ∙[ object ] Zero ∙[ object ] Refl
   ⊢base = let
       z = TmZero ⊢Γ
       r = TmRefl z
@@ -172,7 +171,7 @@ module OpenPath where
   -- Completeness and determinism separate the two well-typed terms
   -- by their normal forms. The same argument separates p from Refl.
   private
-    sameReadback : ∀ {A a b a′ b′} → Γ ⊢ a ≡ⱼ b ∷ A →
+    sameReadback : ∀ {A a b a′ b′ : Obj} → Γ ⊢ a ≡ⱼ b ∷ A →
       Γ ⊢ a ∷ A ⇓ a′ → Γ ⊢ b ∷ A ⇓ b′ → a′ ≡ b′
     sameReadback eq l r with completeness eq
     ... | _ , (left , right) , _ = PropositionalEq.≡-trans (nbeDet l left) (nbeDet right r)

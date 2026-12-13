@@ -11,7 +11,7 @@ open import Otus.Syntax.Typed.Properties.Utils
 private
   variable
     Γ Δ : Context
-    A B a a′ b b′ p q P Q d : Term
+    A B a a′ b b′ p q P Q d : Obj
     i j : Universe
     γ : Substitution
 
@@ -21,7 +21,7 @@ tyPaths A a = let
     A↑ = TmTyConv (TmSubst A drop₁) (tyEqUSubst drop₁)
   in TmId A↑ (TmSubst a drop₁) (TmVarᶻ (tyRussel A))
 
-tyMotiveBody : Γ ⊢ A ∈ᵤ i → Γ ⊢ a ∷ A → Γ ◁ A ⊢ Pi (paths A a) (Univ j)
+tyMotiveBody : Γ ⊢ A ∈ᵤ i → Γ ⊢ a ∷ A → Γ ◁ A ⊢ Pi object (paths A a) (Univ j)
 tyMotiveBody A a = let I = tyRussel (tyPaths A a) in tyPi I (tyUniv (ctxExt I))
 
 tyMotive : Γ ⊢ A ∈ᵤ i → Γ ⊢ a ∷ A → Γ ⊢ Motive A a j
@@ -57,7 +57,7 @@ private
 
   substBody : Δ ⊢ A ∈ᵤ i → Δ ⊢ a ∷ A → Γ ⊢ γ ⇒ Δ ◁ A →
     Γ ⊢ paths A a [ γ ]ₑ ≡ⱼ B →
-    Γ ⊢ Pi (paths A a) (Univ j) [ γ ]ₑ ≡ⱼ Pi B (Univ j)
+    Γ ⊢ Pi object (paths A a) (Univ j) [ γ ]ₑ ≡ⱼ Pi object B (Univ j)
   substBody A a g eq = let
       I = tyRussel (tyPaths A a)
       push = tyEqPiSubst (tyMotiveBody A a) g
@@ -66,7 +66,7 @@ private
 
 -- The first application of P specializes the second binder to Id A a b.
 motiveAt : Γ ⊢ A ∈ᵤ i → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A →
-  Γ ⊢ Pi (paths A a) (Univ j) [ idₛ ◀ b ]ₑ ≡ⱼ Pi (Id A a b) (Univ j)
+  Γ ⊢ Pi object (paths A a) (Univ j) [ idₛ ◀ b ]ₑ ≡ⱼ Pi object (Id A a b) (Univ j)
 motiveAt A a b = let
     D = tyRussel A
     s = section D b
@@ -90,17 +90,17 @@ motiveSubst A a g = let
   in tyEqTrans (tyEqPiSubst (tyMotive A a) g) (tyEqPi₂ Dγ body)
 
 motiveApp : Γ ⊢ A ∈ᵤ i → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A → Γ ⊢ P ∷ Motive A a j →
-  Γ ⊢ P ∙ b ∷ Pi (Id A a b) (Univ j)
+  Γ ⊢ P ∙[ object ] b ∷ Pi object (Id A a b) (Univ j)
 motiveApp A a b P = TmTyConv (TmApp P b) (motiveAt A a b)
 
 motiveResult : Γ ⊢ A ∈ᵤ i → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A → Γ ⊢ P ∷ Motive A a j →
-  Γ ⊢ p ∷ Id A a b → Γ ⊢ P ∙ b ∙ p ∈ᵤ j
+  Γ ⊢ p ∷ Id A a b → Γ ⊢ P ∙[ object ] b ∙[ object ] p ∈ᵤ j
 motiveResult A a b P p =
   TmTyConv (TmApp (motiveApp A a b P) p) (tyEqUSubst (section (tyRussel (TmId A a b)) p))
 
 motiveResultEq : Γ ⊢ A ∈ᵤ i → Γ ⊢ a ∷ A → Γ ⊢ b ∷ A → Γ ⊢ p ∷ Id A a b →
   Γ ⊢ P ≡ⱼ Q ∷ Motive A a j → Γ ⊢ b ≡ⱼ b′ ∷ A → Γ ⊢ p ≡ⱼ q ∷ Id A a b →
-  Γ ⊢ P ∙ b ∙ p ≡ⱼ Q ∙ b′ ∙ q ∈ᵤ j
+  Γ ⊢ P ∙[ object ] b ∙[ object ] p ≡ⱼ Q ∙[ object ] b′ ∙[ object ] q ∈ᵤ j
 motiveResultEq A a b p P≡Q b≡b′ p≡q = let
     I = tyRussel (TmId A a b)
     fn = TmEqConv (TmEqApp (tyMotive A a) P≡Q b≡b′) (motiveAt A a b)
@@ -109,7 +109,7 @@ motiveResultEq A a b p P≡Q b≡b′ p≡q = let
 
 motiveResultSubst : Δ ⊢ A ∈ᵤ i → Δ ⊢ a ∷ A → Δ ⊢ b ∷ A → Δ ⊢ P ∷ Motive A a j →
   Δ ⊢ p ∷ Id A a b → Γ ⊢ γ ⇒ Δ →
-  Γ ⊢ (P ∙ b ∙ p) [ γ ]ₑ ≡ⱼ (P [ γ ]ₑ) ∙ (b [ γ ]ₑ) ∙ (p [ γ ]ₑ) ∈ᵤ j
+  Γ ⊢ (P ∙[ object ] b ∙[ object ] p) [ γ ]ₑ ≡ⱼ (P [ γ ]ₑ) ∙[ object ] (b [ γ ]ₑ) ∙[ object ] (p [ γ ]ₑ) ∈ᵤ j
 motiveResultSubst A a b P p g = let
     I = tyRussel (TmId A a b)
     Iγ = tySubst I g
@@ -123,7 +123,7 @@ motiveResultSubst A a b P p g = let
   in TmEqTrans push (TmEqConv step (tyEqUSubst (section Iγ (TmSubst p g))))
 
 motiveBaseSubst : Δ ⊢ A ∈ᵤ i → Δ ⊢ a ∷ A → Δ ⊢ P ∷ Motive A a j → Γ ⊢ γ ⇒ Δ →
-  Γ ⊢ (P ∙ a ∙ Refl) [ γ ]ₑ ≡ⱼ (P [ γ ]ₑ) ∙ (a [ γ ]ₑ) ∙ Refl ∈ᵤ j
+  Γ ⊢ (P ∙[ object ] a ∙[ object ] Refl) [ γ ]ₑ ≡ⱼ (P [ γ ]ₑ) ∙[ object ] (a [ γ ]ₑ) ∙[ object ] Refl ∈ᵤ j
 motiveBaseSubst A a P g = let
     Aγ = TmTyConv (TmSubst A g) (tyEqUSubst g)
     aγ = TmSubst a g
@@ -136,10 +136,10 @@ motiveBaseSubst A a P g = let
 -- Expose all substituted premises. Neutral readback needs the same
 -- conversions as regularity of the J substitution equation.
 jSubstArgs : Δ ⊢ A ∈ᵤ i → Δ ⊢ a ∷ A → Δ ⊢ b ∷ A → Δ ⊢ P ∷ Motive A a j →
-  Δ ⊢ d ∷ P ∙ a ∙ Refl → Δ ⊢ p ∷ Id A a b → Γ ⊢ γ ⇒ Δ →
+  Δ ⊢ d ∷ P ∙[ object ] a ∙[ object ] Refl → Δ ⊢ p ∷ Id A a b → Γ ⊢ γ ⇒ Δ →
   (Γ ⊢ A [ γ ]ₑ ∈ᵤ i) × (Γ ⊢ a [ γ ]ₑ ∷ A [ γ ]ₑ) × (Γ ⊢ b [ γ ]ₑ ∷ A [ γ ]ₑ) ×
   (Γ ⊢ P [ γ ]ₑ ∷ Motive (A [ γ ]ₑ) (a [ γ ]ₑ) j) ×
-  (Γ ⊢ d [ γ ]ₑ ∷ (P [ γ ]ₑ) ∙ (a [ γ ]ₑ) ∙ Refl) ×
+  (Γ ⊢ d [ γ ]ₑ ∷ (P [ γ ]ₑ) ∙[ object ] (a [ γ ]ₑ) ∙[ object ] Refl) ×
   (Γ ⊢ p [ γ ]ₑ ∷ Id (A [ γ ]ₑ) (a [ γ ]ₑ) (b [ γ ]ₑ))
 jSubstArgs A a b P d p g = let
     Aγ = TmTyConv (TmSubst A g) (tyEqUSubst g)

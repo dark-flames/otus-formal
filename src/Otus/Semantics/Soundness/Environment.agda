@@ -22,14 +22,14 @@ private
   variable
     Γ Δ Ξ Θ : Context
     γ δ σ σ′ : Substitution
-    A B a b : Term
-    v w T U : Value
+    A B a b : Tm _
+    v w T W′ : Dom _
     ρ θ : Env
     u : Universe
     k : ℕ
 
 -- Pair a syntactic realizer with the PER evidence used for evaluation.
-record Realizer (Γ : Context) (a A : Term) (v T : Value) : Set where
+record Realizer {s : Sort} (Γ : Context) (a A : Tm s) (v T : Dom s) : Set where
   constructor realizes
   field
     {level} : Universe
@@ -45,7 +45,7 @@ changeReal eq ab (realizes p h t) = realizes p h (termChange p eq ab t)
 weakenReal : Realizer Γ a A v T → (r : Wk Δ k Γ) → Realizer Δ (a [ drop k ]ₑ) (A [ drop k ]ₑ) v T
 weakenReal (realizes p h t) r = realizes p h (termWeak p t r)
 
-atCode : ∀ {u T Γ a A v} → (p : T ~ T ∈ ⟦Univ⟧ u) → Realizer Γ a A v T → RealTm p Γ a A v
+atCode : ∀ {u s} {T : Dom s} {Γ a A v} → (p : T ~ T ∈ ⟦Univ⟧ u) → Realizer Γ a A v T → RealTm p Γ a A v
 atCode p (realizes {u} q h t) = Coherent.tm u q q p h t
 
 data GluedEnv (Δ : Context) : Context → Substitution → Env → Set where
@@ -105,27 +105,27 @@ envExtend s A ty a = let
 --
 -- A TermInstance packages the two evaluations on the right together
 -- with the realizer relating their results to the substituted syntax.
-record TermInstance (Δ : Context) (σ : Substitution) (ρ : Env) (a A : Term) : Set where
+record TermInstance {s : Sort} (Δ : Context) (σ : Substitution) (ρ : Env) (a A : Tm s) : Set where
   constructor instanceTm
   field
-    {value tyValue} : Value
+    {value tyValue} : Dom s
     evalType : ⟦ A ⟧ ρ ⇝ tyValue
     evalTerm : ⟦ a ⟧ ρ ⇝ value
     realizer : Realizer Δ (a [ σ ]ₑ) (A [ σ ]ₑ) value tyValue
 
-record TypeInstance (Δ : Context) (σ : Substitution) (ρ : Env) (A : Type) : Set where
+record TypeInstance {s : Sort} (Δ : Context) (σ : Substitution) (ρ : Env) (A : Tm s) : Set where
   constructor instanceTy
   field
-    {tyValue} : Value
+    {tyValue} : Dom s
     {level} : Universe
     evalType : ⟦ A ⟧ ρ ⇝ tyValue
     code : tyValue ~ tyValue ∈ ⟦Univ⟧ level
     realType : RealTy code Δ (A [ σ ]ₑ)
 
-ValidTerm : Context → Term → Type → Set
+ValidTerm : ∀ {s} → Context → Tm s → Tm s → Set
 ValidTerm Γ a A = ∀ {Δ σ ρ} → GluedEnv Δ Γ σ ρ → TermInstance Δ σ ρ a A
 
-ValidType : Context → Type → Set
+ValidType : ∀ {s} → Context → Tm s → Set
 ValidType Γ A = ∀ {Δ σ ρ} → GluedEnv Δ Γ σ ρ → TypeInstance Δ σ ρ A
 
 ValidSub : Context → Substitution → Context → Set
@@ -135,7 +135,7 @@ ValidSub Γ γ Δ = ∀ {Ξ σ ρ} → GluedEnv Ξ Γ σ ρ →
 typeOf : ValidTerm Γ a A → ValidType Γ A
 typeOf f env = let instanceTm ty _ (realizes p _ t) = f env in instanceTy ty p (gluedType t)
 
-universeData : ∀ {l} (p : VUniv u ~ U ∈ ⟦Univ⟧ l) → RealTm p Γ a A v →
+universeData : ∀ {l} (p : VUniv u ~ W′ ∈ ⟦Univ⟧ l) → RealTm p Γ a A v →
   Σ[ q ∈ v ~ v ∈ ⟦Univ⟧ u ] RealTy q Γ a
 universeData (Layer.PERUnivUniv lt) t = let q , real = termData t in q , fromLower lt q real
 
@@ -171,7 +171,7 @@ extend {Γ} (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ id~ρ) Γ⊢A Γ⊨A 
 -- The supplied NbE derivation gives the top row. Instantiating validity
 -- at idₛ gives the evaluations in the bottom row and a realizer for v.
 --
---    θ ─── evaluate a, A ──→ (w, U) ─── read at x ─────→ b
+--    θ ─── evaluate a, A ──→ (w, W′) ─── read at x ─────→ b
 --    ≡                         ≡                         ║
 --    ρ ─── evaluate a, A ──→ (v, T) ─── read at ∥Γ∥ ───→ b
 --
@@ -185,8 +185,8 @@ readInstance {b = b} Γ⊢a∷A (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ i
     θ≡ρ = evalCtxCong refl ↑Γ⇝θ ↑Γ⇝ρ
     x≡∥Γ∥ = envLenCong θ≡ρ ∥θ∥≡x ∥ρ∥≡∥Γ∥
     w≡v = evalCong refl θ≡ρ ⟦a⟧θ⇝w ⟦a⟧ρ⇝v
-    U≡T = evalCong refl θ≡ρ ⟦A⟧θ⇝U ⟦A⟧ρ⇝T
-    ⌈v⌉≡b = subst₂ (λ q k → ⌈ q ⌉ k ≡ᵣ b) (cong₂ ↓_∷_ w≡v U≡T) x≡∥Γ∥ ⌈w⌉≡b
+    W′≡T = evalCong refl θ≡ρ ⟦A⟧θ⇝U ⟦A⟧ρ⇝T
+    ⌈v⌉≡b = subst₂ (λ q k → ⌈ q ⌉ k ≡ᵣ b) (cong₂ ↓_∷_ w≡v W′≡T) x≡∥Γ∥ ⌈w⌉≡b
   in readTmId Γ⊢a∷A (readAt (typed real-a) (termReadback real-a) ⌈v⌉≡b)
 
 readTypeInstance : Γ ⊢ A → ValidCtx Γ → ValidType Γ A → Γ ⊢ A ⇓ᵗʸ B → Γ ⊢ A ≡ⱼ B
@@ -195,22 +195,22 @@ readTypeInstance {B = B} Γ⊢A (ctxInstance ρ ↑Γ⇝ρ ∥ρ∥≡∥Γ∥ i
 ...| instanceTy ⟦A⟧ρ⇝T _ realA = let
     θ≡ρ = evalCtxCong refl ↑Γ⇝θ ↑Γ⇝ρ
     x≡∥Γ∥ = envLenCong θ≡ρ ∥θ∥≡x ∥ρ∥≡∥Γ∥
-    U≡T = evalCong refl θ≡ρ ⟦A⟧θ⇝U ⟦A⟧ρ⇝T
-    ⌈T⌉≡B = subst₂ (λ T k → ⌈ T ⌉ᵗʸ k ≡ᵣ B) U≡T x≡∥Γ∥ ⌈U⌉≡B
+    W′≡T = evalCong refl θ≡ρ ⟦A⟧θ⇝U ⟦A⟧ρ⇝T
+    ⌈T⌉≡B = subst₂ (λ T k → ⌈ T ⌉ᵗʸ k ≡ᵣ B) W′≡T x≡∥Γ∥ ⌈U⌉≡B
   in readTyId Γ⊢A (readTyAt (formed realA) (quoteType realA) ⌈T⌉≡B)
 
-instanceTypeAt : ∀ {Δ σ ρ A T u U} → TypeInstance Δ σ ρ A → ⟦ A ⟧ ρ ⇝ T →
-  (p : T ~ U ∈ ⟦Univ⟧ u) → RealTy p Δ (A [ σ ]ₑ)
+instanceTypeAt : ∀ {Δ σ ρ s} {A : Tm s} {T u W′} → TypeInstance Δ σ ρ A → ⟦ A ⟧ ρ ⇝ T →
+  (p : T ~ W′ ∈ ⟦Univ⟧ u) → RealTy p Δ (A [ σ ]ₑ)
 instanceTypeAt (instanceTy {level = l} run q t) run′ p with evalCong refl refl run run′
 ... | refl = Coherent.ty l q q p t
 
-instanceRealAt : ∀ {Δ σ ρ a A v T u U} → TermInstance Δ σ ρ a A → ⟦ a ⟧ ρ ⇝ v →
-  ⟦ A ⟧ ρ ⇝ T → (p : T ~ U ∈ ⟦Univ⟧ u) →
+instanceRealAt : ∀ {Δ σ ρ s} {a A : Tm s} {v T u W′} → TermInstance Δ σ ρ a A → ⟦ a ⟧ ρ ⇝ v →
+  ⟦ A ⟧ ρ ⇝ T → (p : T ~ W′ ∈ ⟦Univ⟧ u) →
   RealTm p Δ (a [ σ ]ₑ) (A [ σ ]ₑ) v
 instanceRealAt (instanceTm ty tm (realizes {l} q h t)) tm′ ty′ p with evalCong refl refl tm tm′ | evalCong refl refl ty ty′
 ... | refl | refl = Coherent.tm l q q p h t
 
-realizesAt : ∀ {u T U v Γ a A} → (p : T ~ U ∈ ⟦Univ⟧ u) → v ~ v ∈ᵣ At.El u p →
+realizesAt : ∀ {u s} {T : Dom s} {W′ v Γ a A} → (p : T ~ W′ ∈ ⟦Univ⟧ u) → v ~ v ∈ᵣ At.El u p →
   RealTm p Γ a A v → Realizer Γ a A v T
 realizesAt {u} p h t = let q = ~-left (⟦Univ⟧ u) p
                            self = coherentₗ p q h

@@ -12,7 +12,7 @@ private
   variable
     Γ Δ : Context
     γ₁ γ₂ : Substitution
-    a b A B : Term
+    a b A B : Tm _
 
 hTmEqSubst : Δ ⊢ a ∷ A ≡ⱼ b ∷ B → Γ ⊢ γ₁ ≡ⱼ γ₂ ⇒ Δ
     → Γ ⊢ a [ γ₁ ]ₑ ∷ A [ γ₁ ]ₑ ≡ⱼ b [ γ₂ ]ₑ ∷ B [ γ₂ ]ₑ

@@ -67,53 +67,53 @@ module Literal where
   ... | recAt t fs = extendFields t (SbId CEmp) fs
 
 private
-  same : ∀ {Γ a b A x y} → Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A ⇓ x → Γ ⊢ b ∷ A ⇓ y → x ≡ y
+  same : ∀ {Γ} {a b A x y : Obj} → Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A ⇓ x → Γ ⊢ b ∷ A ⇓ y → x ≡ y
   same eq l r with completeness eq
   ... | _ , (left , right) , _ = PropositionalEq.≡-trans (nbeDet l left) (nbeDet right r)
 
-  sameNormal : ∀ {Γ a b A x} → Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A ⇓ x → Γ ⊢ b ∷ A ⇓ x
+  sameNormal : ∀ {Γ} {a b A x : Obj} → Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A ⇓ x → Γ ⊢ b ∷ A ⇓ x
   sameNormal eq run with completeness eq
   ... | _ , (l , r) , _ with nbeDet run l
   ... | PropositionalEq.refl = r
 
 -- This holds for every telescope with a last field, including when
 -- the scrutinee has been converted from a different presentation.
-lastNormal : ∀ {Γ r Θ k A} → Γ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ εₜ) →
+lastNormal : ∀ {ι Γ k} {r A : Entry ι} {Θ} → Γ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ εₜ) →
   Γ ⊢ Tail r k ∷ Sig₀ ⇓ Tuple₀
 lastNormal p path with completeness (TailLast p path)
 ... | _ , (run , nbe _ _ ETmSig₀ ETmTuple₀ RbTuple₀) , _ = run
 
 module EmptyVariable where
-  Γ = ε ◁ Sig₀
+  Γ = ε ◁ Sig₀ {𝕠}
 
-  variable₀ : Γ ⊢ Var 0 ∷ Sig₀
+  variable₀ : Γ ⊢ Var 0 ∷ Sig₀ {𝕠}
   variable₀ = TmTyConv (TmVarᶻ (tySig₀ CEmp)) (tyEqSig₀Subst (display (tySig₀ CEmp)))
 
-  ↑Γ : ↑ Γ ⇝ [] ++ (↑ NVar 0 ∷ VSig₀)
+  ↑Γ : ↑ Γ ⇝ [] ++ (↑ NVar 0 ∷ VSig₀ {𝕠})
   ↑Γ = ECExt ECEmpty ETmSig₀ ESEmpty
 
-  stuck : Γ ⊢ Var 0 ∷ Sig₀ ⇓ Var 0
+  stuck : Γ ⊢ Var 0 ∷ Sig₀ {𝕠} ⇓ Var 0
   stuck = nbe ↑Γ (ESExt ESEmpty) ETmSig₀ ETmVarᶻ (RbN₀ RbNVar)
 
-  noEmptyEta : Γ ⊢ Var 0 ≡ⱼ Tuple₀ ∷ Sig₀ → ⊥
+  noEmptyEta : Γ ⊢ Var 0 ≡ⱼ Tuple₀ ∷ Sig₀ {𝕠} → ⊥
   noEmptyEta eq with () ← same eq stuck (nbe ↑Γ (ESExt ESEmpty) ETmSig₀ ETmTuple₀ RbTuple₀)
 
 module OpenTuple where
   Γ = ε ◁ S
-  r = Var 0
+  r = Var {𝕠} 0
   expanded = Tuple (Proj r 0 ▹ Proj r 1 ▹ Proj r 2 ▹ εᵣ)
 
   -- The closure for the rest of the telescope captures its environment.
   -- The variable in Γ has a closed type, while the current copy of S
   -- is evaluated in the extended environment.
-  U : Env → Value
-  U ρ = VSigma VNat (⟨ Sig (B ▷ Sig₀ ▷ εₜ) ⟩ ρ)
+  recordType : Env → Object
+  recordType ρ = VSigma VNat (⟨ Sig (B ▷ Sig₀ ▷ εₜ) ⟩ ρ)
 
-  ρ = [] ++ (↑ NVar 0 ∷ U [])
+  ρ = [] ++ (↑ NVar 0 ∷ recordType [])
   ↑Γ : ↑ Γ ⇝ ρ
   ↑Γ = ECExt ECEmpty (ETmSigma ETmNat _) ESEmpty
 
-  readS : ∀ {θ} → ⌈ U θ ⌉ᵗʸ 1 ≡ᵣ S
+  readS : ∀ {θ} → ⌈ recordType θ ⌉ᵗʸ 1 ≡ᵣ S
   readS = RbSigma RbNat (EClosure₁ (ETmSigma (ETmId ETmNat ETmVarᶻ ETmVarᶻ) _))
     (RbSigma (RbId RbNat (RbNNat RbNVar) (RbNNat RbNVar)) (EClosure₁ (ETmSig₁ ETmSig₀)) (RbSig₁ RbSig₀))
 
@@ -145,7 +145,7 @@ module OpenTuple where
       step : ∀ {θ x} → ⟦ ⟨ Sig (B ▷ Sig₀ ▷ εₜ) ⟩ θ ⟧⇐ [ x ]ₐ ⇝
         VSigma (VId VNat x x) (⟨ Sig₁ Sig₀ ⟩ (θ ++ x))
       step = EClosure₁ (ETmSigma (ETmId ETmNat ETmVarᶻ ETmVarᶻ) (Sig₁ Sig₀))
-      last : ∀ {θ x} → ⟦ ⟨ Sig₁ Sig₀ ⟩ θ ⟧⇐ [ x ]ₐ ⇝ VSig₁ VSig₀
+      last : ∀ {θ} {x : Object} → ⟦ ⟨ Sig₁ (Sig₀ {𝕠}) ⟩ θ ⟧⇐ [ x ]ₐ ⇝ VSig₁ VSig₀
       last = EClosure₁ (ETmSig₁ ETmSig₀)
       x = RbNNat (RbNFst RbNVar)
       p = RbNId (RbNFst (RbNSnd RbNVar))
@@ -158,7 +158,7 @@ module OpenTuple where
 
   -- The very same neutral provides two observations at Sig₀.
   -- Its last field stays neutral. The suffix after that field is empty.
-  fieldType : Γ ⊢ Sig₀ [ prefix r 2 ]ₑ ⇓ᵗʸ Sig₀
+  fieldType : Γ ⊢ Sig₀ {𝕠} [ prefix r 2 ]ₑ ⇓ᵗʸ Sig₀
   fieldType = let
       first = EPairN (EClosure₁ (ETmSigma (ETmId ETmNat ETmVarᶻ ETmVarᶻ) (Sig₁ Sig₀)))
       step = EPairN (EClosure₁ (ETmSig₁ ETmSig₀))
@@ -176,7 +176,7 @@ module OpenTuple where
       run = ETmFst (ETmSnd (ETmSnd ETmVarᶻ first) step) ESingleN
     in nbe ↑Γ (ESExt ESEmpty) ETmSig₀ run (RbN₀ (RbNFst (RbNSnd (RbNSnd RbNVar))))
 
-  readEmpty : Γ ⊢ Tuple₀ ∷ Sig₀ ⇓ Tuple₀
+  readEmpty : Γ ⊢ Tuple₀ {𝕠} ∷ Sig₀ ⇓ Tuple₀
   readEmpty = nbe ↑Γ (ESExt ESEmpty) ETmSig₀ ETmTuple₀ RbTuple₀
 
   noFieldEta : Γ ⊢ Proj r 2 ≡ⱼ Tuple₀ ∷ Sig₀ → ⊥

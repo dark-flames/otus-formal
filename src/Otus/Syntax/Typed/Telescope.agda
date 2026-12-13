@@ -10,16 +10,17 @@ open Product
 
 private
   variable
+    ι : Stage
     Γ Δ Ξ : Context
-    Θ Ω : Tele
-    A B a b : Term
-    xs ys : Rec
+    Θ Ω : Tele ι
+    A B a b : Entry ι
+    xs ys : Rec ι
     γ δ σ τ : Substitution
     u v : Universe
 
 infix 6 _⊢ₜ_∈ᵤ_ _⊢ᵣ_∷_
 
-data _⊢ₜ_∈ᵤ_ (Γ : Context) : Tele → Universe → Set where
+data _⊢ₜ_∈ᵤ_ {ι : Stage} (Γ : Context) : Tele ι → Universe → Set where
   TeleEmpty : ⊢ Γ → Γ ⊢ₜ εₜ ∈ᵤ u
   TeleCons : Γ ⊢ A ∈ᵤ u → Γ ◁ A ⊢ₜ Θ ∈ᵤ u → Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u
 
@@ -54,7 +55,7 @@ tySig : Γ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ Sig Θ
 tySig t = tyRussel (TmSig t)
 
 -- Invert Sig after any number of conversions and universe lifts.
-sigInversion : ∀ Θ → Γ ⊢ Sig Θ → Σ[ i ∈ Universe ] Γ ⊢ₜ Θ ∈ᵤ i
+sigInversion : ∀ (Θ : Tele ι) → Γ ⊢ Sig Θ → Σ[ i ∈ Universe ] Γ ⊢ₜ Θ ∈ᵤ i
 sigInversion εₜ S = univ₀ , TeleEmpty (tyWfCtx S)
 sigInversion (A ▷ εₜ) S = let tyJdg u a = sig₁TyInversion S
   in u , TeleCons a (TeleEmpty (ctxExt (tyRussel a)))
@@ -80,11 +81,11 @@ sigSubst t g = tyEqRussel (TmEqSigSubst t g)
 
 -- A record over γ is a sequence of terms in the same context. Its
 -- k-th field is checked after extending γ by the preceding fields.
-data Fields (Γ : Context) : Substitution → Tele → Rec → Set where
+data Fields {ι : Stage} (Γ : Context) : Substitution → Tele ι → Rec ι → Set where
   nil : ⊢ Γ → Fields Γ γ εₜ εᵣ
   cons : Γ ⊢ a ∷ A [ γ ]ₑ → Fields Γ (γ ◀ a) Θ xs → Fields Γ γ (A ▷ Θ) (a ▹ xs)
 
-data _⊢ᵣ_∷_ (Γ : Context) (xs : Rec) (Θ : Tele) : Set where
+data _⊢ᵣ_∷_ {ι : Stage} (Γ : Context) (xs : Rec ι) (Θ : Tele ι) : Set where
   recAt : Γ ⊢ₜ Θ ∈ᵤ u → Fields Γ idₛ Θ xs → Γ ⊢ᵣ xs ∷ Θ
 
 fieldsStability : ⊢ Γ ≡ⱼ Δ → Fields Γ γ Θ xs → Fields Δ γ Θ xs
@@ -158,7 +159,7 @@ asRecord : Δ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Fields Γ γ Θ xs →
 asRecord t g xs = let id = SbId (sbWfCtx g)
   in recAt (teleSubst t g) (fieldsIn t g id (fieldsConv t (SbEqSym (SbEqIdᵣ g id)) xs))
 
-RecEmpty : ⊢ Γ → Γ ⊢ᵣ εᵣ ∷ εₜ
+RecEmpty : ⊢ Γ → Γ ⊢ᵣ εᵣ {ι} ∷ εₜ
 RecEmpty wf = recAt (TeleEmpty {u = univ₀} wf) (nil wf)
 
 RecCons : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ⊢ a ∷ A → Γ ⊢ᵣ xs ∷ Θ [ idₛ ◀ a ]ₜ →
@@ -177,7 +178,7 @@ recSubst (recAt t xs) g = let id = SbId (teleCtx t)
   in asRecord t g (fieldsConv t (SbEqIdₗ id g) (fieldsSubst t id xs g))
 
 -- Equality is pointwise in the left context, like congruence of Π.
-data TeleEq (Γ : Context) : Tele → Tele → Set where
+data TeleEq {ι : Stage} (Γ : Context) : Tele ι → Tele ι → Set where
   teEmpty : ⊢ Γ → TeleEq Γ εₜ εₜ
   teCons : Γ ⊢ A ≡ⱼ B → TeleEq (Γ ◁ A) Θ Ω → TeleEq Γ (A ▷ Θ) (B ▷ Ω)
 
@@ -214,7 +215,7 @@ private
     in teCons a (teleIdAt t l)
 
   liftComposition : Ξ ⊢ A → Δ ⊢ γ ⇒ Ξ → Γ ⊢ δ ⇒ Δ →
-    Γ ◁ (A [ γ ]ₑ [ δ ]ₑ) ⊢ lift γ ∘ lift δ ≡ⱼ lift (γ ∘ δ) ⇒ Ξ ◁ A
+    Γ ◁ (A [ γ ]ₑ [ δ ]ₑ) ⊢ liftAt A γ ∘ liftAt A δ ≡ⱼ liftAt A (γ ∘ δ) ⇒ Ξ ◁ A
   liftComposition A g d = let
       D = tySubst A g
       C = tySubst D d
@@ -250,7 +251,7 @@ sigCong (teEmpty wf) = tyEqRefl (tySig₀ wf)
 sigCong (teCons (tyEqJdg _ a) (teEmpty _)) = tyEqRussel (TmEqSig₁ a)
 sigCong (teCons a t@(teCons _ _)) = tyEqSigma (proj₁ (tyEqWf a)) a (sigCong t)
 
-data FieldsEq (Γ : Context) : Substitution → Tele → Rec → Rec → Set where
+data FieldsEq {ι : Stage} (Γ : Context) : Substitution → Tele ι → Rec ι → Rec ι → Set where
   feNil : ⊢ Γ → FieldsEq Γ γ εₜ εᵣ εᵣ
   feCons : Γ ⊢ a ≡ⱼ b ∷ A [ γ ]ₑ → FieldsEq Γ (γ ◀ a) Θ xs ys →
     FieldsEq Γ γ (A ▷ Θ) (a ▹ xs) (b ▹ ys)

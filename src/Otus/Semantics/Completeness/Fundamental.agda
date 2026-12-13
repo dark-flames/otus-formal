@@ -9,12 +9,15 @@ open import Otus.Semantics.Completeness.Relation
 open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Completeness.Validity
 open import Otus.Semantics.Completeness.Rules.Sigma
-open import Otus.Semantics.Completeness.Rules.Pi
 open import Otus.Semantics.Completeness.Rules.Id
 open import Otus.Semantics.Completeness.Rules.J
+open import Otus.Semantics.Completeness.Rules.Bridge
+open import Otus.Semantics.Completeness.Rules.Pi
 open import Otus.Semantics.Completeness.Rules.Nat
 open import Otus.Semantics.Completeness.Rules.Subst
 open import Otus.Semantics.Completeness.Rules.Computation
+
+open import Otus.Semantics.Completeness.Rules.Adjunction
 
 open Product
 open Related
@@ -22,7 +25,7 @@ open Related
 private
   variable
     Γ Δ : Context
-    A B a b c T : Term
+    A B a b c T : Tm _
     γ δ : Substitution
     u : Universe
 
@@ -42,7 +45,7 @@ validSubEq : Γ P.⊢ γ ≡ⱼ δ ⇒ Δ → Γ ⊨ γ ≡ δ ⇒ Δ
 private
   -- The eliminator may have been assigned a new type by cumulativity or conversion.
   elimSub : Δ P.⊢ NatElim A a b c ∷ T → Γ ⊨ γ ≡ γ ⇒ Δ →
-    Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)
+    Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift 𝕠 γ ]ₑ) (a [ γ ]ₑ) (b [ lift 𝕠 (lift 𝕠 γ) ]ₑ) (c [ γ ]ₑ)
       ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
 
 -- validCtx : P.⊢ Γ → ⊨ Γ
@@ -85,6 +88,15 @@ validTerm tm with tm
     (validTerm Γ⊢a∷A[id◀Z])
     (validTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
     (validTerm Γ⊢c∷Nat)
+...| P.TmLiftT X = validLift (validTerm X)
+...| P.TmQuote t = validQuote (validTerm t)
+...| P.TmSplice _ a = validSplice (validTerm a)
+...| P.TmU X = validU (validTerm X)
+...| P.TmThunk t = validThunk (validTerm t)
+...| P.TmForce _ a = validForce (validTerm a)
+...| P.TmFree A = validFree (validTerm A)
+...| P.TmRet a = validRet (validTerm a)
+...| P.TmBind A X t k = validBind (validType A) (validType X) (validTerm t) (validTerm k)
 ...| P.TmSubst Δ⊢a∷A Γ⊢γ⇒Δ = tmSubst (validTerm Δ⊢a∷A) (validSub Γ⊢γ⇒Δ)
 ...| P.TmUniv {u = u} _ = lsuc (lsuc u) , λ _ → asTerms (univTypes u)
 ...| P.TmCum Γ⊢A∈u = validCum (validTerm Γ⊢A∈u)
@@ -134,13 +146,22 @@ validTermEq tmEq with tmEq
     (validTermEq Γ⊢a₁≡a₂∷A₁[id◀Z])
     (validTermEq Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1])
     (validTermEq Γ⊢c₁≡c₂∷Nat)
+...| P.TmEqLiftT X = validLift (validTermEq X)
+...| P.TmEqQuote t = validQuote (validTermEq t)
+...| P.TmEqSplice _ a = validSplice (validTermEq a)
+...| P.TmEqU X = validU (validTermEq X)
+...| P.TmEqThunk t = validThunk (validTermEq t)
+...| P.TmEqForce _ a = validForce (validTermEq a)
+...| P.TmEqFree A = validFree (validTermEq A)
+...| P.TmEqRet a = validRet (validTermEq a)
+...| P.TmEqBind A X t k = validBind (validTypeEq A) (validTypeEq X) (validTermEq t) (validTermEq k)
 ...| P.TmEqSubst Δ⊢a≡b∷A Γ⊢γ₁≡γ₂⇒Δ = tmSubst (validTermEq Δ⊢a≡b∷A) (validSubEq Γ⊢γ₁≡γ₂⇒Δ)
 ...| P.TmEqCum Γ⊢A≡B∈u = validCum (validTermEq Γ⊢A≡B∈u)
 ...| P.TmEqConv Γ⊢a≡b∷A Γ⊢A≡B = validConv (validTermEq Γ⊢a≡b∷A) (validTypeEq Γ⊢A≡B)
 -- Substitution computation
 ...| P.TmEqSubstId Γ⊢a∷A = tmSubstId (validTerm Γ⊢a∷A)
 ...| P.TmEqSubstVarExt Δ⊢Var0∷A Γ⊢γ◀a⇒Δ =
-  mapRight (λ { (ETmSubst (ESbExt _ a) ETmVarᶻ) → a }) (tmSubst (validTerm Δ⊢Var0∷A) (validSub Γ⊢γ◀a⇒Δ))
+  mapRight lookupExt (tmSubst (validTerm Δ⊢Var0∷A) (validSub Γ⊢γ◀a⇒Δ))
 ...| P.TmEqSubstVarDrop Δ⊢VarX∷A Γ⊢dropY⇒Δ =
   mapRight (λ { (ETmSubst ⟦drop⟧ ⟦Var⟧) → varDrop ⟦drop⟧ ⟦Var⟧ }) (tmSubst (validTerm Δ⊢VarX∷A) (validSub Γ⊢dropY⇒Δ))
 ...| P.TmEqLamSubst Δ⊢λa∷PiAB Γ⊢γ⇒Δ = lamSubst (validTerm Δ⊢λa∷PiAB) (validSub Γ⊢γ⇒Δ)
@@ -185,6 +206,38 @@ validTermEq tmEq with tmEq
   in atType natTypes (related (ETmSubst (runₗ γ~γ) ETmZero) ETmZero PERZero)
 ...| P.TmEqSuccSubst Δ⊢Sa∷Nat Γ⊢γ⇒Δ = succSubst (validTerm Δ⊢Sa∷Nat) (validSub Γ⊢γ⇒Δ)
 ...| P.TmEqNatElimSubst Δ⊢elim∷Ac Γ⊢γ⇒Δ = elimSub Δ⊢elim∷Ac (validSub Γ⊢γ⇒Δ)
+...| P.TmEqLiftTSubst {u = u} X g = lsuc u , λ e → let
+    related l r env = validSub g e
+    related L R h = asTypes (proj₂ (validTerm X) env)
+  in asTerms (related (ETmSubst l (ETmLift L)) (ETmLift (ETmSubst r R)) (Layer.PERUnivLift h))
+...| P.TmEqQuoteSubst t g =
+  mapRight (λ { (ETmSubst s (ETmQuote x)) → ETmQuote (ETmSubst s x) })
+           (tmSubst (validQuote (validTerm t)) (validSub g))
+...| P.TmEqSpliceSubst _ a g =
+  mapRight (λ { (ETmSubst s (ETmSplice x f)) → ETmSplice (ETmSubst s x) f })
+           (tmSubst (validSplice (validTerm a)) (validSub g))
+...| P.TmEqThunkTySubst {u = u} X g = lsuc u , λ e → let
+    related l r env = validSub g e
+    related L R h = asTypes (proj₂ (validTerm X) env)
+  in asTerms (related (ETmSubst l (ETmU L)) (ETmU (ETmSubst r R)) (Layer.PERU h))
+...| P.TmEqThunkSubst t g =
+  mapRight (λ { (ETmSubst s (ETmThunk x)) → ETmThunk (ETmSubst s x) })
+           (tmSubst (validThunk (validTerm t)) (validSub g))
+...| P.TmEqForceSubst _ a g =
+  mapRight (λ { (ETmSubst s (ETmForce x f)) → ETmForce (ETmSubst s x) f })
+           (tmSubst (validForce (validTerm a)) (validSub g))
+...| P.TmEqFreeSubst {u = u} A g = lsuc u , λ e → let
+    related l r env = validSub g e
+    related L R h = asTypes (proj₂ (validTerm A) env)
+  in asTerms (related (ETmSubst l (ETmFree L)) (ETmFree (ETmSubst r R)) (Layer.PERF h))
+...| P.TmEqRetSubst a g =
+  mapRight (λ { (ETmSubst s (ETmRet x)) → ETmRet (ETmSubst s x) })
+           (tmSubst (validRet (validTerm a)) (validSub g))
+...| P.TmEqBindSubst A X t k g =
+  mapRight (λ { (ETmSubst s (ETmBindRet a f r)) → ETmBindRet (ETmSubst s a) (ETmSubst s f) r
+              ; (ETmSubst s (ETmBindN a d x f)) →
+                  ETmBindN (ETmSubst s a) (ETmSubst s d) (ETmSubst s x) (ETmSubst s f) })
+           (tmSubst (validBind (validType A) (validType X) (validTerm t) (validTerm k)) (validSub g))
 ...| P.TmEqSubstSubst Ξ⊢a∷A Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
   tmSubstSubst (validTerm Ξ⊢a∷A) (validSub Δ⊢δ⇒Ξ) (validSub Γ⊢γ⇒Δ)
 ...| P.TmEqUSubst {u = univ i} Γ⊢γ⇒Δ = lsuc (lsuc (univ i)) , λ ρ~θ → let γ~γ = validSub Γ⊢γ⇒Δ ρ~θ
@@ -210,11 +263,19 @@ validTermEq tmEq with tmEq
     (validTerm Γ⊢a∷A[id◀Z])
     (validTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
     (validTerm Γ⊢c∷Nat)
+...| P.TmEqSpliceBeta t =
+  mapRight (λ { (ETmSplice (ETmQuote x) ESplice) → x }) (validSplice (validQuote (validTerm t)))
+...| P.TmEqForceBeta t =
+  mapRight (λ { (ETmForce (ETmThunk x) EForce) → x }) (validForce (validThunk (validTerm t)))
+...| P.TmEqBindBeta A X a k =
+  mapRight (λ { (ETmBindRet (ETmRet x) f r) → ETmApp f x r })
+           (validBind (validType A) (validType X) (validRet (validTerm a)) (validTerm k))
+...| P.TmEqUEta _ a = uEta (validTerm a)
 -- Π-η
 ...| P.TmEqPiEta Γ⊢f∷PiAB = piEta (validTerm Γ⊢f∷PiAB)
 
 -- elimSub : Δ P.⊢ NatElim A a b c ∷ T → Γ ⊨ γ ≡ γ ⇒ Δ →
---   Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift γ ]ₑ) (a [ γ ]ₑ) (b [ lift (lift γ) ]ₑ) (c [ γ ]ₑ)
+--   Γ ⊨ NatElim A a b c [ γ ]ₑ ≡ NatElim (A [ lift 𝕠 γ ]ₑ) (a [ γ ]ₑ) (b [ lift 𝕠 (lift 𝕠 γ) ]ₑ) (c [ γ ]ₑ)
 --     ∷ A [ idₛ ◀ c ]ₑ [ γ ]ₑ
 elimSub (P.TmNatElim Δ◁ℕ⊢A Δ⊢a∷A[id◀Z] Δ◁ℕ◁A⊢b∷A[drop2◀SVar1] Δ⊢c∷Nat) Γ⊨γ⇒Δ =
   natElimSubst

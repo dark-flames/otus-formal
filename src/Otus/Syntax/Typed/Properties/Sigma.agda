@@ -10,11 +10,12 @@ open import Otus.Syntax.Typed.Properties.Subst
 
 private
   variable
+    ι : Stage
     Γ Δ : Context
-    A B C D a b p : Term
+    A B C D a b p : Tm _
     γ : Substitution
 
-tySig₀ : ⊢ Γ → Γ ⊢ Sig₀
+tySig₀ : ⊢ Γ → Γ ⊢ Sig₀ {ι}
 tySig₀ Γ = tyRussel (TmSig₀ Γ)
 
 tySig₁ : Γ ⊢ A → Γ ⊢ Sig₁ A
@@ -23,14 +24,14 @@ tySig₁ (tyJdg _ A) = tyRussel (TmSig₁ A)
 tySigma : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ Sigma A B
 tySigma (tyJdg _ A) (tyJdg _ B) = tyRussel (TmSigma A B)
 
-tyEqSig₀Subst : Γ ⊢ γ ⇒ Δ → Γ ⊢ Sig₀ [ γ ]ₑ ≡ⱼ Sig₀
+tyEqSig₀Subst : Γ ⊢ γ ⇒ Δ → Γ ⊢ Sig₀ {ι} [ γ ]ₑ ≡ⱼ Sig₀
 tyEqSig₀Subst g = tyEqRussel (TmEqSig₀Subst g)
 
 tyEqSig₁Subst : Δ ⊢ A → Γ ⊢ γ ⇒ Δ → Γ ⊢ Sig₁ A [ γ ]ₑ ≡ⱼ Sig₁ (A [ γ ]ₑ)
 tyEqSig₁Subst (tyJdg _ A) g = tyEqRussel (TmEqSig₁Subst A g)
 
 tyEqSigmaSubst : Δ ⊢ A → Δ ◁ A ⊢ B → Γ ⊢ γ ⇒ Δ →
-  Γ ⊢ Sigma A B [ γ ]ₑ ≡ⱼ Sigma (A [ γ ]ₑ) (B [ lift γ ]ₑ)
+  Γ ⊢ Sigma A B [ γ ]ₑ ≡ⱼ Sigma (A [ γ ]ₑ) (B [ liftAt A γ ]ₑ)
 tyEqSigmaSubst (tyJdg _ A) (tyJdg _ B) g = tyEqRussel (TmEqSigmaSubst A B g)
 
 tyEqSigma : Γ ⊢ A → Γ ⊢ A ≡ⱼ C → Γ ◁ A ⊢ B ≡ⱼ D → Γ ⊢ Sigma A B ≡ⱼ Sigma C D
@@ -43,7 +44,7 @@ fiberEq A B a eq = tyEqSubst₂ B (section A a) (sectionEq A eq)
 -- The same square is used for dependent application and for the
 -- second component of a pair.
 fiberSubst : Γ ⊢ γ ⇒ Δ → Δ ⊢ A → Δ ◁ A ⊢ B → Δ ⊢ a ∷ A →
-  Γ ⊢ B [ lift γ ]ₑ [ idₛ ◀ a [ γ ]ₑ ]ₑ ≡ⱼ B [ idₛ ◀ a ]ₑ [ γ ]ₑ
+  Γ ⊢ B [ liftAt A γ ]ₑ [ idₛ ◀ a [ γ ]ₑ ]ₑ ≡ⱼ B [ idₛ ◀ a ]ₑ [ γ ]ₑ
 fiberSubst g A B a = let
     l = liftSb g A
     s = section (tySubst A g) (TmSubst a g)

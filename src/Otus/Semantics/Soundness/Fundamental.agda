@@ -7,20 +7,24 @@ import Otus.Syntax.Typed.Presupposition.Base as P
 open import Otus.Syntax.Typed.Presupposition.Erase
 open import Otus.Semantics.Soundness.Environment
 open import Otus.Semantics.Soundness.Conversion
+open import Otus.Semantics.Soundness.Rules.Nat
 open import Otus.Semantics.Soundness.Rules.Subst
 open import Otus.Semantics.Soundness.Rules.Universe
 open import Otus.Semantics.Soundness.Rules.Sigma
-open import Otus.Semantics.Soundness.Rules.Pi
 open import Otus.Semantics.Soundness.Rules.Id
 open import Otus.Semantics.Soundness.Rules.J
-open import Otus.Semantics.Soundness.Rules.Nat
+open import Otus.Semantics.Soundness.Rules.Bridge
+open import Otus.Semantics.Soundness.Rules.Pi
+
+open import Otus.Semantics.Soundness.Rules.Adjunction
 
 open Product
 
 private
   variable
+    π : Arrow _ _
     Γ Δ : Context
-    A B a b c X : Term
+    A B a b c X : Tm _
     γ δ : Substitution
 
   leftTm : Γ P.⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A
@@ -29,7 +33,7 @@ private
   leftSb : Γ P.⊢ γ ≡ⱼ δ ⇒ Δ → Γ ⊢ γ ⇒ Δ
   leftSb Γ⊢γ≡δ⇒Δ = proj₁ (sbEqWf (sbEqErase Γ⊢γ≡δ⇒Δ))
 
-  PiParts : Context → Type → Type → Set
+  PiParts : ∀ {ι s} → Context → Entry ι → Tm s → Set
   PiParts Γ A B = ValidType Γ A × ValidType (Γ ◁ A) B
 
 fundCtx : P.⊢ Γ → ValidCtx Γ
@@ -38,13 +42,13 @@ fundTerm : Γ P.⊢ a ∷ A → ValidTerm Γ a A
 fundSub : Γ P.⊢ γ ⇒ Δ → ValidSub Γ γ Δ
 
 private
-  -- Conversion can give a function its Pi type. Recover the domain and
+  -- Conversion can give a function its Π type. Recover the domain and
   -- codomain interpretations from the actual formation or equality premises.
-  assignedPi : Γ P.⊢ a ∷ Pi A B → PiParts Γ A B
-  formedPi : Γ P.⊢ Pi A B ∷ X → PiParts Γ A B
-  leftPi : Γ P.⊢ Pi A B ≡ⱼ a ∷ X → PiParts Γ A B
-  rightPi : Γ P.⊢ a ≡ⱼ Pi A B ∷ X → PiParts Γ A B
-  extPi : Γ P.⊢ γ ◀ Pi A B ⇒ Δ → PiParts Γ A B
+  assignedPi : Γ P.⊢ a ∷ Pi π A B → PiParts Γ A B
+  formedPi : Γ P.⊢ Pi π A B ∷ X → PiParts Γ A B
+  leftPi : Γ P.⊢ Pi π A B ≡ⱼ a ∷ X → PiParts Γ A B
+  rightPi : Γ P.⊢ a ≡ⱼ Pi π A B ∷ X → PiParts Γ A B
+  extPi : Γ P.⊢ γ ◀ Pi object A B ⇒ Δ → PiParts Γ A B
   fundEq : Γ P.⊢ a ≡ⱼ b ∷ A → ValidTerm Γ a A
   fundSbEq : Γ P.⊢ γ ≡ⱼ δ ⇒ Δ → ValidSub Γ γ Δ
 
@@ -68,7 +72,7 @@ fundTerm tm with tm
 ...| P.TmLam Γ⊢A Γ◁A⊢b∷B =
   lamTerm (tyErase Γ⊢A) (tmErase Γ◁A⊢b∷B) (fundType Γ⊢A) (fundTerm Γ◁A⊢b∷B)
 -- The application rule needs the codomain in Γ ◁ A. assignedPi recovers
--- it even when conversion gave f its Pi type.
+-- it even when conversion gave f its Π type.
 ...| P.TmApp Γ⊢f∷PiAB Γ⊢a∷A =
   appTerm
     (tmErase Γ⊢f∷PiAB)
@@ -99,6 +103,16 @@ fundTerm tm with tm
   natElimTerm
     (tyErase Γ◁ℕ⊢A) (tmErase Γ⊢a∷A[id◀Z]) (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (tmErase Γ⊢c∷Nat)
     (fundType Γ◁ℕ⊢A) (fundTerm Γ⊢a∷A[id◀Z]) (fundTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (fundTerm Γ⊢c∷Nat)
+...| P.TmLiftT X = liftTerm (tmErase X) (fundTerm X)
+...| P.TmQuote t = quotationTerm (tmErase t) (fundTerm t)
+...| P.TmSplice X a = spliceTerm (tyErase X) (tmErase a) (fundType X) (fundTerm a)
+...| P.TmU X = uTerm (tmErase X) (fundTerm X)
+...| P.TmThunk t = thunkTerm (tmErase t) (fundTerm t)
+...| P.TmForce X a = forceTerm (tyErase X) (tmErase a) (fundType X) (fundTerm a)
+...| P.TmFree A = freeTerm (tmErase A) (fundTerm A)
+...| P.TmRet a = retTerm (tmErase a) (fundTerm a)
+...| P.TmBind A X t k = bindTerm (tyErase A) (tyErase X) (tmErase t) (tmErase k)
+  (fundType A) (fundType X) (fundTerm t) (fundTerm k)
 ...| P.TmSubst Δ⊢a∷A Γ⊢γ⇒Δ =
   fundTmSubst Δ⊢a∷A Γ⊢γ⇒Δ
 ...| P.TmUniv {u = u} _ = universeTerm u
@@ -125,22 +139,24 @@ fundTmSubst Δ⊢a∷A Γ⊢γ⇒Δ =
 fundSbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
   subComp (sbErase Δ⊢δ⇒Ξ) (sbErase Γ⊢γ⇒Δ) (fundSub Δ⊢δ⇒Ξ) (fundSub Γ⊢γ⇒Δ)
 
--- assignedPi : Γ P.⊢ a ∷ Pi A B → PiParts Γ A B
+-- assignedPi : Γ P.⊢ a ∷ Pi π A B → PiParts Γ A B
 assignedPi (P.TmFst₁ (P.tyJdg _ A) _) = formedPi A
 assignedPi (P.TmFst (P.tyJdg _ A) _ _) = formedPi A
+assignedPi (P.TmSplice (P.tyJdg _ A) _) = formedPi A
+assignedPi (P.TmForce (P.tyJdg _ X) _) = formedPi X
+assignedPi (P.TmBind _ (P.tyJdg _ X) _ _) = formedPi X
 assignedPi (P.TmLam Γ⊢A Γ◁A⊢b∷B) = fundType Γ⊢A , typeOf (fundTerm Γ◁A⊢b∷B)
 assignedPi (P.TmTyConv _ (P.tyEqJdg _ Γ⊢T≡PiAB∈u)) = rightPi Γ⊢T≡PiAB∈u
 
--- formedPi : Γ P.⊢ Pi A B ∷ X → PiParts Γ A B
+-- formedPi : Γ P.⊢ Pi π A B ∷ X → PiParts Γ A B
 formedPi (P.TmPi Γ⊢A∈u₁ Γ◁A⊢B∈u₂) = decode (fundTerm Γ⊢A∈u₁) , decode (fundTerm Γ◁A⊢B∈u₂)
 formedPi (P.TmCum Γ⊢PiAB∈u) = formedPi Γ⊢PiAB∈u
 formedPi (P.TmTyConv Γ⊢PiAB∷T _) = formedPi Γ⊢PiAB∷T
 
--- extPi : Γ P.⊢ γ ◀ Pi A B ⇒ Δ → PiParts Γ A B
-extPi (P.SbExt _ _ Γ⊢PiAB∷Tγ) = formedPi Γ⊢PiAB∷Tγ
-extPi (P.SbConv Γ⊢γ⇒Δ₁ _) = extPi Γ⊢γ⇒Δ₁
+extPi (P.SbExt _ _ t) = formedPi t
+extPi (P.SbConv s _) = extPi s
 
--- leftPi : Γ P.⊢ Pi A B ≡ⱼ a ∷ X → PiParts Γ A B
+-- leftPi : Γ P.⊢ Pi π A B ≡ⱼ a ∷ X → PiParts Γ A B
 leftPi (P.TmEqSym Γ⊢b≡a∷A) = rightPi Γ⊢b≡a∷A
 leftPi (P.TmEqTrans Γ⊢a≡b∷A _) = leftPi Γ⊢a≡b∷A
 leftPi (P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂) = decode (fundEq Γ⊢A≡B∈u₁) , decode (fundEq Γ◁A⊢C≡D∈u₂)
@@ -150,10 +166,10 @@ leftPi (P.TmEqSig₁Eta _ p) = formedPi p
 leftPi (P.TmEqSigmaEta _ _ p) = formedPi p
 leftPi (P.TmEqPiEta Γ⊢f∷PiAB) = formedPi Γ⊢f∷PiAB
 
--- rightPi : Γ P.⊢ a ≡ⱼ Pi A B ∷ X → PiParts Γ A B
+-- rightPi : Γ P.⊢ a ≡ⱼ Pi π A B ∷ X → PiParts Γ A B
 rightPi (P.TmEqSym Γ⊢b≡a∷A) = leftPi Γ⊢b≡a∷A
 rightPi (P.TmEqTrans _ Γ⊢b≡c∷A) = rightPi Γ⊢b≡c∷A
--- The premise relates the codomains in Γ ◁ A. To use D as the right Pi
+-- The premise relates the codomains in Γ ◁ A. To use D as the right Π
 -- codomain, contextType moves its validity to Γ ◁ B using Γ ⊢ A ≡ⱼ B.
 rightPi (P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂) = let
     Γ⊢A≡B = tyEqRussel (tmEqErase Γ⊢A≡B∈u₁)
@@ -165,7 +181,6 @@ rightPi (P.TmEqPi _ Γ⊢A≡B∈u₁ Γ◁A⊢C≡D∈u₂) = let
 rightPi (P.TmEqCum Γ⊢A≡B∈u) = rightPi Γ⊢A≡B∈u
 rightPi (P.TmEqConv Γ⊢a≡b∷A _) = rightPi Γ⊢a≡b∷A
 rightPi (P.TmEqSubstId Γ⊢a∷A) = formedPi Γ⊢a∷A
-rightPi (P.TmEqSubstVarExt _ Γ⊢γ◀a⇒Δ) = extPi Γ⊢γ◀a⇒Δ
 rightPi (P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ) = let
     Δ⊢A , Δ◁A⊢B = piTyInversion (tyRussel (tmErase Δ⊢PiAB∈u))
     Δ⊨A , Δ◁A⊨B = formedPi Δ⊢PiAB∈u
@@ -173,11 +188,14 @@ rightPi (P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ) = let
     Γ⊨γ⇒Δ = fundSub Γ⊢γ⇒Δ
   in typeSub Δ⊢A Γ⊢γ⇒Δ′ Δ⊨A Γ⊨γ⇒Δ ,
      typeSub Δ◁A⊢B (liftSb Γ⊢γ⇒Δ′ Δ⊢A) Δ◁A⊨B (subLift Γ⊢γ⇒Δ′ Δ⊢A Γ⊨γ⇒Δ Δ⊨A)
-rightPi (P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) = formedPi Γ⊢a∷A[id◀Z]
+rightPi {π = object} (P.TmEqSubstVarExt _ g) = extPi g
 rightPi (P.TmEqFst₁Beta a) = formedPi a
 rightPi (P.TmEqFstBeta _ _ a _) = formedPi a
 rightPi (P.TmEqSndBeta _ _ _ b) = formedPi b
+rightPi (P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) = formedPi Γ⊢a∷A[id◀Z]
+rightPi (P.TmEqSpliceBeta r) = formedPi r
 rightPi (P.TmEqIdBeta _ _ _ d) = formedPi d
+rightPi (P.TmEqForceBeta t) = formedPi t
 
 -- fundEq : Γ P.⊢ a ≡ⱼ b ∷ A → ValidTerm Γ a A
 fundEq tmEq with tmEq
@@ -215,6 +233,17 @@ fundEq tmEq with tmEq
   natElimTerm
     (tyErase Γ◁ℕ⊢A₁) (leftTm Γ⊢a₁≡a₂∷A₁[id◀Z]) (leftTm Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]) (leftTm Γ⊢c₁≡c₂∷Nat)
     (fundType Γ◁ℕ⊢A₁) (fundEq Γ⊢a₁≡a₂∷A₁[id◀Z]) (fundEq Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]) (fundEq Γ⊢c₁≡c₂∷Nat)
+...| P.TmEqLiftT X = liftTerm (leftTm X) (fundEq X)
+...| P.TmEqQuote t = quotationTerm (leftTm t) (fundEq t)
+...| P.TmEqSplice X a = spliceTerm (tyErase X) (leftTm a) (fundType X) (fundEq a)
+...| P.TmEqU X = uTerm (leftTm X) (fundEq X)
+...| P.TmEqThunk t = thunkTerm (leftTm t) (fundEq t)
+...| P.TmEqForce X a = forceTerm (tyErase X) (leftTm a) (fundType X) (fundEq a)
+...| P.TmEqFree A = freeTerm (leftTm A) (fundEq A)
+...| P.TmEqRet a = retTerm (leftTm a) (fundEq a)
+...| P.TmEqBind (P.tyEqJdg _ A) (P.tyEqJdg _ X) t k =
+  bindTerm (tyRussel (leftTm A)) (tyRussel (leftTm X)) (leftTm t) (leftTm k)
+    (decode (fundEq A)) (decode (fundEq X)) (fundEq t) (fundEq k)
 ...| P.TmEqSubst Δ⊢a≡b∷A Γ⊢γ₁≡γ₂⇒Δ =
   termSub (leftTm Δ⊢a≡b∷A) (leftSb Γ⊢γ₁≡γ₂⇒Δ) (fundEq Δ⊢a≡b∷A) (fundSbEq Γ⊢γ₁≡γ₂⇒Δ)
 ...| P.TmEqCum Γ⊢A≡B∈u = cumTerm (fundEq Γ⊢A≡B∈u)
@@ -275,6 +304,28 @@ fundEq tmEq with tmEq
     (fundTmSubst Δ⊢Sa∷Nat Γ⊢γ⇒Δ)
 ...| P.TmEqNatElimSubst Δ⊢elim∷Ac Γ⊢γ⇒Δ =
   fundTmSubst Δ⊢elim∷Ac Γ⊢γ⇒Δ
+...| P.TmEqLiftTSubst X g = convertTerm (tyEqUSubst (sbErase g))
+  (termSub (TmLiftT (tmErase X)) (sbErase g) (liftTerm (tmErase X) (fundTerm X)) (fundSub g))
+...| P.TmEqQuoteSubst t g =
+  termSub (TmQuote (tmErase t)) (sbErase g) (quotationTerm (tmErase t) (fundTerm t)) (fundSub g)
+...| P.TmEqSpliceSubst X a g = let
+    v = spliceTerm (tyErase X) (tmErase a) (fundType X) (fundTerm a)
+  in termSub (TmSplice (tyErase X) (tmErase a)) (sbErase g) v (fundSub g)
+...| P.TmEqThunkTySubst X g = convertTerm (tyEqUSubst (sbErase g))
+  (termSub (TmU (tmErase X)) (sbErase g) (uTerm (tmErase X) (fundTerm X)) (fundSub g))
+...| P.TmEqThunkSubst t g =
+  termSub (TmThunk (tmErase t)) (sbErase g) (thunkTerm (tmErase t) (fundTerm t)) (fundSub g)
+...| P.TmEqForceSubst X a g = let
+    v = forceTerm (tyErase X) (tmErase a) (fundType X) (fundTerm a)
+  in termSub (TmForce (tyErase X) (tmErase a)) (sbErase g) v (fundSub g)
+...| P.TmEqFreeSubst A g = convertTerm (tyEqUSubst (sbErase g))
+  (termSub (TmFree (tmErase A)) (sbErase g) (freeTerm (tmErase A) (fundTerm A)) (fundSub g))
+...| P.TmEqRetSubst a g =
+  termSub (TmRet (tmErase a)) (sbErase g) (retTerm (tmErase a) (fundTerm a)) (fundSub g)
+...| P.TmEqBindSubst A X t k g = let
+    v = bindTerm (tyErase A) (tyErase X) (tmErase t) (tmErase k)
+          (fundType A) (fundType X) (fundTerm t) (fundTerm k)
+  in termSub (TmBind (tyErase A) (tyErase X) (tmErase t) (tmErase k)) (sbErase g) v (fundSub g)
 ...| Γ⊢aδγ≡a[δ∘γ]@(P.TmEqSubstSubst Ξ⊢a∷A Δ⊢δ⇒Ξ Γ⊢γ⇒Δ) = let
     Γ⊢δ∘γ⇒Ξ = SbComp (sbErase Δ⊢δ⇒Ξ) (sbErase Γ⊢γ⇒Δ)
     Γ⊨a[δ∘γ] = termSub (tmErase Ξ⊢a∷A) Γ⊢δ∘γ⇒Ξ (fundTerm Ξ⊢a∷A) (fundSbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ)
@@ -300,7 +351,12 @@ fundEq tmEq with tmEq
   natElimTerm
     (tyErase Γ◁ℕ⊢A) (tmErase Γ⊢a∷A[id◀Z]) (tmErase Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (TmSucc (tmErase Γ⊢c∷Nat))
     (fundType Γ◁ℕ⊢A) (fundTerm Γ⊢a∷A[id◀Z]) (fundTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (succTerm (tmErase Γ⊢c∷Nat) (fundTerm Γ⊢c∷Nat))
--- Π-η
+...| eq@(P.TmEqSpliceBeta r) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm r)
+...| eq@(P.TmEqForceBeta t) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm t)
+...| P.TmEqBindBeta A X a k =
+  bindTerm (tyErase A) (tyErase X) (TmRet (tmErase a)) (tmErase k)
+    (fundType A) (fundType X) (retTerm (tmErase a) (fundTerm a)) (fundTerm k)
+...| P.TmEqUEta _ a = fundTerm a
 ...| P.TmEqPiEta Γ⊢f∷PiAB = fundTerm Γ⊢f∷PiAB
 
 -- fundSbEq : Γ P.⊢ γ ≡ⱼ δ ⇒ Δ → ValidSub Γ γ Δ

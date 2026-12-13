@@ -12,12 +12,12 @@ private
   variable
     u u₁ u₂ : Universe
     Γ Δ  : Context
-    A B : Type
-    a b : Term
+    A B : Tm _
+    a b : Tm _
     γ : Substitution
-    
+
 ctxExtInversion : ⊢ Γ ◁ A → ⊢ Γ × Γ ⊢ A
 ctxExtInversion (CExt ⊢Γ Γ⊢A) = ⊢Γ , Γ⊢A
 
 univOf : Γ ⊢ A ∷ Univ u → Universe
-univOf {_} {_} {u} _ = u
+univOf {u = u} _ = u

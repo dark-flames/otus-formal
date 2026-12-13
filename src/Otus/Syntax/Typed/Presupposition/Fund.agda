@@ -17,14 +17,13 @@ open Product
 private
   variable
     Γ Δ : Context
-    A B : Type
-    a b : Term
+    A B : Tm _
+    a b : Tm _
     γ γ₁ γ₂  : Substitution
 
-
-ctxFund : T.⊢ Γ → ⊢ Γ 
-tyFund  : Γ T.⊢ A → Γ ⊢ A 
-tmFund  : Γ T.⊢ a ∷ A → Γ ⊢ a ∷ A 
+ctxFund : T.⊢ Γ → ⊢ Γ
+tyFund  : Γ T.⊢ A → Γ ⊢ A
+tmFund  : Γ T.⊢ a ∷ A → Γ ⊢ a ∷ A
 sbFund  : Γ T.⊢ γ ⇒ Δ → Γ ⊢ γ ⇒ Δ
 
 tyEqFund  : Γ T.⊢ A ≡ⱼ B → Γ ⊢ A ≡ⱼ B
@@ -55,6 +54,27 @@ tmFund tm with tm
 ...| T.TmApp Γ⊢f∷PiAB Γ⊢a∷A = TmApp (tmFund Γ⊢f∷PiAB) (tmFund Γ⊢a∷A)
 ...| T.TmSig₀ Γ = TmSig₀ (ctxFund Γ)
 ...| T.TmTuple₀ Γ = TmTuple₀ (ctxFund Γ)
+...| T.TmId Γ⊢A Γ⊢a Γ⊢b = TmId (tmFund Γ⊢A) (tmFund Γ⊢a) (tmFund Γ⊢b)
+...| T.TmRefl Γ⊢a = TmRefl (tmFund Γ⊢a)
+...| T.TmJ A a b P d p =
+  TmJ (tmFund A) (tmFund a) (tmFund b) (tmFund P) (tmFund d) (tmFund p)
+...| T.TmNat ⊢Γ = TmNat (ctxFund ⊢Γ)
+...| T.TmZero ⊢Γ = TmZero (ctxFund ⊢Γ)
+...| T.TmSucc Γ⊢a∷ℕ = TmSucc (tmFund Γ⊢a∷ℕ)
+...| T.TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷ℕ =
+  TmNatElim (tyFund Γ◁ℕ⊢A)
+            (tmFund Γ⊢a∷A[id◀Z])
+            (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+            (tmFund Γ⊢c∷ℕ)
+...| T.TmLiftT p = TmLiftT (tmFund p)
+...| T.TmQuote p = TmQuote (tmFund p)
+...| T.TmSplice p q = TmSplice (tyFund p) (tmFund q)
+...| T.TmU p = TmU (tmFund p)
+...| T.TmThunk p = TmThunk (tmFund p)
+...| T.TmForce p q = TmForce (tyFund p) (tmFund q)
+...| T.TmFree p = TmFree (tmFund p)
+...| T.TmRet p = TmRet (tmFund p)
+...| T.TmBind p q r u = TmBind (tyFund p) (tyFund q) (tmFund r) (tmFund u)
 ...| T.TmSig₁ A = TmSig₁ (tmFund A)
 ...| T.TmTuple₁ a = TmTuple₁ (tmFund a)
 ...| T.TmFst₁ A p = TmFst₁ (tyFund A) (tmFund p)
@@ -63,18 +83,6 @@ tmFund tm with tm
 ...| T.TmPair A B a b = TmPair (tyFund A) (tyFund B) (tmFund a) (tmFund b)
 ...| T.TmFst A B p = TmFst (tyFund A) (tyFund B) (tmFund p)
 ...| T.TmSnd A B p = TmSnd (tyFund A) (tyFund B) (tmFund p)
-...| T.TmId Γ⊢A Γ⊢a Γ⊢b = TmId (tmFund Γ⊢A) (tmFund Γ⊢a) (tmFund Γ⊢b)
-...| T.TmRefl Γ⊢a = TmRefl (tmFund Γ⊢a)
-...| T.TmJ A a b P d p =
-  TmJ (tmFund A) (tmFund a) (tmFund b) (tmFund P) (tmFund d) (tmFund p)
-...| T.TmNat ⊢Γ = TmNat (ctxFund ⊢Γ)
-...| T.TmZero ⊢Γ = TmZero (ctxFund ⊢Γ)
-...| T.TmSucc Γ⊢a∷ℕ = TmSucc (tmFund Γ⊢a∷ℕ)
-...| T.TmNatElim Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷ℕ = 
-  TmNatElim (tyFund Γ◁ℕ⊢A)
-            (tmFund Γ⊢a∷A[id◀Z])
-            (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
-            (tmFund Γ⊢c∷ℕ)
 ...| T.TmSubst Δ⊢a∷A Γ⊢γ⇒Δ = TmSubst (tmFund Δ⊢a∷A) (sbFund Γ⊢γ⇒Δ)
 ...| T.TmUniv ⊢Γ = TmUniv (ctxFund ⊢Γ)
 ...| T.TmCum Γ⊢A∈u = TmCum (tmFund Γ⊢A∈u)
@@ -114,14 +122,6 @@ tmEqFund eq with eq
     _ , Γ⊢A = ctxExtInversion (tmEqWfCtx Γ◁A⊢C≡D∷U')
   in TmEqPi Γ⊢A Γ⊢A≡B∷U' Γ◁A⊢C≡D∷U'
 ...| T.TmEqApp Γ⊢PiAB Γ⊢f≡g∷PiAB Γ⊢a≡b∷A = TmEqApp (tyFund Γ⊢PiAB) (tmEqFund Γ⊢f≡g∷PiAB) (tmEqFund Γ⊢a≡b∷A)
-...| T.TmEqSig₁ A = TmEqSig₁ (tmEqFund A)
-...| T.TmEqTuple₁ a = TmEqTuple₁ (tmEqFund a)
-...| T.TmEqFst₁ A p = TmEqFst₁ (tyFund A) (tmEqFund p)
-...| T.TmEqSnd₁ A p = TmEqSnd₁ (tyFund A) (tmEqFund p)
-...| T.TmEqSigma A dom cod = TmEqSigma (tyFund A) (tmEqFund dom) (tmEqFund cod)
-...| T.TmEqPair A B a b = TmEqPair (tyFund A) (tyFund B) (tmEqFund a) (tmEqFund b)
-...| T.TmEqFst A B p = TmEqFst (tyFund A) (tyFund B) (tmEqFund p)
-...| T.TmEqSnd A B p = TmEqSnd (tyFund A) (tyFund B) (tmEqFund p)
 ...| T.TmEqId A≡B a≡a′ b≡b′ = TmEqId (tmEqFund A≡B) (tmEqFund a≡a′) (tmEqFund b≡b′)
 ...| T.TmEqJ A a b P d p =
   TmEqJ (tmEqFund A) (tmEqFund a) (tmEqFund b) (tmEqFund P) (tmEqFund d) (tmEqFund p)
@@ -131,6 +131,47 @@ tmEqFund eq with eq
     step = tmEqFund Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]
     _ , Γ◁ℕ⊢A₁ = ctxExtInversion (tmEqWfCtx step)
   in TmEqNatElim Γ◁ℕ⊢A₁ Γ◁ℕ⊢A₁≡A₂' (tmEqFund Γ⊢a₁≡a₂∷A₁[id◀Z]) step (tmEqFund Γ⊢c₁≡c₂∷Nat)
+...| T.TmEqLiftT p = TmEqLiftT (tmEqFund p)
+...| T.TmEqQuote p = TmEqQuote (tmEqFund p)
+...| T.TmEqSplice p q = TmEqSplice (tyFund p) (tmEqFund q)
+...| T.TmEqU p = TmEqU (tmEqFund p)
+...| T.TmEqThunk p = TmEqThunk (tmEqFund p)
+...| T.TmEqForce p q = TmEqForce (tyFund p) (tmEqFund q)
+...| T.TmEqFree p = TmEqFree (tmEqFund p)
+...| T.TmEqRet p = TmEqRet (tmEqFund p)
+...| T.TmEqBind p q r u = TmEqBind (tyEqFund p) (tyEqFund q) (tmEqFund r) (tmEqFund u)
+...| T.TmEqIdSubst Δ⊢A Δ⊢a Δ⊢b Γ⊢γ =
+  TmEqIdSubst (tmFund Δ⊢A) (tmFund Δ⊢a) (tmFund Δ⊢b) (sbFund Γ⊢γ)
+...| T.TmEqReflSubst Δ⊢a Γ⊢γ = TmEqReflSubst (tmFund Δ⊢a) (sbFund Γ⊢γ)
+...| T.TmEqJSubst t s = TmEqJSubst (tmFund t) (sbFund s)
+...| T.TmEqNatSubst Γ⊢γ⇒Δ = TmEqNatSubst (sbFund Γ⊢γ⇒Δ)
+...| T.TmEqZeroSubst Γ⊢γ⇒Δ = TmEqZeroSubst (sbFund Γ⊢γ⇒Δ)
+...| T.TmEqSuccSubst Δ⊢Succa∷Nat Γ⊢γ⇒Δ = TmEqSuccSubst (tmFund Δ⊢Succa∷Nat) (sbFund Γ⊢γ⇒Δ)
+...| T.TmEqNatElimSubst Δ⊢NatElim∷A[id◀c] Γ⊢γ⇒Δ = TmEqNatElimSubst (tmFund Δ⊢NatElim∷A[id◀c]) (sbFund Γ⊢γ⇒Δ)
+...| T.TmEqLiftTSubst p q = TmEqLiftTSubst (tmFund p) (sbFund q)
+...| T.TmEqQuoteSubst p q = TmEqQuoteSubst (tmFund p) (sbFund q)
+...| T.TmEqSpliceSubst p q r = TmEqSpliceSubst (tyFund p) (tmFund q) (sbFund r)
+...| T.TmEqThunkTySubst p q = TmEqThunkTySubst (tmFund p) (sbFund q)
+...| T.TmEqThunkSubst p q = TmEqThunkSubst (tmFund p) (sbFund q)
+...| T.TmEqForceSubst p q r = TmEqForceSubst (tyFund p) (tmFund q) (sbFund r)
+...| T.TmEqFreeSubst p q = TmEqFreeSubst (tmFund p) (sbFund q)
+...| T.TmEqRetSubst p q = TmEqRetSubst (tmFund p) (sbFund q)
+...| T.TmEqBindSubst p q r u v = TmEqBindSubst (tyFund p) (tyFund q) (tmFund r) (tmFund u) (sbFund v)
+...| T.TmEqIdBeta A a P d = TmEqIdBeta (tmFund A) (tmFund a) (tmFund P) (tmFund d)
+...| T.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = TmEqNatElimZero (tyFund Γ◁ℕ⊢A) (tmFund Γ⊢a∷A[id◀Z]) (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
+...| T.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷ℕ = TmEqNatElimSucc (tyFund Γ◁ℕ⊢A) (tmFund Γ⊢a∷A[id◀Z]) (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (tmFund Γ⊢c∷ℕ)
+...| T.TmEqSpliceBeta p = TmEqSpliceBeta (tmFund p)
+...| T.TmEqForceBeta p = TmEqForceBeta (tmFund p)
+...| T.TmEqBindBeta p q r u = TmEqBindBeta (tyFund p) (tyFund q) (tmFund r) (tmFund u)
+...| T.TmEqUEta p q = TmEqUEta (tyFund p) (tmFund q)
+...| T.TmEqSig₁ A = TmEqSig₁ (tmEqFund A)
+...| T.TmEqTuple₁ a = TmEqTuple₁ (tmEqFund a)
+...| T.TmEqFst₁ A p = TmEqFst₁ (tyFund A) (tmEqFund p)
+...| T.TmEqSnd₁ A p = TmEqSnd₁ (tyFund A) (tmEqFund p)
+...| T.TmEqSigma A dom cod = TmEqSigma (tyFund A) (tmEqFund dom) (tmEqFund cod)
+...| T.TmEqPair A B a b = TmEqPair (tyFund A) (tyFund B) (tmEqFund a) (tmEqFund b)
+...| T.TmEqFst A B p = TmEqFst (tyFund A) (tyFund B) (tmEqFund p)
+...| T.TmEqSnd A B p = TmEqSnd (tyFund A) (tyFund B) (tmEqFund p)
 ...| T.TmEqSubst Δ⊢a≡b∷A Γ⊢γ₁≡γ₂⇒Δ = TmEqSubst (tmEqFund Δ⊢a≡b∷A) (sbEqFund Γ⊢γ₁≡γ₂⇒Δ)
 ...| T.TmEqCum Γ⊢A≡B∷U = TmEqCum (tmEqFund Γ⊢A≡B∷U)
 ...| T.TmEqConv Γ⊢a≡b∷A Γ⊢A≡B = TmEqConv (tmEqFund Γ⊢a≡b∷A) (tyEqFund Γ⊢A≡B)
@@ -151,14 +192,6 @@ tmEqFund eq with eq
 ...| T.TmEqFstSubst A B p g = TmEqFstSubst (tyFund A) (tyFund B) (tmFund p) (sbFund g)
 ...| T.TmEqSnd₁Subst A p g = TmEqSnd₁Subst (tyFund A) (tmFund p) (sbFund g)
 ...| T.TmEqSndSubst A B p g = TmEqSndSubst (tyFund A) (tyFund B) (tmFund p) (sbFund g)
-...| T.TmEqIdSubst Δ⊢A Δ⊢a Δ⊢b Γ⊢γ =
-  TmEqIdSubst (tmFund Δ⊢A) (tmFund Δ⊢a) (tmFund Δ⊢b) (sbFund Γ⊢γ)
-...| T.TmEqReflSubst Δ⊢a Γ⊢γ = TmEqReflSubst (tmFund Δ⊢a) (sbFund Γ⊢γ)
-...| T.TmEqJSubst t s = TmEqJSubst (tmFund t) (sbFund s)
-...| T.TmEqNatSubst Γ⊢γ⇒Δ = TmEqNatSubst (sbFund Γ⊢γ⇒Δ)
-...| T.TmEqZeroSubst Γ⊢γ⇒Δ = TmEqZeroSubst (sbFund Γ⊢γ⇒Δ)
-...| T.TmEqSuccSubst Δ⊢Succa∷Nat Γ⊢γ⇒Δ = TmEqSuccSubst (tmFund Δ⊢Succa∷Nat) (sbFund Γ⊢γ⇒Δ)
-...| T.TmEqNatElimSubst Δ⊢NatElim∷A[id◀c] Γ⊢γ⇒Δ = TmEqNatElimSubst (tmFund Δ⊢NatElim∷A[id◀c]) (sbFund Γ⊢γ⇒Δ)
 ...| T.TmEqSubstSubst Ξ⊢a∷A Δ⊢δ⇒Ξ Γ⊢γ⇒Δ = TmEqSubstSubst (tmFund Ξ⊢a∷A) (sbFund Δ⊢δ⇒Ξ) (sbFund Γ⊢γ⇒Δ)
 ...| T.TmEqUSubst Γ⊢γ⇒Δ = TmEqUSubst (sbFund Γ⊢γ⇒Δ)
 -- β rules
@@ -167,9 +200,6 @@ tmEqFund eq with eq
 ...| T.TmEqSnd₁Beta a = TmEqSnd₁Beta (tmFund a)
 ...| T.TmEqFstBeta A B a b = TmEqFstBeta (tyFund A) (tyFund B) (tmFund a) (tmFund b)
 ...| T.TmEqSndBeta A B a b = TmEqSndBeta (tyFund A) (tyFund B) (tmFund a) (tmFund b)
-...| T.TmEqIdBeta A a P d = TmEqIdBeta (tmFund A) (tmFund a) (tmFund P) (tmFund d)
-...| T.TmEqNatElimZero Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] = TmEqNatElimZero (tyFund Γ◁ℕ⊢A) (tmFund Γ⊢a∷A[id◀Z]) (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
-...| T.TmEqNatElimSucc Γ◁ℕ⊢A Γ⊢a∷A[id◀Z] Γ◁ℕ◁A⊢b∷A[drop2◀SVar1] Γ⊢c∷ℕ = TmEqNatElimSucc (tyFund Γ◁ℕ⊢A) (tmFund Γ⊢a∷A[id◀Z]) (tmFund Γ◁ℕ◁A⊢b∷A[drop2◀SVar1]) (tmFund Γ⊢c∷ℕ)
 -- Π-η
 ...| T.TmEqSig₁Eta A p = TmEqSig₁Eta (tyFund A) (tmFund p)
 ...| T.TmEqSigmaEta A B p = TmEqSigmaEta (tyFund A) (tyFund B) (tmFund p)

@@ -6,11 +6,10 @@ open import Otus.Syntax.Untyped
 open import Otus.Syntax.Typed.Base
 open import Otus.Syntax.Typed.Properties.Presupposition
 
-
 private
   variable
     Γ : Context
-    A B : Term
+    A B : Tm _
 
 {-
 - Properties independent of context conversion

@@ -7,14 +7,14 @@ open import Otus.Syntax.Typed.Base
 open import Otus.Syntax.Typed.Properties.Presupposition
 open import Otus.Syntax.Typed.Properties.Utils.Type
 
-
 private
   variable
+    π : Arrow _ _
     l₁ l₂ : Universe
     x : ℕ
     Γ Δ : Context
     γ γ₁ γ₂ δ δ₁ δ₂ : Substitution
-    A B C D a b : Term
+    A B C D a b : Tm _
 
 tmTyConv : Γ ⊢ a  ∷ A → Γ ⊢ A ≡ⱼ B
     → Γ ⊢ a ∷ B
@@ -25,11 +25,11 @@ tmTyConv' : Γ ⊢ b ∷ B → Γ ⊢ A ≡ⱼ B
 tmTyConv' Γ⊢b∷B Γ⊢A≡B = TmTyConv Γ⊢b∷B (tyEqSym Γ⊢A≡B)
 
 tmEqPi₁ : Γ ⊢ A → Γ ⊢ A ≡ⱼ B ∷ Univ l₁ → Γ ◁ A ⊢ C ∷ Univ l₂
-    → Γ ⊢ Pi A C ≡ⱼ Pi B C ∷ Univ (l₁ ⊔ᵤ l₂)
+    → Γ ⊢ Pi π A C ≡ⱼ Pi π B C ∷ Univ (l₁ ⊔ᵤ l₂)
 tmEqPi₁ Γ⊢A Γ⊢A≡B∷Ul₁ Γ◁A⊢C∷Ul₂ = TmEqPi Γ⊢A≡B∷Ul₁ (tmEqRefl Γ◁A⊢C∷Ul₂)
 
 tmEqPi₂ : Γ ⊢ A ∷ Univ l₁ → Γ ◁ A ⊢ C ≡ⱼ D ∷ Univ l₂
-    → Γ ⊢ Pi A C ≡ⱼ Pi A D ∷ Univ (l₁ ⊔ᵤ l₂)
+    → Γ ⊢ Pi π A C ≡ⱼ Pi π A D ∷ Univ (l₁ ⊔ᵤ l₂)
 tmEqPi₂ Γ⊢A∷Ul₁ Γ◁A⊢C≡D∷Ul₂ = TmEqPi (tmEqRefl Γ⊢A∷Ul₁) Γ◁A⊢C≡D∷Ul₂
 
 tmEqSubst₁ : Δ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ γ ⇒ Δ
@@ -47,4 +47,3 @@ tmEqConv = TmEqConv
 tmEqConv' : Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ B ≡ⱼ A
         → Γ ⊢ a ≡ⱼ b ∷ B
 tmEqConv' Γ⊢a≡b∷A Γ⊢B≡A = TmEqConv Γ⊢a≡b∷A (tyEqSym Γ⊢B≡A)
-

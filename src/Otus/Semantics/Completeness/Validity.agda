@@ -17,12 +17,13 @@ open Related
 
 private
   variable
+    s : Sort
     Γ Δ Ξ : Context
     ρ θ ξ : Env
-    A B C a b c : Term
+    A B C a b c : Tm _
     γ δ : Substitution
     u u′ : Universe
-    v w : Value
+    v w : Dom _
 
 -- Evaluate the left expression in ρ and the right one in θ. The index u
 -- fixes the universe in which their types are compared.
@@ -30,13 +31,13 @@ infix 4 TypesAt TermsAt
 syntax TypesAt u ρ θ A B = ρ ∣ θ ⊨[ u ] A ≡ B
 syntax TermsAt u ρ θ a b A = ρ ∣ θ ⊨[ u ] a ≡ b ∷ A
 
-TypesAt : Universe → Env → Env → Type → Type → Set
+TypesAt : ∀ {s} → Universe → Env → Env → Tm s → Tm s → Set
 TypesAt u ρ θ A B = Related (⟦ A ⟧ ρ ⇝_) (⟦ B ⟧ θ ⇝_) (PERUniv u)
 
-pack : ∀ {u ρ θ A B} → ρ ∣ θ ⊨[ u ] A ≡ B → ρ ∣ θ ⊨ A ≡ B
-pack {u} (related l r p) = related l r (typeEq u p)
+pack : ∀ {s u ρ θ} {A B : Tm s} → ρ ∣ θ ⊨[ u ] A ≡ B → ρ ∣ θ ⊨ A ≡ B
+pack {u = u} (related l r p) = related l r (typeEq u p)
 
-record TermsAt (u : Universe) (ρ θ : Env) (a b A : Term) : Set where
+record TermsAt {s : Sort} (u : Universe) (ρ θ : Env) (a b A : Tm s) : Set where
   constructor atType
   field
     -- A can evaluate to different values in ρ and θ. Their relation
@@ -48,10 +49,10 @@ open TermsAt public
 
 infix 4 _⊨_≡_ _⊨_≡_∷_ _⊨_≡_⇒_ ⊨_≡_
 
-_⊨_≡_ : Context → Type → Type → Set
+_⊨_≡_ : ∀ {s} → Context → Tm s → Tm s → Set
 Γ ⊨ A ≡ B = Σ[ u ∈ Universe ] (∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ∣ θ ⊨[ u ] A ≡ B)
 
-_⊨_≡_∷_ : Context → Term → Term → Type → Set
+_⊨_≡_∷_ : ∀ {s} → Context → Tm s → Tm s → Tm s → Set
 Γ ⊨ a ≡ b ∷ A = Σ[ u ∈ Universe ] (∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ∣ θ ⊨[ u ] a ≡ b ∷ A)
 
 _⊨_≡_⇒_ : Context → Substitution → Substitution → Context → Set
@@ -68,22 +69,22 @@ infix 4 ⊨_
 pattern ctxValid ρ x ↑Γ⇝ρ ∥ρ∥≡x ρ~ρ = ρ , x , ↑Γ⇝ρ , ∥ρ∥≡x , ρ~ρ
 
 -- Type interpretations are unique up to pointwise equivalence of their PERs.
-retypeₗ : ∀ {u ρ θ A B u′ C v w θ′} → (p : ρ ∣ θ ⊨[ u ] A ≡ B) (q : ρ ∣ θ′ ⊨[ u′ ] A ≡ C) →
+retypeₗ : ∀ {s u ρ θ u′ v w θ′} {A B C : Tm s} → (p : ρ ∣ θ ⊨[ u ] A ≡ B) (q : ρ ∣ θ′ ⊨[ u′ ] A ≡ C) →
   v ~ w ∈ᵣ At.El u (result p) → v ~ w ∈ᵣ At.El u′ (result q)
 retypeₗ p q = interpCoherentₗ (pack p) (pack q)
 
-retypeᵣ : ∀ {u ρ θ A B u′ C v w ρ′} → (p : ρ ∣ θ ⊨[ u ] A ≡ B) (q : ρ′ ∣ θ ⊨[ u′ ] C ≡ B) →
+retypeᵣ : ∀ {s u ρ θ u′ v w ρ′} {A B C : Tm s} → (p : ρ ∣ θ ⊨[ u ] A ≡ B) (q : ρ′ ∣ θ ⊨[ u′ ] C ≡ B) →
   v ~ w ∈ᵣ At.El u (result p) → v ~ w ∈ᵣ At.El u′ (result q)
 retypeᵣ p q = interpCoherentᵣ (pack p) (pack q)
 
-symTypes : ∀ {u ρ θ A B} → ρ ∣ θ ⊨[ u ] A ≡ B → θ ∣ ρ ⊨[ u ] B ≡ A
-symTypes {u} (related l r p) = related r l (UnivProperties.symTy u p)
+symTypes : ∀ {s u ρ θ} {A B : Tm s} → ρ ∣ θ ⊨[ u ] A ≡ B → θ ∣ ρ ⊨[ u ] B ≡ A
+symTypes {u = u} (related l r p) = related r l (UnivProperties.symTy u p)
 
 raiseAt : u ⊆ u′ → ρ ∣ θ ⊨[ u ] A ≡ B → ρ ∣ θ ⊨[ u′ ] A ≡ B
 raiseAt incl (related l r p) = related l r (raiseTypes incl p)
 
-transTypes : ∀ {u ρ θ A B ξ C} → ρ ∣ θ ⊨[ u ] A ≡ B → θ ∣ ξ ⊨[ u ] B ≡ C → ρ ∣ ξ ⊨[ u ] A ≡ C
-transTypes {u} p q with evalCong refl refl (runᵣ p) (runₗ q)
+transTypes : ∀ {s u ρ θ ξ} {A B C : Tm s} → ρ ∣ θ ⊨[ u ] A ≡ B → θ ∣ ξ ⊨[ u ] B ≡ C → ρ ∣ ξ ⊨[ u ] A ≡ C
+transTypes {u = u} p q with evalCong refl refl (runᵣ p) (runₗ q)
 ... | refl = related (runₗ p) (runᵣ q) (UnivProperties.transTy u (result p) (result q))
 
 leftTypes : (∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ∣ θ ⊨[ u ] A ≡ B) →
@@ -130,13 +131,13 @@ validConv (u , Γ⊨a≡b∷A) (u′ , Γ⊨A≡B) = u′ , λ ρ~θ → let
     v~w∈B = retypeᵣ Aρ~Bθ Bρ~Bθ (retypeₗ Aρ~Aθ Aρ~Bθ v~w)
   in atType Bρ~Bθ (related ⟦a⟧ρ⇝v ⟦b⟧θ⇝w v~w∈B)
 
-univTypes : ∀ u → ρ ∣ θ ⊨[ lsuc u ] Univ u ≡ Univ u
+univTypes : ∀ u → ρ ∣ θ ⊨[ lsuc u ] Univ {s} u ≡ Univ u
 univTypes (univ i) = related ETmUniv ETmUniv (U-in-U i)
 
-asTypes : ∀ {u′ ρ θ A B u} → ρ ∣ θ ⊨[ u′ ] A ≡ B ∷ Univ u → ρ ∣ θ ⊨[ u ] A ≡ B
+asTypes : ∀ {s u′ ρ θ u} {A B : Tm s} → ρ ∣ θ ⊨[ u′ ] A ≡ B ∷ Univ u → ρ ∣ θ ⊨[ u ] A ≡ B
 asTypes (atType (related ETmUniv ETmUniv p) (related l r eq)) = related l r (decodeUniv p eq)
 
-asTerms : ∀ {u ρ θ A B} → ρ ∣ θ ⊨[ u ] A ≡ B → ρ ∣ θ ⊨[ lsuc u ] A ≡ B ∷ Univ u
+asTerms : ∀ {s u ρ θ} {A B : Tm s} → ρ ∣ θ ⊨[ u ] A ≡ B → ρ ∣ θ ⊨[ lsuc u ] A ≡ B ∷ Univ u
 asTerms {u = univ i} (related l r eq) = atType (univTypes (univ i)) (related l r eq)
 
 validCtxExt : ⊨ Γ → Γ ⊨ A ≡ A → ⊨ (Γ ◁ A)
@@ -153,11 +154,11 @@ validCtxExt (ctxValid ρ x ↑Γ⇝ρ ∥ρ∥≡x ρ~ρ) (u , Γ⊨A) with Γ�
 --
 --    a ─── runₗ ──→ v ─── read at T ──→ c
 --                   ~                   ║
---    b ─── runᵣ ──→ w ─── read at U ──→ c
+--    b ─── runᵣ ──→ w ─── read at W′ ──→ c
 --
 -- The middle column uses the element relation selected by A~A.
 -- Readback.readTerm turns that relation into a single raw term c.
-complete : ⊨ Γ → Γ ⊨ a ≡ b ∷ A → Σ[ c ∈ Term ] (Γ ⊢ a ∷ A ⇓ c) × (Γ ⊢ b ∷ A ⇓ c)
+complete : ⊨ Γ → Γ ⊨ a ≡ b ∷ A → Σ[ c ∈ Tm _ ] (Γ ⊢ a ∷ A ⇓ c) × (Γ ⊢ b ∷ A ⇓ c)
 complete (ctxValid ρ x ↑Γ⇝ρ ∥ρ∥≡x ρ~ρ) (u , Γ⊨a≡b∷A) = let
     atType A~A a~b = Γ⊨a≡b∷A ρ~ρ
     c , ⌈v⌉≡c , ⌈w⌉≡c = Readback.readTerm u (result A~A) (result a~b) x

@@ -33,9 +33,9 @@ private
   variable
     Γ Δ Ξ : Context
     σ δ γ : Substitution
-    A B a b c : Term
+    A B a b c : Obj
     ρ : Env
-    v w i T : Value
+    v w i T : Object
 
 zeroTerm : ValidTerm Γ Zero Nat
 zeroTerm env = let s = envTyped env
@@ -43,15 +43,16 @@ zeroTerm env = let s = envTyped env
 
 succTerm : Γ ⊢ a ∷ Nat → ValidTerm Γ a Nat → ValidTerm Γ (Succ a) Nat
 succTerm a f env with f env
-... | instanceTm ETmNat run val = let
+... | instanceTm ETmNat run realizer = let
     s = envTyped env
-    v = atCode (Layer.PERUnivNat {i = 0}) val
+    v = atCode (Layer.PERUnivNat {i = 0}) realizer
     n = realSucc (TmEqSuccSubst (TmSucc a) s) (termData v)
-  in instanceTm ETmNat (ETmSucc run) (atNat (tyEqNatSubst s) n (PERSuc (coherentₗ (code val) (Layer.PERUnivNat {i = 0}) (member val))))
+    h = coherentₗ (code realizer) (Layer.PERUnivNat {i = 0}) (member realizer)
+  in instanceTm ETmNat (ETmSucc run) (atNat (tyEqNatSubst s) n (PERSuc h))
 
--- Lift a substitution through an arbitrary term and its computable realizer.
+-- Lift a substitution through an object term and its computable realizer.
 through : Δ ⊢ σ ⇒ Γ → Γ ⊢ A → Ξ ⊢ δ ⇒ Δ → GluedEnv Ξ Γ (σ ∘ δ) ρ →
-  ⟦ A ⟧ ρ ⇝ T → Realizer Ξ a (A [ σ ]ₑ [ δ ]ₑ) v T → GluedEnv Ξ (Γ ◁ A) (lift σ ∘ δ ◀ a) (ρ ++ v)
+  ⟦ A ⟧ ρ ⇝ T → Realizer Ξ a (A [ σ ]ₑ [ δ ]ₑ) v T → GluedEnv Ξ (Γ ◁ A) (lift 𝕠 σ ∘ δ ◀ a) (ρ ++ v)
 through s A d base ty a = let
     a′ = changeReal (tmEqRefl (typed (glued a))) (tyEqSubstSubst A s d) a
   in envChange (SbEqSym (liftPair s A d (typed (glued a)))) (envExtend base A ty a′)
@@ -60,7 +61,7 @@ baseWeak : Δ ⊢ σ ⇒ Γ → Ξ ⊢ δ ⇒ Δ → GluedEnv Ξ Γ (σ ∘ δ) 
   GluedEnv Ω Γ (σ ∘ (δ ∘ drop k)) ρ
 baseWeak s d env r = envChange (SbEqCompAssoc s d (wkSub r)) (envWeak env r)
 
-module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
+module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Obj}
   (Aty : Γ ◁ Nat ⊢ A) (zeroTy : Γ ⊢ z ∷ A [ idₛ ◀ Zero ]ₑ)
   (stepTy : Γ ◁ Nat ◁ A ⊢ b ∷ A [ drop 2 ◀ Succ (Var 1) ]ₑ)
   (motive : ValidType (Γ ◁ Nat) A) (baseCase : ValidTerm Γ z (A [ idₛ ◀ Zero ]ₑ))
@@ -70,9 +71,9 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
   s = envTyped env
   Γwf = sbWfCodomain s
   N = tyNat Γwf
-  D = A [ lift σ ]ₑ
+  D = A [ lift 𝕠 σ ]ₑ
   z′ = z [ σ ]ₑ
-  b′ = b [ lift (lift σ) ]ₑ
+  b′ = b [ lift 𝕠 (lift 𝕠 σ) ]ₑ
   liftS = liftSb s N
   lift²S = liftSb liftS Aty
 
@@ -89,10 +90,10 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
   zty = proj₁ (proj₂ distributed)
   bty = proj₂ (proj₂ distributed)
 
-  record Fiber (Ξ : Context) (X : Type) (w : Value) : Set where
+  record Fiber (Ξ : Context) (X : Obj) (w : Object) : Set where
     constructor fiber
     field
-      {value} : Value
+      {value} : Object
       {u} : Universe
       run : ⟦ A ⟧ ρ ++ w ⇝ value
       p : value ~ value ∈ ⟦Univ⟧ u
@@ -104,10 +105,10 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
   fiberChange eq (fiber ty p t) = fiber ty p (typeChange p eq t)
 
   natArg : Ξ ⊢ δ ⇒ Δ → GluedEnv Ξ Γ (σ ∘ δ) ρ → NatReal Ξ a w → w ~ w ∈ ⟦Nat⟧ →
-    GluedEnv Ξ (Γ ◁ Nat) (lift σ ∘ δ ◀ a) (ρ ++ w)
+    GluedEnv Ξ (Γ ◁ Nat) (lift 𝕠 σ ∘ δ ◀ a) (ρ ++ w)
   natArg d tail n h = through s N d tail ETmNat (atNat (tyEqTrans (tyEqSubst₁ (tyEqNatSubst s) d) (tyEqNatSubst d)) n h)
 
-  getFiber : Ξ ⊢ δ ⇒ Δ ◁ (Nat [ σ ]ₑ) → GluedEnv Ξ (Γ ◁ Nat) (lift σ ∘ δ) (ρ ++ w) → Fiber Ξ (D [ δ ]ₑ) w
+  getFiber : Ξ ⊢ δ ⇒ Δ ◁ (Nat [ σ ]ₑ) → GluedEnv Ξ (Γ ◁ Nat) (lift 𝕠 σ ∘ δ) (ρ ++ w) → Fiber Ξ (D [ δ ]ₑ) w
   getFiber d tail = let instanceTy ty p t = motive tail
     in fiber ty p (typeChange p (tyEqSym (tyEqSubstSubst Aty liftS d)) t)
 
@@ -125,34 +126,34 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
   baseAt : ∀ {X} → Ξ ⊢ δ ⇒ Δ → GluedEnv Ξ Γ (σ ∘ δ) ρ → (X₀ : Fiber Ξ X VZero) →
     Realizer Ξ (z′ [ δ ]ₑ) X zval (value X₀)
   baseAt d tail (fiber ty p X) with baseCase tail
-  ... | instanceTm (ETmSubst (ESbExt ESbId ETmZero) ty′) runZ val
+  ... | instanceTm (ETmSubst (ESbExt ESbId ETmZero) ty′) runZ realizer
     with evalCong refl refl runZ evalZ | evalCong refl refl ty′ ty
   ... | refl | refl = let
       eq = TmEqSym (TmEqSubstSubst zeroTy s d)
-      types = sameType (formed (gluedType (glued val))) (formed X) (quoteType (gluedType (glued val))) (quoteType X)
-    in changeReal eq types val
+      types = sameType (formed (gluedType (glued realizer))) (formed X) (quoteType (gluedType (glued realizer))) (quoteType X)
+    in changeReal eq types realizer
 
-  stepAt : ∀ {X} → (d : Ξ ⊢ δ ⇒ Δ ◁ (Nat [ σ ]ₑ)) → GluedEnv Ξ (Γ ◁ Nat) (lift σ ∘ δ) (ρ ++ w) →
+  stepAt : ∀ {X} → (d : Ξ ⊢ δ ⇒ Δ ◁ (Nat [ σ ]ₑ)) → GluedEnv Ξ (Γ ◁ Nat) (lift 𝕠 σ ∘ δ) (ρ ++ w) →
     ⟦ A ⟧ ρ ++ w ⇝ T → Realizer Ξ a (D [ δ ]ₑ) i T → (XS : Fiber Ξ X (VSucc w)) →
-    Σ[ y ∈ Value ] ⟦ b ⟧ ρ ++ w ++ i ⇝ y × Realizer Ξ (b′ [ δ ◀ a ]ₑ) X y (value XS)
+    Σ[ y ∈ Object ] ⟦ b ⟧ ρ ++ w ++ i ⇝ y × Realizer Ξ (b′ [ δ ◀ a ]ₑ) X y (value XS)
   stepAt d tail ty ih XS = let
       e = through liftS Aty d tail ty ih
       t = stepCase e
       ext = SbExt d (tySubst Aty liftS) (typed (glued ih))
       eq = TmEqSym (TmEqSubstSubst stepTy lift²S ext)
-      val = align (evalCong refl refl (advance (TermInstance.evalType t)) (run XS)) (TermInstance.realizer t)
+      realizer = align (evalCong refl refl (advance (TermInstance.evalType t)) (run XS)) (TermInstance.realizer t)
       X = real XS
-      types = sameType (formed (gluedType (glued val))) (formed X) (quoteType (gluedType (glued val))) (quoteType X)
-    in _ , TermInstance.evalTerm t , changeReal eq types val
+      types = sameType (formed (gluedType (glued realizer))) (formed X) (quoteType (gluedType (glued realizer))) (quoteType X)
+    in _ , TermInstance.evalTerm t , changeReal eq types realizer
     where
-      advance : ∀ {w i U} → ⟦ A [ drop 2 ◀ Succ (Var 1) ]ₑ ⟧ ρ ++ w ++ i ⇝ U → ⟦ A ⟧ ρ ++ VSucc w ⇝ U
+      advance : ∀ {w i W′ : Object} → ⟦ A [ drop 2 ◀ Succ (Var 1) ]ₑ ⟧ ρ ++ w ++ i ⇝ W′ → ⟦ A ⟧ ρ ++ VSucc w ⇝ W′
       advance (ETmSubst (ESbExt (ESbDropₛ (ESbDropₛ ESbId)) (ETmSucc (ETmVarˢ ETmVarᶻ _))) p) = p
 
-      align : ∀ {Ξ a X v T U} → T ≡ U → Realizer Ξ a X v T → Realizer Ξ a X v U
+      align : ∀ {Ξ} {a X : Obj} {v T W′ : Object} → T ≡ W′ → Realizer Ξ a X v T → Realizer Ξ a X v W′
       align refl t = t
 
   private
-    module NeutralAtDepth {a : Term} {e : Neutral} (num : Δ ⊢ a ∷ Nat) (neu : NeutralAt Δ a Nat e)
+    module NeutralAtDepth {a : Obj} {e : Neutral obj} (num : Δ ⊢ a ∷ Nat) (neu : NeutralAt Δ a Nat e)
       {Ξ : Context} {k : ℕ} (r : Wk Ξ k Δ) where
       d = wkSub r
       tail = envWeak env r
@@ -163,7 +164,7 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
       r₁ = wkSub one
       d₁ = SbComp d r₁
       x = ctxLength Ξ
-      fresh = varNe x
+      fresh = varNe {𝕠} x
       var₀ = natVarᶻ Ξwf
       varN = realNeutral var₀ (neutralEq (tmEqRefl (TmVarᶻ N′)) (tyEqNatSubst r₁) (freshNeutral N′))
       varH = PERNatRefl fresh
@@ -199,7 +200,7 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
       sConv = familySubst d NΔ Dty wk₂ succTy
       S = fiberChange (tyEqSym sConv) sf
 
-      ihNe = varNe (suc x)
+      ihNe = varNe {𝕠} (suc x)
       pM = p M
       ihData = reflect pM ihNe (TmVarᶻ Mty) (typeWeak pM (real M) next) (freshNeutral Mty)
       ih = realizes pM (Readback.reflectNe (u M) pM ihNe) ihData
@@ -220,7 +221,7 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
       cn = TmEqNatElim eqM eqZ eqS eqN
       dist = TmEqNatElimSubst (TmNatElim Dty zty bty num) d
       conv = appFiberEq d NΔ Dty num
-      result : Σ[ n ∈ Term ] ⌈ NNatElim (⟨ A ⟩ ρ) zval (⟨ b ⟩ ρ) e ⌉ⁿ (ctxLength Ξ) ≡ᵣ n ×
+      result : Σ[ n ∈ Obj ] ⌈ NNatElim (⟨ A ⟩ ρ) zval (⟨ b ⟩ ρ) e ⌉ⁿ (ctxLength Ξ) ≡ᵣ n ×
         Ξ ⊢ NatElim D z′ b′ a [ drop k ]ₑ ≡ⱼ n ∷ D [ idₛ ◀ a ]ₑ [ drop k ]ₑ
       result = NatElim Nf zn sn cnf ,
         RbNNatElim (EClosure₁ (run M)) rbM (EClosure₁ (run Z)) rbZ
@@ -251,7 +252,7 @@ module Elim {Γ Δ : Context} {σ : Substitution} {ρ : Env} {A z b : Term}
   congruenceTy eq = tyEqSubst₂ Dty (section (tyNat (sbWfCtx s)) (proj₁ (tmEqWf eq))) (sectionEq (tyNat (sbWfCtx s)) eq)
 
   eliminate : ∀ {a w} → NatReal Δ a w → w ~ w ∈ ⟦Nat⟧ → (X : Fiber Δ (D [ idₛ ◀ a ]ₑ) w) →
-    Σ[ y ∈ Value ] NatElim⟨ ⟨ A ⟩ ρ ∣ zval ∣ ⟨ b ⟩ ρ ∣ w ⟩⇝ y × Realizer Δ (NatElim D z′ b′ a) (D [ idₛ ◀ a ]ₑ) y (value X)
+    Σ[ y ∈ Object ] NatElim⟨ ⟨ A ⟩ ρ ∣ zval ∣ ⟨ b ⟩ ρ ∣ w ⟩⇝ y × Realizer Δ (NatElim D z′ b′ a) (D [ idₛ ◀ a ]ₑ) y (value X)
   eliminate (realZero Δ⊢a≡Z) PERZero X = let
       real-z = baseAt id tailId X
       Δ⊢elimZ≡z = TmEqNatElimZero Dty zty bty

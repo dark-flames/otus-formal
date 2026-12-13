@@ -10,7 +10,7 @@ private
   variable
     x y : ℕ
     Γ Δ  : Context
-    A B : Term
+    A B : Tm _
 
 {-
 Binary Logical Relation between Context

@@ -19,10 +19,10 @@ open Layer using (PERUnivPi; PERUnivId)
 private
   variable
     Γ Δ : Context
-    A B a a′ b b′ P Q d d′ p q C : Term
+    A B a a′ b b′ P Q d d′ p q C : Obj
     γ : Substitution
     ρ θ : Env
-    T U v t : Value
+    T W′ v t : Object
     i j k l m : Universe
     n : ℕ
 
@@ -42,8 +42,8 @@ private
 
 -- Readback of a motive is precisely readback at its two nested Π types.
 -- Matching their closures identifies the fresh path's carrier and base.
-readMotive : ⟦ Motive A a j ⟧ ρ ⇝ U → ⟦ A ⟧ ρ ⇝ T → ⟦ a ⟧ ρ ⇝ t →
-  ⌈ ↓ v ∷ U ⌉ n ≡ᵣ P → ReadMotive T t v n P
+readMotive : ⟦ Motive A a j ⟧ ρ ⇝ W′ → ⟦ A ⟧ ρ ⇝ T → ⟦ a ⟧ ρ ⇝ t →
+  ⌈ ↓ v ∷ W′ ⌉ n ≡ᵣ P → ReadMotive T t v n P
 readMotive (ETmPi A _) A′ a′
   (RbLam f (EClosure₁ (ETmPi (ETmId (ETmSubst (ESbDropₛ ESbId) D)
                                     (ETmSubst (ESbDropₛ ESbId) a) ETmVarᶻ) _))
@@ -55,7 +55,7 @@ readMotive (ETmPi A _) A′ a′
 -- related types at j, independently of the level of the carrier.
 applyMotive : ρ ∣ θ ⊨[ k ] P ≡ Q ∷ Motive A a j →
   ρ ∣ θ ⊨[ l ] b ≡ b′ ∷ A → ρ ∣ θ ⊨[ m ] p ≡ q ∷ Id A a b →
-  ρ ∣ θ ⊨[ j ] P ∙ b ∙ p ≡ Q ∙ b′ ∙ q
+  ρ ∣ θ ⊨[ j ] P ∙[ object ] b ∙[ object ] p ≡ Q ∙[ object ] b′ ∙[ object ] q
 applyMotive (atType (related (ETmPi A _) (ETmPi B _) (PERUnivPi dom cod)) (related P Q f))
             (atType D (related b b′ h)) (atType I (related p q r))
   with retypeₗ D (related A B dom) h
@@ -73,7 +73,7 @@ applyMotive (atType (related (ETmPi A _) (ETmPi B _) (PERUnivPi dom cod)) (relat
 -- The endpoint relation comes from PERRefl, never from a neutral proof.
 reflFiber : ρ ∣ θ ⊨[ k ] P ≡ P ∷ Motive A a j →
   ρ ∣ θ ⊨[ l ] p ≡ q ∷ Id A a b → ⟦ p ⟧ ρ ⇝ VRefl →
-  ρ ∣ θ ⊨[ j ] P ∙ b ∙ p ≡ P ∙ a ∙ Refl
+  ρ ∣ θ ⊨[ j ] P ∙[ object ] b ∙[ object ] p ≡ P ∙[ object ] a ∙[ object ] Refl
 reflFiber P (atType I@(related (ETmId A x y) (ETmId A′ x′ y′) (PERUnivId dom _ x~x′ y~y′))
                     (related run _ h)) r with evalCong refl refl run r
 ... | refl with h
@@ -91,8 +91,8 @@ private
     (I : ρ ∣ θ ⊨[ i ] Id A a b ≡ Id B a′ b′) →
     ρ ∣ θ ⊨[ l ] Motive A a j ≡ Motive B a′ j →
     (F : ρ ∣ θ ⊨[ k ] P ≡ Q ∷ Motive A a j) →
-    (D : ρ ∣ θ ⊨[ j ] P ∙ a ∙ Refl ≡ Q ∙ a′ ∙ Refl) →
-    (z : ρ ∣ θ ⊨[ m ] d ≡ d′ ∷ P ∙ a ∙ Refl) → e ~ e′ ∈ Ne →
+    (D : ρ ∣ θ ⊨[ j ] P ∙[ object ] a ∙[ object ] Refl ≡ Q ∙[ object ] a′ ∙[ object ] Refl) →
+    (z : ρ ∣ θ ⊨[ m ] d ≡ d′ ∷ P ∙[ object ] a ∙[ object ] Refl) → e ~ e′ ∈ Ne →
     NJ (left I) (left (terms F)) (↓ left (terms z) ∷ left D) e ~
     NJ (right I) (right (terms F)) (↓ right (terms z) ∷ right D) e′ ∈ Ne
   frame {i = i} {l = l} {j = j} I@(related (ETmId A x y) (ETmId B x′ y′) h) M F D z n k
@@ -107,15 +107,15 @@ private
                        RbNJ rI (readMotive (runᵣ M) B x′ rP) rd rp
 
 validJ : Γ ⊨ A ≡ B ∷ Univ i → Γ ⊨ a ≡ a′ ∷ A → Γ ⊨ b ≡ b′ ∷ A →
-  Γ ⊨ P ≡ Q ∷ Motive A a j → Γ ⊨ d ≡ d′ ∷ P ∙ a ∙ Refl → Γ ⊨ p ≡ q ∷ Id A a b →
-  Γ ⊨ J A a b P d p ≡ J B a′ b′ Q d′ q ∷ P ∙ b ∙ p
+  Γ ⊨ P ≡ Q ∷ Motive A a j → Γ ⊨ d ≡ d′ ∷ P ∙[ object ] a ∙[ object ] Refl → Γ ⊨ p ≡ q ∷ Id A a b →
+  Γ ⊨ J A a b P d p ≡ J B a′ b′ Q d′ q ∷ P ∙[ object ] b ∙[ object ] p
 validJ {Γ} {A} {B} {i} {a} {a′} {b} {b′} {P} {Q} {j} {d} {d′} {p} {q} AB aa′ bb′ PQ dd′ pq = j , proof
   where
-    target : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ∣ θ ⊨[ j ] P ∙ b ∙ p ≡ P ∙ b ∙ p
+    target : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ∣ θ ⊨[ j ] P ∙[ object ] b ∙[ object ] p ≡ P ∙[ object ] b ∙[ object ] p
     target e = applyMotive (proj₂ (self PQ) e) (proj₂ (self bb′) e) (proj₂ (self pq) e)
 
     proof : ∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ →
-      ρ ∣ θ ⊨[ j ] J A a b P d p ≡ J B a′ b′ Q d′ q ∷ P ∙ b ∙ p
+      ρ ∣ θ ⊨[ j ] J A a b P d p ≡ J B a′ b′ Q d′ q ∷ P ∙[ object ] b ∙[ object ] p
     proof e with proj₂ pq e | proj₂ PQ e | proj₂ dd′ e
     ... | path@(atType (related (ETmId _ _ _) (ETmId _ _ _) (PERUnivId _ _ _ _))
                         (related l r (PERRefl _ _))) | F | atType D z = let
@@ -137,8 +137,8 @@ validJ {Γ} {A} {B} {i} {a} {a′} {b} {b′} {P} {Q} {j} {d} {d′} {p} {q} AB 
       in atType (target e) (related L H (retypeₗ R (target e) h))
 
 jBeta : Γ ⊨ A ≡ A ∷ Univ i → Γ ⊨ a ≡ a ∷ A →
-  Γ ⊨ P ≡ P ∷ Motive A a j → Γ ⊨ d ≡ d ∷ P ∙ a ∙ Refl →
-  Γ ⊨ J A a a P d Refl ≡ d ∷ P ∙ a ∙ Refl
+  Γ ⊨ P ≡ P ∷ Motive A a j → Γ ⊨ d ≡ d ∷ P ∙[ object ] a ∙[ object ] Refl →
+  Γ ⊨ J A a a P d Refl ≡ d ∷ P ∙[ object ] a ∙[ object ] Refl
 jBeta A a P (u , d) = u , λ e → let
     atType D z = d e
     F = terms (proj₂ P e)

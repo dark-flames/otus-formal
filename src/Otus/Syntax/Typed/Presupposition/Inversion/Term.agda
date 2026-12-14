@@ -117,17 +117,13 @@ fstTmInversion (TmTyConv t eq) with fstTmInversion t
 ... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , A , B , p , h then equal eq)
 
 sndTmInversion : Γ ⊢ Snd a ∷ T →
-  (Σ[ A ∈ Entry ι ] (Γ ⊢ A) × (Γ ⊢ a ∷ Sig₁ A) × Conversion (_⊢_≡ⱼ_ Γ) Sig₀ T) ⊎
-  (Σ[ A ∈ Entry ι ] Σ[ B ∈ Entry ι ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
-    (Γ ⊢ a ∷ Sigma A B) × Conversion (_⊢_≡ⱼ_ Γ) (B [ idₛ ◀ Fst a ]ₑ) T)
-sndTmInversion (TmSnd₁ A p) = inj₁ (_ , A , p , same)
-sndTmInversion (TmSnd A B p) = inj₂ (_ , _ , A , B , p , same)
-sndTmInversion (TmCum t) with sndTmInversion t
-... | inj₁ (D , A , p , h) = inj₁ (D , A , p , h then raise)
-... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , A , B , p , h then raise)
-sndTmInversion (TmTyConv t eq) with sndTmInversion t
-... | inj₁ (D , A , p , h) = inj₁ (D , A , p , h then equal eq)
-... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , A , B , p , h then equal eq)
+  Σ[ A ∈ Entry ι ] Σ[ B ∈ Entry ι ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
+    (Γ ⊢ a ∷ Sigma A B) × Conversion (_⊢_≡ⱼ_ Γ) (B [ idₛ ◀ Fst a ]ₑ) T
+sndTmInversion (TmSnd A B p) = _ , _ , A , B , p , same
+sndTmInversion (TmCum t) = let D , C , A , B , p , h = sndTmInversion t
+  in D , C , A , B , p , h then raise
+sndTmInversion (TmTyConv t eq) = let D , C , A , B , p , h = sndTmInversion t
+  in D , C , A , B , p , h then equal eq
 
 -- Recover the premises at the original type even after a chain
 -- of conversion and cumulativity steps.

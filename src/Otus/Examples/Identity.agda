@@ -8,6 +8,35 @@ open import Otus.Semantics hiding (ctxExt)
 open Product
 open PropositionalEq using (_≡_)
 
+-- The carrier is recoverable from an equality of identity types
+-- even when the same raw endpoints check at several types.
+idCarrier : ∀ {Γ A B a b c d} → Γ ⊢ Id A a b ≡ⱼ Id B c d → Γ ⊢ A ≡ⱼ B
+idCarrier eq with completenessTy eq
+... | _ , (nbeTy ctx i (ETmId A _ _) (RbId l _ _) , nbeTy ctx′ j (ETmId B _ _) (RbId r _ _)) , _ = let
+    p , q = tyEqWf eq
+    left = correctnessTy (proj₁ (idTyInversion p)) (nbeTy ctx i A l)
+    right = correctnessTy (proj₁ (idTyInversion q)) (nbeTy ctx′ j B r)
+  in tyEqTrans left (tyEqSym right)
+
+-- A path between functions on singleton records cannot be converted
+-- to a path between functions on pairs. This test needs no slice.
+module StaticCarrier where
+  open Empty
+
+  D = Sig₁ (Sig₀ {𝕠})
+  E = Sig (Sig₀ {𝕠} ▷ Univ univ₀ ▷ εₜ)
+
+  H : Obj → Obj
+  H T = Pi object T (Pi object T (Univ (lsuc univ₀)))
+
+  different : ∀ {Γ} → Γ ⊢ H D ≡ⱼ H E → ⊥
+  different eq with completenessTy eq
+  ... | _ , (nbeTy _ _ (ETmPi (ETmSig₁ _) _) (RbPi (RbSig₁ _) _ _) ,
+             nbeTy _ _ (ETmPi (ETmSigma _ _) _) (RbPi () _ _)) , _
+
+  separate : ∀ {Γ f g h k} → Γ ⊢ Id (H D) f g ≡ⱼ Id (H E) h k → ⊥
+  separate eq = different (idCarrier eq)
+
 -- The same function occurs once as a variable and once η-expanded.
 -- The carrier determines how to read both endpoints.
 module FunctionEndpoints where

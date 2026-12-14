@@ -5,6 +5,8 @@ open import Otus.Utils
 open import Otus.Syntax.Untyped
 open import Otus.Semantics.Normal.Domain
 
+open Optional
+
 private
   variable
     π : Arrow _ _
@@ -30,7 +32,7 @@ data  ⟦_⟧_⇝_ : ∀ {s} → Tm s → Env → Dom s → Set
 data  ⟦_⟧⇐_⇝_ : ∀ {s} → Closure s → Arguments → Dom s → Set
 
 -- Eliminators
-data Split : ∀ {ι} → Bound ι → Bound ι → Bound ι → Set
+data Split : ∀ {ι} → Bound ι → Bound ι → Maybe (Bound ι) → Set
 data App⟨_∣_⟩⇝_ : ∀ {s ι} → Dom s → Bound ι → Dom s → Set
 data NatElim⟨_∣_∣_∣_⟩⇝_ : Closure obj → Object → Closure obj → Object → Object → Set
 data Spliced : Value → Object → Set
@@ -75,8 +77,8 @@ data  ⟦_⟧_⇝_ where
   ETmTuple₁ : ⟦ a ⟧ ρ ⇝ t → ⟦ Tuple₁ a ⟧ ρ ⇝ VTuple₁ t
   ETmSigma : ⟦ A ⟧ ρ ⇝ T → (B : Entry ι) → ⟦ Sigma A B ⟧ ρ ⇝ VSigma T (⟨ B ⟩ ρ)
   ETmPair : ⟦ a ⟧ ρ ⇝ t → ⟦ b ⟧ ρ ⇝ u → ⟦ Pair a b ⟧ ρ ⇝ VPair t u
-  ETmFst : ⟦ p ⟧ ρ ⇝ v → Split v t u → ⟦ Fst p ⟧ ρ ⇝ t
-  ETmSnd : ⟦ p ⟧ ρ ⇝ v → Split v t u → ⟦ Snd p ⟧ ρ ⇝ u
+  ETmFst : ∀ {rest} → ⟦ p ⟧ ρ ⇝ v → Split v t rest → ⟦ Fst p ⟧ ρ ⇝ t
+  ETmSnd : ⟦ p ⟧ ρ ⇝ v → Split v t (just u) → ⟦ Snd p ⟧ ρ ⇝ u
   ETmId : ⟦ A ⟧ ρ ⇝ T → ⟦ a ⟧ ρ ⇝ t → ⟦ b ⟧ ρ ⇝ u
     → ⟦ Id A a b ⟧ ρ ⇝ VId T t u
   ETmRefl : ⟦ Refl ⟧ ρ ⇝ VRefl
@@ -118,14 +120,14 @@ data  ⟦_⟧⇐_⇝_ where
   EClosure₂ : ⟦ a ⟧ ρ ++ t ++ u ⇝ v
     → ⟦ ⟨ a ⟩ ρ ⟧⇐ [ t ,, u ]ₐ ⇝ v
 
--- Both projections share a single split. At the last field even a
--- neutral scrutinee has the empty record as its suffix.
+-- A singleton has a first field but no second projection. This is
+-- distinct from a binary pair whose second component is VTuple₀.
 data Split where
-  ESingle : Split (VTuple₁ t) t VTuple₀
-  ESingleN : Split (↑ n ∷ VSig₁ T) (↑ NFst n ∷ T) VTuple₀
-  EPair : Split (VPair t u) t u
+  ESingle : Split (VTuple₁ t) t nothing
+  ESingleN : Split (↑ n ∷ VSig₁ T) (↑ NFst n ∷ T) nothing
+  EPair : Split (VPair t u) t (just u)
   EPairN : ⟦ E ⟧⇐ [ ↑ NFst n ∷ T ]ₐ ⇝ W′
-    → Split (↑ n ∷ VSigma T E) (↑ NFst n ∷ T) (↑ NSnd n ∷ W′)
+    → Split (↑ n ∷ VSigma T E) (↑ NFst n ∷ T) (just (↑ NSnd n ∷ W′))
 
 -- data App⟨_∣_⟩⇝_ : ∀ {s ι} → Dom s → Bound ι → Dom s → Set
 data App⟨_∣_⟩⇝_ where

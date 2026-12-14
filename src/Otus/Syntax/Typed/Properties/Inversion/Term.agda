@@ -80,12 +80,10 @@ fstTmInversion t with P.fstTmInversion (tmFund t)
 ... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , tyErase A , tyErase B , tmErase p , eraseConversion h)
 
 sndTmInversion : Γ ⊢ Snd a ∷ T →
-  (Σ[ A ∈ Entry ι ] (Γ ⊢ A) × (Γ ⊢ a ∷ Sig₁ A) × Conversion (_⊢_≡ⱼ_ Γ) Sig₀ T) ⊎
-  (Σ[ A ∈ Entry ι ] Σ[ B ∈ Entry ι ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
-    (Γ ⊢ a ∷ Sigma A B) × Conversion (_⊢_≡ⱼ_ Γ) (B [ idₛ ◀ Fst a ]ₑ) T)
-sndTmInversion t with P.sndTmInversion (tmFund t)
-... | inj₁ (D , A , p , h) = inj₁ (D , tyErase A , tmErase p , eraseConversion h)
-... | inj₂ (D , C , A , B , p , h) = inj₂ (D , C , tyErase A , tyErase B , tmErase p , eraseConversion h)
+  Σ[ A ∈ Entry ι ] Σ[ B ∈ Entry ι ] (Γ ⊢ A) × (Γ ◁ A ⊢ B) ×
+    (Γ ⊢ a ∷ Sigma A B) × Conversion (_⊢_≡ⱼ_ Γ) (B [ idₛ ◀ Fst a ]ₑ) T
+sndTmInversion t = let D , C , A , B , p , h = P.sndTmInversion (tmFund t)
+  in D , C , tyErase A , tyErase B , tmErase p , eraseConversion h
 
 -- Recover the premises at the original type even after a chain
 -- of conversion and cumulativity steps.

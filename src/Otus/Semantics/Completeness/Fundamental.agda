@@ -70,7 +70,6 @@ validTerm tm with tm
 ...| P.TmSig₁ A = validSig₁ (validTerm A)
 ...| P.TmTuple₁ a = validTuple₁ (validTerm a)
 ...| P.TmFst₁ _ p = validFst₁ (validTerm p)
-...| P.TmSnd₁ _ p = validSnd₁ (validTerm p)
 ...| P.TmSigma A B = validSigma (validTerm A) (validTerm B)
 ...| P.TmPair A B a b = validPair (validType A) (validType B) (validTerm a) (validTerm b)
 ...| P.TmFst _ _ p = validFst (validTerm p)
@@ -131,7 +130,6 @@ validTermEq tmEq with tmEq
 ...| P.TmEqSig₁ A = validSig₁ (validTermEq A)
 ...| P.TmEqTuple₁ a = validTuple₁ (validTermEq a)
 ...| P.TmEqFst₁ _ p = validFst₁ (validTermEq p)
-...| P.TmEqSnd₁ _ p = validSnd₁ (validTermEq p)
 ...| P.TmEqSigma _ A B = validSigma (validTermEq A) (validTermEq B)
 ...| P.TmEqPair A B a b = validPair (validType A) (validType B) (validTermEq a) (validTermEq b)
 ...| P.TmEqFst _ _ p = validFst (validTermEq p)
@@ -190,9 +188,6 @@ validTermEq tmEq with tmEq
 ...| P.TmEqFstSubst _ _ p g =
   mapRight (λ { (ETmSubst s (ETmFst t split)) → ETmFst (ETmSubst s t) split })
            (tmSubst (validFst (validTerm p)) (validSub g))
-...| P.TmEqSnd₁Subst _ p g =
-  mapRight (λ { (ETmSubst s (ETmSnd t split)) → ETmSnd (ETmSubst s t) split })
-           (tmSubst (validSnd₁ (validTerm p)) (validSub g))
 ...| P.TmEqSndSubst _ _ p g =
   mapRight (λ { (ETmSubst s (ETmSnd t split)) → ETmSnd (ETmSubst s t) split })
            (tmSubst (validSnd (validTerm p)) (validSub g))
@@ -246,8 +241,6 @@ validTermEq tmEq with tmEq
 ...| P.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = piBeta (validType Γ⊢A) (validTerm Γ◁A⊢b∷B) (validTerm Γ⊢a∷A)
 ...| P.TmEqFst₁Beta a =
   mapRight (λ { (ETmFst (ETmTuple₁ x) ESingle) → x }) (validFst₁ (validTuple₁ (validTerm a)))
-...| P.TmEqSnd₁Beta a =
-  mapRight (λ { (ETmSnd (ETmTuple₁ _) ESingle) → ETmTuple₀ }) (validSnd₁ (validTuple₁ (validTerm a)))
 ...| P.TmEqFstBeta A B a b =
   mapRight (λ { (ETmFst (ETmPair x _) EPair) → x })
            (validFst (validPair (validType A) (validType B) (validTerm a) (validTerm b)))

@@ -10,6 +10,8 @@ open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Soundness.Nat
 open import Otus.Semantics.Soundness.Weakening
 
+open Optional using (just; nothing)
+
 open Product
 open PropositionalEq
 open Unit
@@ -68,7 +70,7 @@ module Interpret (i : ℕ)
       (Δ ⊢ A [ drop k ]ₑ ≡ⱼ Sig₁ D) × GluedTy (interpret dom) T Δ D)
     (λ Γ a A v → ∀ {Δ k b} → Wk Δ k Γ → Δ ⊢ a [ drop k ]ₑ ≡ⱼ b ∷ A [ drop k ]ₑ →
       Σ[ D ∈ Entry _ ] Σ[ x ∈ Bound _ ] (Δ ⊢ A [ drop k ]ₑ ≡ⱼ Sig₁ D) ×
-        Split v x VTuple₀ × GluedTm (interpret dom) T Δ (Fst b) D x)
+        Split v x nothing × GluedTm (interpret dom) T Δ (Fst b) D x)
   interpret (PERUnivId _ _ _ _) = observe (λ _ _ → ⊤) (λ _ _ _ _ → ⊤)
   interpret (PERUnivLift {A = T} dom) = observe
     (λ Γ A → ∀ {Δ k} → Wk Δ k Γ → Σ[ D ∈ Obj ]
@@ -94,7 +96,7 @@ module Interpret (i : ℕ)
         GluedTy (interpret (result (cod h))) (left (cod h)) Ξ (C [ drop n ◀ a ]ₑ)))
     (λ Γ a A v → ∀ {Δ k b} → Wk Δ k Γ → Δ ⊢ a [ drop k ]ₑ ≡ⱼ b ∷ A [ drop k ]ₑ →
       Σ[ D ∈ Entry _ ] Σ[ C ∈ Entry _ ] Σ[ x ∈ Bound _ ] Σ[ y ∈ Bound _ ]
-        (Δ ⊢ A [ drop k ]ₑ ≡ⱼ Sigma D C) × Split v x y × Σ[ h ∈ x ~ x ∈ᵣ At.El (univ i) dom ]
+        (Δ ⊢ A [ drop k ]ₑ ≡ⱼ Sigma D C) × Split v x (just y) × Σ[ h ∈ x ~ x ∈ᵣ At.El (univ i) dom ]
         GluedTm (interpret dom) T Δ (Fst b) D x ×
         GluedTm (interpret (result (cod h))) (left (cod h)) Δ (Snd b) (C [ idₛ ◀ Fst b ]ₑ) y)
   interpret (PERUnivNe _) = observe (λ _ _ → ⊤) (λ _ _ _ _ → ⊤)

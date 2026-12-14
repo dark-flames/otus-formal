@@ -71,7 +71,6 @@ tmErase tm with tm
 ...| P.TmSig₁ A = TmSig₁ (tmErase A)
 ...| P.TmTuple₁ a = TmTuple₁ (tmErase a)
 ...| P.TmFst₁ A p = TmFst₁ (tyErase A) (tmErase p)
-...| P.TmSnd₁ A p = TmSnd₁ (tyErase A) (tmErase p)
 ...| P.TmSigma A B = TmSigma (tmErase A) (tmErase B)
 ...| P.TmPair A B a b = TmPair (tyErase A) (tyErase B) (tmErase a) (tmErase b)
 ...| P.TmFst A B p = TmFst (tyErase A) (tyErase B) (tmErase p)
@@ -158,7 +157,6 @@ tmEqErase tmEq with tmEq
 ...| P.TmEqSig₁ A = TmEqSig₁ (tmEqErase A)
 ...| P.TmEqTuple₁ a = TmEqTuple₁ (tmEqErase a)
 ...| P.TmEqFst₁ A p = TmEqFst₁ (tyErase A) (tmEqErase p)
-...| P.TmEqSnd₁ A p = TmEqSnd₁ (tyErase A) (tmEqErase p)
 ...| P.TmEqSigma A dom cod = TmEqSigma (tyErase A) (tmEqErase dom) (tmEqErase cod)
 ...| P.TmEqPair A B a b = TmEqPair (tyErase A) (tyErase B) (tmEqErase a) (tmEqErase b)
 ...| P.TmEqFst A B p = TmEqFst (tyErase A) (tyErase B) (tmEqErase p)
@@ -182,7 +180,6 @@ tmEqErase tmEq with tmEq
 ...| P.TmEqPairSubst A B a b g = TmEqPairSubst (tyErase A) (tyErase B) (tmErase a) (tmErase b) (sbErase g)
 ...| P.TmEqFst₁Subst A p g = TmEqFst₁Subst (tyErase A) (tmErase p) (sbErase g)
 ...| P.TmEqFstSubst A B p g = TmEqFstSubst (tyErase A) (tyErase B) (tmErase p) (sbErase g)
-...| P.TmEqSnd₁Subst A p g = TmEqSnd₁Subst (tyErase A) (tmErase p) (sbErase g)
 ...| P.TmEqSndSubst A B p g = TmEqSndSubst (tyErase A) (tyErase B) (tmErase p) (sbErase g)
 ...| P.TmEqSubstSubst Ξ⊢a∷A Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
   TmEqSubstSubst (tmErase Ξ⊢a∷A) (sbErase Δ⊢δ⇒Ξ) (sbErase Γ⊢γ⇒Δ)
@@ -190,7 +187,6 @@ tmEqErase tmEq with tmEq
 -- β rules
 ...| P.TmEqPiBeta Γ⊢A Γ◁A⊢b∷B Γ⊢a∷A = TmEqPiBeta (tyErase Γ⊢A) (tmErase Γ◁A⊢b∷B) (tmErase Γ⊢a∷A)
 ...| P.TmEqFst₁Beta a = TmEqFst₁Beta (tmErase a)
-...| P.TmEqSnd₁Beta a = TmEqSnd₁Beta (tmErase a)
 ...| P.TmEqFstBeta A B a b = TmEqFstBeta (tyErase A) (tyErase B) (tmErase a) (tmErase b)
 ...| P.TmEqSndBeta A B a b = TmEqSndBeta (tyErase A) (tyErase B) (tmErase a) (tmErase b)
 -- Π-η

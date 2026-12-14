@@ -8,14 +8,13 @@ open import Otus.Syntax.Typed.Properties
 open import Otus.Syntax.Typed.Telescope
 
 open Product
-open PropositionalEq using (_≡_; refl; cong; ≡-trans)
 
 private
   variable
     ι : Stage
     Γ Δ Ξ : Context
-    Θ Ω : Tele ι
-    A B a b r s : Entry ι
+    Θ Ω Ψ : Tele ι
+    A B C D E F a b r s : Entry ι
     xs ys : Rec ι
     γ δ : Substitution
     u : Universe
@@ -68,14 +67,13 @@ TmEqTupleSubst rec@(recAt (TeleCons A t@(TeleCons _ _)) (cons _ (cons _ _))) g =
 -- prefix. This invariant is maintained across any number of fields.
 observeAt : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Γ ⊢ r ≡ⱼ s ∷ Sig (A ▷ Θ) [ γ ]ₑ →
   (Γ ⊢ Fst r ≡ⱼ Fst s ∷ A [ γ ]ₑ) ×
-  (Γ ⊢ Snd r ≡ⱼ Snd s ∷ Sig Θ [ γ ◀ Fst r ]ₑ)
+  (HasField Θ → Γ ⊢ Snd r ≡ⱼ Snd s ∷ Sig Θ [ γ ◀ Fst r ]ₑ)
 observeAt (TeleCons A (TeleEmpty _)) g eq = let
     D = tyRussel A
     D′ = tySubst D g
     e = TmEqConv eq (tyEqSig₁Subst D g)
     head = TmEqFst₁ D′ e
-    tail = tyEqSig₀Subst (SbExt g D (proj₁ (tmEqWf head)))
-  in head , tmEqConv' (TmEqSnd₁ D′ e) tail
+  in head , λ ()
 observeAt (TeleCons A t@(TeleCons _ _)) g eq = let
     D = tyRussel A
     C = tySig t
@@ -84,7 +82,7 @@ observeAt (TeleCons A t@(TeleCons _ _)) g eq = let
     e = TmEqConv eq (tyEqSigmaSubst D C g)
     head = TmEqFst D′ C′ e
     tail = instantiateFamily g D C (proj₁ (tmEqWf head))
-  in head , TmEqConv (TmEqSnd D′ C′ e) tail
+  in head , λ _ → TmEqConv (TmEqSnd D′ C′ e) tail
 
 -- A lookup path certifies the bound. Each step grows the context
 -- and the substitution by one projected field.
@@ -96,13 +94,34 @@ record Focus {ι : Stage} (Γ : Context) (γ : Substitution) (r s : Entry ι) (�
     arguments : Γ ⊢ γ ⇒ base
     slices : Γ ⊢ r ≡ⱼ s ∷ Sig Θ [ γ ]ₑ
 
-focusAt : Γ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ r ≡ⱼ s ∷ Sig Θ → Suffix Θ k Ω →
-  Focus Γ (prefix r k) (dropFields r k) (dropFields s k) Ω u
-focusAt t eq suffixHere = focus t (SbId (teleCtx t)) (tmEqConv' eq (tyEqSubstId (tySig t)))
-focusAt t eq (suffixStep path) with focusAt t eq path
-... | focus v@(TeleCons A tail) g pair = let
-    x , y = observeAt v g pair
-  in focus tail (SbExt g (tyRussel A) (proj₁ (tmEqWf x))) y
+private
+  stepFocus : Focus Γ γ r s (A ▷ B ▷ Θ) u →
+    Focus Γ (γ ◀ Fst r) (Snd r) (Snd s) (B ▷ Θ) u
+  stepFocus (focus v@(TeleCons A tail) g pair) = let
+      x , y = observeAt v g pair
+    in focus tail (SbExt g (tyRussel A) (proj₁ (tmEqWf x))) (y hasField)
+
+  focusAt : Γ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ r ≡ⱼ s ∷ Sig Θ → Suffix Θ k (A ▷ Ω) →
+    Focus Γ (prefix r k) (dropFields r k) (dropFields s k) (A ▷ Ω) u
+  focusAt t eq suffixHere = focus t (SbId (teleCtx t)) (tmEqConv' eq (tyEqSubstId (tySig t)))
+  focusAt t eq (suffixStep path) = stepFocus (focusAt t eq path)
+
+  -- Expose exactly the outer Σ. The remaining fields can depend on
+  -- the dropped prefix and the new head.
+  repackEta : Δ ⊢ₜ (A ▷ B ▷ Θ) ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Γ ⊢ r ∷ Sig (A ▷ B ▷ Θ) [ γ ]ₑ →
+    Γ ⊢ r ≡ⱼ repack r ∷ Sig (A ▷ B ▷ Θ) [ γ ]ₑ
+  repackEta (TeleCons A t) g p = let
+      D = tyRussel A
+      C = tySig t
+      view = tyEqSigmaSubst D C g
+    in tmEqConv' (TmEqSigmaEta (tySubst D g) (tySubst C (liftSb g D)) (TmTyConv p view)) view
+
+  repackEq : Focus Γ γ r s (A ▷ B ▷ Θ) u →
+    Γ ⊢ repack r ≡ⱼ repack s ∷ Sig ((A ▷ B ▷ Θ) [ γ ]ₜ)
+  repackEq (focus v g e) = let
+      p , q = tmEqWf e
+      step = TmEqTrans (TmEqSym (repackEta v g p)) (TmEqTrans e (repackEta v g q))
+    in TmEqConv step (sigSubst v g)
 
 TmEqProj : Γ ⊢ r ≡ⱼ s ∷ Sig Θ → Suffix Θ k (A ▷ Ω) →
   Γ ⊢ Proj r k ≡ⱼ Proj s k ∷ A [ prefix r k ]ₑ
@@ -111,33 +130,51 @@ TmEqProj {Θ = Θ} eq path = let
     focus v g pair = focusAt t eq path
   in proj₁ (observeAt v g pair)
 
-TmEqTail : Γ ⊢ r ≡ⱼ s ∷ Sig Θ → Suffix Θ k (A ▷ Ω) →
-  Γ ⊢ Tail r k ≡ⱼ Tail s k ∷ Sig (Ω [ prefix r (suc k) ]ₜ)
-TmEqTail {Θ = Θ} eq path with focusAt (proj₂ (sigInversion Θ (tmEqWfTy eq))) eq path
-... | focus v@(TeleCons A tail) g pair = let
-    x , y = observeAt v g pair
-  in TmEqConv y (sigSubst tail (SbExt g (tyRussel A) (proj₁ (tmEqWf x))))
+-- The path includes the field being skipped and at least two after
+-- it, i.e. k + 3 ≤ the source length, at either stage.
+TmEqTail : Γ ⊢ r ≡ⱼ s ∷ Sig Θ → Suffix Θ k (A ▷ B ▷ C ▷ Ω) →
+  Γ ⊢ Tail r k ≡ⱼ Tail s k ∷ Sig ((B ▷ C ▷ Ω) [ prefix r (suc k) ]ₜ)
+TmEqTail {Θ = Θ} eq path =
+  repackEq (focusAt (proj₂ (sigInversion Θ (tmEqWfTy eq))) eq (suffixStep path))
 
 TmProj : Γ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ Ω) → Γ ⊢ Proj r k ∷ A [ prefix r k ]ₑ
 TmProj r path = proj₁ (tmEqWf (TmEqProj (tmEqRefl r) path))
 
-TmTail : Γ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ Ω) → Γ ⊢ Tail r k ∷ Sig (Ω [ prefix r (suc k) ]ₜ)
+TmTail : Γ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ B ▷ C ▷ Ω) →
+  Γ ⊢ Tail r k ∷ Sig ((B ▷ C ▷ Ω) [ prefix r (suc k) ]ₜ)
 TmTail r path = proj₁ (tmEqWf (TmEqTail (tmEqRefl r) path))
+
+-- Exact numeric interfaces for callers that know only the length.
+-- Suffix still supplies the dependent result type in TmProj and TmTail.
+private
+  locate : (Θ : Tele ι) → ∀ k j → k + j ≤ len Θ →
+    Σ[ Ω ∈ Tele ι ] Suffix Θ k Ω × (j ≤ len Ω)
+  locate Θ zero j bound = Θ , suffixHere , bound
+  locate Θ (suc k) j bound rewrite PropositionalEq.≡-sym (+-suc k j) with locate Θ k (suc j) bound
+  ... | _ ▷ Ω , path , s≤s rest = Ω , suffixStep path , rest
+
+projAt : Γ ⊢ r ∷ Sig Θ → k + 1 ≤ len Θ → Σ[ T ∈ Entry ι ] Γ ⊢ Proj r k ∷ T
+projAt {Θ = Θ} {k} p bound with locate Θ k 1 bound
+... | _ ▷ _ , path , s≤s _ = _ , TmProj p path
+
+tailAt : Γ ⊢ r ∷ Sig Θ → k + 3 ≤ len Θ → Σ[ T ∈ Entry ι ] Γ ⊢ Tail r k ∷ T
+tailAt {Θ = Θ} {k} p bound with locate Θ k 3 bound
+... | _ ▷ _ ▷ _ ▷ _ , path , s≤s (s≤s (s≤s _)) = _ , TmTail p path
 
 -- The η expansion really is a record in the metatheory. This lemma
 -- includes the empty telescope, unlike the judgmental η rule below.
 projectionFields : Δ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ prefix r k ⇒ Δ →
-  Γ ⊢ dropFields r k ∷ Sig Θ [ prefix r k ]ₑ → Fields Γ (prefix r k) Θ (projections r k Θ)
+  (HasField Θ → Γ ⊢ dropFields r k ∷ Sig Θ [ prefix r k ]ₑ) → Fields Γ (prefix r k) Θ (projections r k Θ)
 projectionFields (TeleEmpty _) g _ = nil (sbWfCtx g)
 projectionFields {r = r} {k} t@(TeleCons A tail) g p = let
-    x , y = observeAt t g (tmEqRefl p)
+    x , y = observeAt t g (tmEqRefl (p hasField))
     a = proj₁ (tmEqWf x)
     ext = SbExt g (tyRussel A) a
-  in cons a (projectionFields {r = r} {k = suc k} tail ext (proj₁ (tmEqWf y)))
+  in cons a (projectionFields {r = r} {k = suc k} tail ext (λ h → proj₁ (tmEqWf (y h))))
 
 asProjections : Γ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ r ∷ Sig Θ → Γ ⊢ᵣ projections r 0 Θ ∷ Θ
 asProjections {r = r} t p = recAt t (projectionFields {r = r} {k = 0} t (SbId (teleCtx t))
-  (tmTyConv' p (tyEqSubstId (tySig t))))
+  (λ _ → tmTyConv' p (tyEqSubstId (tySig t))))
 
 private
   etaFrom : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ⊢ prefix r k ⇒ Δ →
@@ -168,19 +205,12 @@ SigEta {r = r} {A} {Θ} p = let
     id = tyEqSubstId S
   in TmEqConv (etaFrom {r = r} {k = 0} t (SbId (tmWfCtx p)) (tmTyConv' p id)) id
 
--- A last slice computes even on a neutral. The source has one field
--- left and thus admits η. The result has none and needs no η.
-TailLast : Γ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ εₜ) → Γ ⊢ Tail r k ≡ⱼ Tuple₀ ∷ Sig₀
-TailLast {Θ = Θ} p path with focusAt (proj₂ (sigInversion Θ (tmWfTy p))) (tmEqRefl p) path
-... | focus (TeleCons A _) g pair = let D = tyRussel A
-  in lastTail (tySubst D g) (TmTyConv (proj₁ (tmEqWf pair)) (tyEqSig₁Subst D g))
-
 private
   literal : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Fields Γ γ (A ▷ Θ) (a ▹ xs) →
     (Γ ⊢ Fst (Tuple (a ▹ xs)) ≡ⱼ a ∷ A [ γ ]ₑ) ×
-    (Γ ⊢ Snd (Tuple (a ▹ xs)) ≡ⱼ Tuple xs ∷ Sig Θ [ γ ◀ a ]ₑ)
+    (HasField Θ → Γ ⊢ Snd (Tuple (a ▹ xs)) ≡ⱼ Tuple xs ∷ Sig Θ [ γ ◀ a ]ₑ)
   literal (TeleCons A (TeleEmpty _)) g (cons a (nil _)) =
-    TmEqFst₁Beta a , tmEqConv' (TmEqSnd₁Beta a) (tyEqSig₀Subst (SbExt g (tyRussel A) a))
+    TmEqFst₁Beta a , λ ()
   literal (TeleCons A t@(TeleCons _ _)) g (cons a xs@(cons _ _)) = let
       D = tyRussel A
       C = tySig t
@@ -188,14 +218,14 @@ private
       C′ = tySubst C (liftSb g D)
       conv = instantiateFamily g D C a
       b = tmTyConv' (tupleAt t (SbExt g D a) xs) conv
-    in TmEqFstBeta D′ C′ a b , TmEqConv (TmEqSndBeta D′ C′ a b) conv
+    in TmEqFstBeta D′ C′ a b , λ _ → TmEqConv (TmEqSndBeta D′ C′ a b) conv
 
 module _ where
   -- When the original term is a literal, β replaces each projected
   -- prefix by its actual fields before descending into the suffix.
   betaStep : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Fields Γ γ (A ▷ Θ) (a ▹ xs) →
     Γ ⊢ r ≡ⱼ Tuple (a ▹ xs) ∷ Sig (A ▷ Θ) [ γ ]ₑ →
-    (Γ ⊢ Fst r ≡ⱼ a ∷ A [ γ ]ₑ) × (Γ ⊢ Snd r ≡ⱼ Tuple xs ∷ Sig Θ [ γ ◀ a ]ₑ)
+    (Γ ⊢ Fst r ≡ⱼ a ∷ A [ γ ]ₑ) × (HasField Θ → Γ ⊢ Snd r ≡ⱼ Tuple xs ∷ Sig Θ [ γ ◀ a ]ₑ)
   betaStep t@(TeleCons A tail) g xs eq = let
       x , y = observeAt t g eq
       l , m = literal t g xs
@@ -203,7 +233,7 @@ module _ where
       ext = SbExt g (tyRussel A) (proj₁ (tmEqWf head))
       step = SbEqExt (sbEqRefl g) (tyRussel A) head
       conv = tyEqSubst₂ (tySig tail) ext step
-    in head , TmEqTrans (TmEqConv y conv) m
+    in head , λ h → TmEqTrans (TmEqConv (y h) conv) (m h)
 
 private
   record LiteralAt {ι : Stage} (Γ : Context) (γ : Substitution) (r : Entry ι) (xs : Rec ι) (Θ : Tele ι) (u : Universe) : Set where
@@ -215,45 +245,62 @@ private
       fields : Fields Γ γ Θ xs
       value : Γ ⊢ r ≡ⱼ Tuple xs ∷ Sig Θ [ γ ]ₑ
 
-  literalFocus : Γ ⊢ₜ Θ ∈ᵤ u → Fields Γ idₛ Θ xs → Suffix Θ k Ω → RecSuffix xs k γ ys →
-    LiteralAt Γ γ (dropFields (Tuple xs) k) ys Ω u
+  literalFocus : Γ ⊢ₜ Θ ∈ᵤ u → Fields Γ idₛ Θ xs → Suffix Θ k (A ▷ Ω) → RecSuffix xs k γ ys →
+    LiteralAt Γ γ (dropFields (Tuple xs) k) ys (A ▷ Ω) u
   literalFocus t xs suffixHere rstart = let id = SbId (teleCtx t)
     in literalAt t id xs (tmEqRefl (tupleAt t id xs))
   literalFocus t xs (suffixStep path) (rnext pos) with literalFocus t xs path pos
   ... | literalAt v@(TeleCons A tail) g fs@(cons a ys) eq =
-    literalAt tail (SbExt g (tyRussel A) a) ys (proj₂ (betaStep v g fs eq))
+    literalAt tail (SbExt g (tyRussel A) a) ys (proj₂ (betaStep v g fs eq) hasField)
 
 ProjBeta : Γ ⊢ᵣ xs ∷ Θ → Suffix Θ k (A ▷ Ω) → RecSuffix xs k γ (a ▹ ys) →
   Γ ⊢ Proj (Tuple xs) k ≡ⱼ a ∷ A [ γ ]ₑ
 ProjBeta (recAt t xs) path pos = let literalAt v g fs eq = literalFocus t xs path pos
   in proj₁ (betaStep v g fs eq)
 
-TailBeta : Γ ⊢ᵣ xs ∷ Θ → Suffix Θ k (A ▷ Ω) → RecSuffix xs k γ (a ▹ ys) →
-  Γ ⊢ Tail (Tuple xs) k ≡ⱼ Tuple ys ∷ Sig (Ω [ γ ◀ a ]ₜ)
-TailBeta (recAt t xs) path pos with literalFocus t xs path pos
-... | literalAt v@(TeleCons A tail) g fs@(cons a _) eq =
-  TmEqConv (proj₂ (betaStep v g fs eq)) (sigSubst tail (SbExt g (tyRussel A) a))
+TailBeta : Γ ⊢ᵣ xs ∷ Θ → Suffix Θ k (A ▷ B ▷ C ▷ Ω) → RecSuffix xs k γ (a ▹ ys) →
+  Γ ⊢ Tail (Tuple xs) k ≡ⱼ Tuple ys ∷ Sig ((B ▷ C ▷ Ω) [ γ ◀ a ]ₜ)
+TailBeta (recAt t xs) path pos with literalFocus t xs (suffixStep path) (rnext pos)
+... | literalAt v g _ eq = let
+    eta = repackEta v g (proj₁ (tmEqWf eq))
+  in TmEqConv (TmEqTrans (TmEqSym eta) eq) (sigSubst v g)
 
--- Fusion holds already on raw terms. The same equality thus works
--- at every type, including the empty result of the final projection.
-dropFusion : ∀ (r : Entry ι) i j → dropFields (dropFields r i) j ≡ dropFields r (i + j)
-dropFusion r i zero = cong (dropFields r) (PropositionalEq.≡-sym (+-identityʳ i))
-dropFusion r i (suc j) = ≡-trans (cong Snd (dropFusion r i j))
-  (cong (dropFields r) (PropositionalEq.≡-sym (+-suc i j)))
+private
+  -- Follow a second path with the original prefix on the left and
+  -- the η-expanded slice on the right. Both paths remain in bounds.
+  sliceAt : Γ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ r ∷ Sig Θ → Suffix Θ i (A ▷ B ▷ C ▷ Ω) →
+    Focus Γ (prefix r (suc i)) (dropFields r (suc i)) (Tail r i) (B ▷ C ▷ Ω) u
+  sliceAt t p path with focusAt t (tmEqRefl p) (suffixStep path)
+  ... | focus v g eq = focus v g (repackEta v g (proj₁ (tmEqWf eq)))
 
-TailProj : ∀ (r : Entry ι) i j → Proj (Tail r i) j ≡ Proj r (suc i + j)
-TailProj r i j = cong Fst (dropFusion r (suc i) j)
+  continueAt : Focus Γ (prefix r i) (dropFields r i) s Θ u → Suffix Θ j (A ▷ Ω) →
+    Focus Γ (prefix r (i + j)) (dropFields r (i + j)) (dropFields s j) (A ▷ Ω) u
+  continueAt {i = i} f suffixHere rewrite +-identityʳ i = f
+  continueAt {r = r} {i = i} f (suffixStep {k = j} path) rewrite +-suc i j =
+    stepFocus (continueAt {r = r} {i = i} f path)
 
-TailTail : ∀ (r : Entry ι) i j → Tail (Tail r i) j ≡ Tail r (suc i + j)
-TailTail r i j = cong Snd (dropFusion r (suc i) j)
+-- On a legal slice the outer pair expansion preserves the original
+-- chain of second projections, even on a neutral record.
+TailDrop : Γ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ B ▷ C ▷ Ω) →
+  Γ ⊢ Tail r k ≡ⱼ dropFields r (suc k) ∷ Sig ((B ▷ C ▷ Ω) [ prefix r (suc k) ]ₜ)
+TailDrop {Θ = Θ} p path = let
+    _ , t = sigInversion Θ (tmWfTy p)
+    focus v g eq = sliceAt t p path
+  in TmEqSym (TmEqConv eq (sigSubst v g))
 
-TmEqTailProj : Γ ⊢ r ∷ Sig Θ → Suffix Θ (suc i + j) (A ▷ Ω) →
-  Γ ⊢ Proj (Tail r i) j ≡ⱼ Proj r (suc i + j) ∷ A [ prefix r (suc i + j) ]ₑ
-TmEqTailProj {r = r} {i = i} {j} p path rewrite TailProj r i j = tmEqRefl (TmProj p path)
+TmEqTailProj : Γ ⊢ r ∷ Sig Θ → Suffix Θ i (A ▷ B ▷ C ▷ Ω) → Suffix (B ▷ C ▷ Ω) j (D ▷ Ψ) →
+  Γ ⊢ Proj (Tail r i) j ≡ⱼ Proj r (suc i + j) ∷ D [ prefix r (suc i + j) ]ₑ
+TmEqTailProj {r = r} {Θ} {i} p path pos = let
+    _ , t = sigInversion Θ (tmWfTy p)
+    focus v g eq = continueAt {r = r} {i = suc i} (sliceAt t p path) pos
+  in TmEqSym (proj₁ (observeAt v g eq))
 
-TmEqTailTail : Γ ⊢ r ∷ Sig Θ → Suffix Θ (suc i + j) (A ▷ Ω) →
-  Γ ⊢ Tail (Tail r i) j ≡ⱼ Tail r (suc i + j) ∷ Sig (Ω [ prefix r (suc (suc i + j)) ]ₜ)
-TmEqTailTail {r = r} {i = i} {j} p path rewrite TailTail r i j = tmEqRefl (TmTail p path)
+TmEqTailTail : Γ ⊢ r ∷ Sig Θ → Suffix Θ i (A ▷ B ▷ C ▷ Ω) → Suffix (B ▷ C ▷ Ω) j (D ▷ E ▷ F ▷ Ψ) →
+  Γ ⊢ Tail (Tail r i) j ≡ⱼ Tail r (suc i + j) ∷ Sig ((E ▷ F ▷ Ψ) [ prefix r (suc (suc i + j)) ]ₜ)
+TmEqTailTail {r = r} {Θ} {i} p path pos = let
+    _ , t = sigInversion Θ (tmWfTy p)
+    at = continueAt {r = r} {i = suc i} (sliceAt t p path) pos
+  in TmEqSym (repackEq (stepFocus at))
 
 module _ where
   -- Push a substitution through both observations at once. When the
@@ -261,7 +308,7 @@ module _ where
   observeSubst : Ξ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Δ ⊢ δ ⇒ Ξ → Δ ⊢ r ∷ Sig (A ▷ Θ) [ δ ]ₑ →
     Γ ⊢ γ ⇒ Δ → Γ ⊢ r [ γ ]ₑ ≡ⱼ s ∷ Sig (A ▷ Θ) [ δ ]ₑ [ γ ]ₑ →
     (Γ ⊢ Fst r [ γ ]ₑ ≡ⱼ Fst s ∷ A [ δ ]ₑ [ γ ]ₑ) ×
-    (Γ ⊢ Snd r [ γ ]ₑ ≡ⱼ Snd s ∷ Sig Θ [ δ ◀ Fst r ]ₑ [ γ ]ₑ)
+    (HasField Θ → Γ ⊢ Snd r [ γ ]ₑ ≡ⱼ Snd s ∷ Sig Θ [ δ ◀ Fst r ]ₑ [ γ ]ₑ)
   observeSubst (TeleCons A (TeleEmpty _)) d p g eq = let
       D = tyRussel A
       D′ = tySubst D d
@@ -271,10 +318,7 @@ module _ where
       step = TmEqConv change (tyEqSig₁Subst D′ g)
       D″ = tySubst D′ g
       first = TmEqTrans (TmEqFst₁Subst D′ q g) (TmEqFst₁ D″ step)
-      last = TmEqTrans (TmEqConv (TmEqSnd₁Subst D′ q g) (tyEqSig₀Subst g)) (TmEqSnd₁ D″ step)
-      ext = SbExt d D (TmFst₁ D′ q)
-      conv = tyEqTrans (tyEqSubst₁ (tyEqSig₀Subst ext) g) (tyEqSig₀Subst g)
-    in first , tmEqConv' last conv
+    in first , λ ()
   observeSubst (TeleCons A t@(TeleCons _ _)) d p g eq = let
       D = tyRussel A
       C = tySig t
@@ -292,13 +336,13 @@ module _ where
       back = tyEqSym (fiberEq D″ C″ (TmSubst f g) push)
       conv = tyEqTrans back (fiberSubst g D′ C′ f)
       tail = TmEqTrans (TmEqSndSubst D′ C′ q g) (TmEqConv (TmEqSnd D″ C″ step) conv)
-    in first , TmEqConv tail (tyEqSubst₁ (instantiateFamily d D C f) g)
+    in first , λ _ → TmEqConv tail (tyEqSubst₁ (instantiateFamily d D C f) g)
 
 private
-  atSubst : Δ ⊢ₜ Θ ∈ᵤ u → Δ ⊢ r ∷ Sig Θ → Suffix Θ k Ω → Γ ⊢ γ ⇒ Δ →
-    Σ[ Ξ ∈ Context ] (Ξ ⊢ₜ Ω ∈ᵤ u) × (Δ ⊢ prefix r k ⇒ Ξ) ×
-      (Δ ⊢ dropFields r k ∷ Sig Ω [ prefix r k ]ₑ) ×
-      (Γ ⊢ dropFields r k [ γ ]ₑ ≡ⱼ dropFields (r [ γ ]ₑ) k ∷ Sig Ω [ prefix r k ]ₑ [ γ ]ₑ)
+  atSubst : Δ ⊢ₜ Θ ∈ᵤ u → Δ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ Ω) → Γ ⊢ γ ⇒ Δ →
+    Σ[ Ξ ∈ Context ] (Ξ ⊢ₜ (A ▷ Ω) ∈ᵤ u) × (Δ ⊢ prefix r k ⇒ Ξ) ×
+      (Δ ⊢ dropFields r k ∷ Sig (A ▷ Ω) [ prefix r k ]ₑ) ×
+      (Γ ⊢ dropFields r k [ γ ]ₑ ≡ⱼ dropFields (r [ γ ]ₑ) k ∷ Sig (A ▷ Ω) [ prefix r k ]ₑ [ γ ]ₑ)
   atSubst t p suffixHere g = let
       id = SbId (teleCtx t)
       x = tmTyConv' p (tyEqSubstId (tySig t))
@@ -307,7 +351,7 @@ private
   ... | _ , v@(TeleCons A tail) , d , r , eq = let
       x , y = observeAt v d (tmEqRefl r)
       ext = SbExt d (tyRussel A) (proj₁ (tmEqWf x))
-    in _ , tail , ext , proj₁ (tmEqWf y) , proj₂ (observeSubst v d r g eq)
+    in _ , tail , ext , proj₁ (tmEqWf (y hasField)) , proj₂ (observeSubst v d r g eq) hasField
 
 TmEqProjSubst : Δ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ Ω) → Γ ⊢ γ ⇒ Δ →
   Γ ⊢ Proj r k [ γ ]ₑ ≡ⱼ Proj (r [ γ ]ₑ) k ∷ A [ prefix r k ]ₑ [ γ ]ₑ
@@ -316,10 +360,13 @@ TmEqProjSubst {Θ = Θ} p path g = let
     _ , v , d , r , eq = atSubst t p path g
   in proj₁ (observeSubst v d r g eq)
 
-TmEqTailSubst : Δ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ Ω) → Γ ⊢ γ ⇒ Δ →
-  Γ ⊢ Tail r k [ γ ]ₑ ≡ⱼ Tail (r [ γ ]ₑ) k ∷ Sig (Ω [ prefix r (suc k) ]ₜ) [ γ ]ₑ
-TmEqTailSubst {Θ = Θ} p path g with atSubst (proj₂ (sigInversion Θ (tmWfTy p))) p path g
-... | _ , v@(TeleCons A tail) , d , r , eq = let
-    x = proj₁ (tmEqWf (proj₁ (observeAt v d (tmEqRefl r))))
-    view = sigSubst tail (SbExt d (tyRussel A) x)
-  in TmEqConv (proj₂ (observeSubst v d r g eq)) (tyEqSubst₁ view g)
+TmEqTailSubst : Δ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ B ▷ C ▷ Ω) → Γ ⊢ γ ⇒ Δ →
+  Γ ⊢ Tail r k [ γ ]ₑ ≡ⱼ Tail (r [ γ ]ₑ) k ∷ Sig ((B ▷ C ▷ Ω) [ prefix r (suc k) ]ₜ) [ γ ]ₑ
+TmEqTailSubst {Θ = Θ} p path g = let
+    _ , t = sigInversion Θ (tmWfTy p)
+    _ , v , d , x , eq = atSubst t p (suffixStep path) g
+    left = tmEqSubst₁ (repackEta v d x) g
+    view = tyEqSubstSubst (tySig v) d g
+    right = repackEta v (SbComp d g) (TmTyConv (proj₂ (tmEqWf eq)) view)
+    step = TmEqTrans (TmEqSym left) (TmEqTrans eq (tmEqConv' right view))
+  in TmEqConv step (tyEqSubst₁ (sigSubst v d) g)

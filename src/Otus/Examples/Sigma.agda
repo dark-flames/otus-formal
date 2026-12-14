@@ -9,8 +9,8 @@ open Product
 open PropositionalEq using (_≡_)
 open Empty
 
--- A genuine dependency followed by a field of empty tuple type.
--- Its projection must stay neutral, but slicing past it must compute.
+-- A dependency followed by a field of empty tuple type. The first
+-- slice retains both. The last field can be projected but not sliced.
 B = Id Nat (Var 0) (Var 0)
 Θ = Nat ▷ B ▷ Sig₀ ▷ εₜ
 S = Sig Θ
@@ -35,7 +35,6 @@ module Literal where
   xs = Zero ▹ Refl ▹ Tuple₀ ▹ εᵣ
   r = Tuple xs
   γ = idₛ ◀ Zero
-  δ = γ ◀ Refl
 
   ⊢xs : ε ⊢ᵣ xs ∷ Θ
   ⊢xs = let
@@ -59,8 +58,8 @@ module Literal where
   tailβ : ε ⊢ Tail r 0 ≡ⱼ Tuple (Refl ▹ Tuple₀ ▹ εᵣ) ∷ Sig ((B ▷ Sig₀ ▷ εₜ) [ γ ]ₜ)
   tailβ = TailBeta ⊢xs suffixHere rstart
 
-  tailβ′ : ε ⊢ Tail r 1 ≡ⱼ Tuple₁ Tuple₀ ∷ Sig₁ (Sig₀ [ δ ]ₑ)
-  tailβ′ = TailBeta ⊢xs second (rnext rstart)
+  noSingleton : ∀ {T} → ε ⊢ Tail r 1 ∷ T → ⊥
+  noSingleton p = 1+n≰n (tailBound {Θ = Θ} {k = 1} ⊢r p)
 
   sectionOfΘ : ε ⊢ idₛ ◀ᵣ xs ⇒ ε ◁ₜ Θ
   sectionOfΘ with ⊢xs
@@ -71,17 +70,10 @@ private
   same eq l r with completeness eq
   ... | _ , (left , right) , _ = PropositionalEq.≡-trans (nbeDet l left) (nbeDet right r)
 
-  sameNormal : ∀ {Γ} {a b A x : Obj} → Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A ⇓ x → Γ ⊢ b ∷ A ⇓ x
+  sameNormal : ∀ {ι Γ} {a b A x : Entry ι} → Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ a ∷ A ⇓ x → Γ ⊢ b ∷ A ⇓ x
   sameNormal eq run with completeness eq
   ... | _ , (l , r) , _ with nbeDet run l
   ... | PropositionalEq.refl = r
-
--- This holds for every telescope with a last field, including when
--- the scrutinee has been converted from a different presentation.
-lastNormal : ∀ {ι Γ k} {r A : Entry ι} {Θ} → Γ ⊢ r ∷ Sig Θ → Suffix Θ k (A ▷ εₜ) →
-  Γ ⊢ Tail r k ∷ Sig₀ ⇓ Tuple₀
-lastNormal p path with completeness (TailLast p path)
-... | _ , (run , nbe _ _ ETmSig₀ ETmTuple₀ RbTuple₀) , _ = run
 
 module EmptyVariable where
   Γ = ε ◁ Sig₀ {𝕠}
@@ -97,6 +89,9 @@ module EmptyVariable where
 
   noEmptyEta : Γ ⊢ Var 0 ≡ⱼ Tuple₀ ∷ Sig₀ {𝕠} → ⊥
   noEmptyEta eq with () ← same eq stuck (nbe ↑Γ (ESExt ESEmpty) ETmSig₀ ETmTuple₀ RbTuple₀)
+
+  noProjection : ∀ {T} → Γ ⊢ Proj (Var {𝕠} 0) 0 ∷ T → ⊥
+  noProjection {T} p = 1+n≰n (projBound {Θ = εₜ} {k = 0} variable₀ p)
 
 module OpenTuple where
   Γ = ε ◁ S
@@ -132,10 +127,10 @@ module OpenTuple where
   slice = TmTail ⊢r suffixHere
 
   projFusion : Γ ⊢ Proj (Tail r 0) 0 ≡ⱼ Proj r 1 ∷ B [ prefix r 1 ]ₑ
-  projFusion = TmEqTailProj {i = 0} {j = 0} ⊢r second
+  projFusion = TmEqTailProj {i = 0} {j = 0} ⊢r suffixHere suffixHere
 
-  tailFusion : Γ ⊢ Tail (Tail r 0) 1 ≡ⱼ Tail r 2 ∷ Sig₀
-  tailFusion = TmEqTailTail {i = 0} {j = 1} ⊢r third
+  lastFusion : Γ ⊢ Proj (Tail r 0) 1 ≡ⱼ Proj r 2 ∷ Sig₀ [ prefix r 2 ]ₑ
+  lastFusion = TmEqTailProj {i = 0} {j = 1} ⊢r suffixHere (suffixStep suffixHere)
 
   η : Γ ⊢ r ≡ⱼ expanded ∷ S
   η = SigEta {A = Nat} {Θ = B ▷ Sig₀ ▷ εₜ} ⊢r
@@ -156,8 +151,7 @@ module OpenTuple where
   readExpanded : Γ ⊢ expanded ∷ S ⇓ expanded
   readExpanded = sameNormal η readTuple
 
-  -- The very same neutral provides two observations at Sig₀.
-  -- Its last field stays neutral. The suffix after that field is empty.
+  -- Reading the last field is legal, even at empty tuple type.
   fieldType : Γ ⊢ Sig₀ {𝕠} [ prefix r 2 ]ₑ ⇓ᵗʸ Sig₀
   fieldType = let
       first = EPairN (EClosure₁ (ETmSigma (ETmId ETmNat ETmVarᶻ ETmVarᶻ) (Sig₁ Sig₀)))
@@ -182,22 +176,82 @@ module OpenTuple where
   noFieldEta : Γ ⊢ Proj r 2 ≡ⱼ Tuple₀ ∷ Sig₀ → ⊥
   noFieldEta eq with () ← same eq readField readEmpty
 
-  t3 : Γ ⊢ Tail r 2 ≡ⱼ Tuple₀ ∷ Sig₀
-  t3 = TailLast ⊢r third
+  noLastSlice : ∀ {T} → Γ ⊢ Tail r 2 ∷ T → ⊥
+  noLastSlice p = 1+n≰n (m≤n⇒m≤1+n (tailBound {Θ = Θ} {k = 2} ⊢r p))
 
-  readLast : Γ ⊢ Tail r 2 ∷ Sig₀ ⇓ Tuple₀
-  readLast = lastNormal ⊢r third
+  noNestedSlice : ∀ {T} → Γ ⊢ Tail (Tail r 0) 0 ∷ T → ⊥
+  noNestedSlice p = 1+n≰n (tailBound {Θ = (B ▷ Sig₀ ▷ εₜ) [ idₛ ◀ Proj r 0 ]ₜ} {k = 0} slice p)
 
-  fieldIsNotTail : Γ ⊢ Proj r 2 ≡ⱼ Tail r 2 ∷ Sig₀ → ⊥
-  fieldIsNotTail eq = noFieldEta (TmEqTrans eq t3)
+-- Four is the smallest arity for nested slices. The four fields
+-- have the same type but are distinct neutrals, at either stage.
+module Four (ι : Stage) where
+  O = Sig₀ {ι}
+  two = O ▷ O ▷ εₜ
+  three = O ▷ two
+  four = O ▷ three
+  R = Sig four
+  Γ = ε ◁ R
+  q = Var {ι} 0
+
+  wf : ε ⊢ R
+  wf = let
+      a = tySig₀ {ι = ι} CEmp
+      b = tySig₀ {ι = ι} (ctxExt a)
+      c = tySig₀ {ι = ι} (ctxExt b)
+      d = tySig₀ {ι = ι} (ctxExt c)
+    in tySigma a (tySigma b (tySigma c (tySig₁ d)))
+
+  V : Env → Bound ι
+  V θ = VSigma VSig₀ (⟨ Sig three ⟩ θ)
+
+  ctx : ↑ Γ ⇝ [] ++ (↑ NVar 0 ∷ V [])
+  ctx = ECExt ECEmpty (ETmSigma ETmSig₀ _) ESEmpty
+
+  ⊢q : Γ ⊢ q ∷ R
+  ⊢q = let
+      run = ETmSubst (ESbDropₛ ESbId) (ETmSigma ETmSig₀ _)
+      last = RbSigma RbSig₀ (EClosure₁ (ETmSig₁ ETmSig₀)) (RbSig₁ RbSig₀)
+      mid = RbSigma RbSig₀ (EClosure₁ (ETmSigma ETmSig₀ _)) last
+      rb = RbSigma RbSig₀ (EClosure₁ (ETmSigma ETmSig₀ _)) mid
+      eq = correctnessTy (tySubst wf (display wf)) (nbeTy ctx (ESExt ESEmpty) run rb)
+    in TmTyConv (TmVarᶻ wf) eq
+
+  slice : Γ ⊢ Tail q 1 ∷ Sig (two [ prefix q 2 ]ₜ)
+  slice = TmTail ⊢q (suffixStep suffixHere)
+
+  tailFusion : Γ ⊢ Tail (Tail q 0) 0 ≡ⱼ Tail q 1 ∷ Sig (two [ prefix q 2 ]ₜ)
+  tailFusion = TmEqTailTail {i = 0} {j = 0} ⊢q suffixHere suffixHere
+
+  projFusion : Γ ⊢ Proj (Tail q 1) 1 ≡ⱼ Proj q 3 ∷ O [ prefix q 3 ]ₑ
+  projFusion = TmEqTailProj {i = 1} {j = 1} ⊢q (suffixStep suffixHere) (suffixStep suffixHere)
+
+  readSlice : Γ ⊢ Tail q 1 ∷ Sig (two [ prefix q 2 ]ₜ) ⇓ Tuple (Proj q 2 ▹ Proj q 3 ▹ εᵣ)
+  readSlice = let
+      s₁ = EPairN (EClosure₁ (ETmSigma ETmSig₀ _))
+      s₂ = EPairN (EClosure₁ (ETmSigma ETmSig₀ _))
+      s₃ = EPairN (EClosure₁ (ETmSig₁ ETmSig₀))
+      d₁ = ETmSnd ETmVarᶻ s₁
+      d₂ = ETmSnd d₁ s₂
+      g = ESbExt (ESbExt ESbId (ETmFst ETmVarᶻ s₁)) (ETmFst d₁ s₂)
+      l = ESbExt (ESbComp (ESbDropₛ ESbId) g) ETmVarᶻ
+      run = ETmPair (ETmFst d₂ s₃) (ETmSnd d₂ s₃)
+      a = RbN₀ (RbNFst (RbNSnd (RbNSnd RbNVar)))
+      b = RbN₀ (RbNFst (RbNSnd (RbNSnd (RbNSnd RbNVar))))
+      rb = RbPair EPair (EClosure₁ (ETmSig₁ (ETmSubst l ETmSig₀))) a (RbTuple₁ ESingleN b)
+    in nbe ctx (ESExt ESEmpty) (ETmSigma (ETmSubst g ETmSig₀) _) run rb
+
+  readNested : Γ ⊢ Tail (Tail q 0) 0 ∷ Sig (two [ prefix q 2 ]ₜ) ⇓ Tuple (Proj q 2 ▹ Proj q 3 ▹ εᵣ)
+  readNested = sameNormal (TmEqSym tailFusion) readSlice
 
 -- Curry the same telescope. The function returns its second argument,
 -- a path whose type depends on the first argument, under one more binder.
 module DependentFunction where
+  open Curried
+
   tail = B ▷ Sig₀ ▷ εₜ
   X = B [ drop 1 ]ₑ [ drop 1 ]ₑ
-  f = OLam tail (Var 1)
-  P = ObjPi Nat tail X
+  f = Lam object (Lam object (Lam object (Var 1)))
+  P = Pi object Nat (Pi object B (Pi object Sig₀ X))
   args = Refl ▹ Tuple₀ ▹ εᵣ
   σ = idₛ ◀ᵣ Literal.xs
 
@@ -211,7 +265,7 @@ module DependentFunction where
   ⊢f : ε ⊢ f ∷ P
   ⊢f = TmOLam ⊢Θ body
 
-  partial : ε ⊢ OApp f Zero εᵣ ∷ ObjPi B (Sig₀ ▷ εₜ) X [ idₛ ◀ Zero ]ₑ
+  partial : ε ⊢ f ∙[ object ] Zero ∷ Pi object B (Pi object Sig₀ X) [ idₛ ◀ Zero ]ₑ
   partial = TmApp ⊢f (TmZero CEmp)
 
   applied : ε ⊢ OApp f Zero args ∷ X [ σ ]ₑ

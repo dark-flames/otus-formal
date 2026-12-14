@@ -30,14 +30,18 @@ module Product where
   proj₁₂ : ∀ { A B C D : Set } → A × B → C × D → A × D
   proj₁₂ ( a , _ ) ( _ , d ) = a , d
 
+module Optional where
+  open import Data.Maybe using (Maybe; just; nothing) public
+  open import Data.Maybe.Properties using (just-injective) public
+
 module Sum where
   open import Data.Sum using (_⊎_; inj₁; inj₂) renaming (map to ⊎-map) public
 
 module Nat where
-  open import Data.Nat using (ℕ; suc; zero; _+_; _∸_; _≤_; _<′_; <′-base; <′-step)
+  open import Data.Nat using (ℕ; suc; zero; _+_; _∸_; _≤_; z≤n; s≤s; _<′_; <′-base; <′-step)
     renaming (_⊔_ to _⊔ₙ_) public
   open import Data.Nat.Properties using (+-suc; +-identityʳ; m+n∸n≡m; m∸n+n≡m) public
-  open import Data.Nat.Properties using (⊔-idem; ≤-refl; m≤n⇒m≤1+n; m≤m⊔n; m≤n⊔m) public
+  open import Data.Nat.Properties using (⊔-idem; ≤-refl; 1+n≰n; m≤n⇒m≤1+n; m≤m⊔n; m≤n⊔m) public
   open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
   suc-+ : ∀ m n → suc m + n ≡ suc (m + n)

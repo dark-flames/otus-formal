@@ -175,7 +175,6 @@ tmWfTy tm with tm
 ...| TmSig₁ A = tyUniv (tmWfCtx A)
 ...| TmTuple₁ a = tySig₁ (tmWfTy a)
 ...| TmFst₁ A _ = A
-...| TmSnd₁ A _ = tySig₀ (tyWfCtx A)
 ...| TmSigma A _ = tyUniv (tmWfCtx A)
 ...| TmPair A B _ _ = tySigma A B
 ...| TmFst A _ _ = A
@@ -264,7 +263,6 @@ tmEqWfTy tm with tm
 ...| TmEqSig₁ eq = tyUniv (tmEqWfCtx eq)
 ...| TmEqTuple₁ a = tySig₁ (tmEqWfTy a)
 ...| TmEqFst₁ A _ = A
-...| TmEqSnd₁ A _ = tySig₀ (tyWfCtx A)
 ...| TmEqSigma A _ _ = tyUniv (tyWfCtx A)
 ...| TmEqPair A B _ _ = tySigma A B
 ...| TmEqFst A _ _ = A
@@ -276,11 +274,9 @@ tmEqWfTy tm with tm
 ...| TmEqSigmaSubst _ _ g = tyUniv (sbWfCtx g)
 ...| TmEqPairSubst A B _ _ g = tySubst (tySigma A B) g
 ...| TmEqFst₁Subst A _ g = tySubst A g
-...| TmEqSnd₁Subst A _ g = tySubst (tySig₀ (tyWfCtx A)) g
 ...| TmEqFstSubst A _ _ g = tySubst A g
 ...| TmEqSndSubst A B p g = tySubst (tySubst B (section A (TmFst A B p))) g
 ...| TmEqFst₁Beta a = tmWfTy a
-...| TmEqSnd₁Beta a = tySig₀ (tmWfCtx a)
 ...| TmEqFstBeta A _ _ _ = A
 ...| TmEqSndBeta _ _ _ b = tmWfTy b
 ...| TmEqSig₁Eta A _ = tySig₁ A
@@ -665,7 +661,6 @@ tmEqWf eq with eq
 ...| TmEqSig₁ eq = let A , B = tmEqWf eq in TmSig₁ A , TmSig₁ B
 ...| TmEqTuple₁ eq = let a , b = tmEqWf eq in TmTuple₁ a , TmTuple₁ b
 ...| TmEqFst₁ A eq = let p , q = tmEqWf eq in TmFst₁ A p , TmFst₁ A q
-...| TmEqSnd₁ A eq = let p , q = tmEqWf eq in TmSnd₁ A p , TmSnd₁ A q
 ...| TmEqSigma A dom cod = let
     a , b = tmEqWf dom
     c , d = tmEqWf cod
@@ -698,9 +693,6 @@ tmEqWf eq with eq
   in TmSubst (TmPair A B a b) g , tmTyConv' pair (tyEqSigmaSubst A B g)
 ...| TmEqFst₁Subst A p g =
   TmSubst (TmFst₁ A p) g , TmFst₁ (tySubst A g) (TmTyConv (TmSubst p g) (tyEqSig₁Subst A g))
-...| TmEqSnd₁Subst A p g = let
-    q = TmTyConv (TmSubst p g) (tyEqSig₁Subst A g)
-  in TmSubst (TmSnd₁ A p) g , tmTyConv' (TmSnd₁ (tySubst A g) q) (tyEqSig₀Subst g)
 ...| TmEqFstSubst A B p g = let
     q = TmTyConv (TmSubst p g) (tyEqSigmaSubst A B g)
   in TmSubst (TmFst A B p) g , TmFst (tySubst A g) (tySubst B (liftSb g A)) q
@@ -712,7 +704,6 @@ tmEqWf eq with eq
     conv = tyEqTrans (tyEqSym (fiberSubst g A B f)) (fiberEq D C (TmSubst f g) (TmEqFstSubst A B p g))
   in TmSubst (TmSnd A B p) g , tmTyConv' (TmSnd D C q) conv
 ...| TmEqFst₁Beta a = TmFst₁ (tmWfTy a) (TmTuple₁ a) , a
-...| TmEqSnd₁Beta a = TmSnd₁ (tmWfTy a) (TmTuple₁ a) , TmTuple₀ (tmWfCtx a)
 ...| TmEqFstBeta A B a b = TmFst A B (TmPair A B a b) , a
 ...| TmEqSndBeta A B a b = let
     pair = TmPair A B a b

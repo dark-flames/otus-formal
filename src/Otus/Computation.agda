@@ -4,12 +4,7 @@ module Otus.Computation where
 open import Otus.Utils
 open import Otus.Syntax
 
--- The object and computation instances share their derivations in Syntax.
-open Otus.Syntax public using
-  ( liftₜ; liftTele; CompPi; CLam; CApp; CExpand
-  ; TmCompPi; TmCLam; TmCApp; TmEqCLam; TmEqCApp; CompPiBeta; CompPiEta
-  ; tyEqCompPi; tyEqCompPiSubst; TmEqCLamSubst; TmEqCAppSubst
-  )
+open Otus.Syntax public using (len; liftₜ; liftTele)
 
 open Product
 open PropositionalEq using (_≡_; refl; cong; ≡-trans; ≡-sym)
@@ -23,10 +18,6 @@ private
     xs ys : Rec 𝕞
     γ δ σ : Substitution
     u v : Universe
-
-len : Tele 𝕞 → ℕ
-len εₜ = 0
-len (A ▷ Θ) = suc (len Θ)
 
 width : Rec 𝕞 → ℕ
 width εᵣ = 0
@@ -106,46 +97,47 @@ TmReturn : Γ ⊢ᵣ (a ▹ xs) ∷ (A ▷ Θ) → Γ ⊢ Return a xs ∷ F A Θ
 TmReturn r@(recAt t (cons _ xs)) rewrite arity xs = TmRet (packed r)
 
 -- Install all projections simultaneously. The accumulator γ already
--- accounts for the fields preceding the current slice r.
+-- accounts for the preceding fields. The empty case ignores r:
+-- a singleton contributes its first field and no second projection.
 unpack : Tele 𝕞 → Substitution → Val → Substitution
 unpack εₜ γ r = γ
 unpack (A ▷ Θ) γ r = unpack Θ (γ ◀ Fst r) (Snd r)
 
 private
-  unpacked : Δ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ γ ⇒ Δ → Γ ⊢ r ∷ Sig Θ [ γ ]ₑ →
+  unpacked : Δ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ γ ⇒ Δ → (HasField Θ → Γ ⊢ r ∷ Sig Θ [ γ ]ₑ) →
     (Γ ⊢ unpack Θ γ r ⇒ Δ ◁ₜ Θ) ×
     (Γ ⊢ drop (len Θ) ∘ unpack Θ γ r ≡ⱼ γ ⇒ Δ)
   unpacked (TeleEmpty wf) g _ = g , SbEqIdₗ (SbId wf) g
   unpacked t@(TeleCons A tail) g r = let
       D = tyRussel A
-      a , b = observeAt t g (tmEqRefl r)
+      a , b = observeAt t g (tmEqRefl (r hasField))
       ext = SbExt g D (proj₁ (tmEqWf a))
-      full , c = unpacked tail ext (proj₁ (tmEqWf b))
+      full , c = unpacked tail ext (λ h → proj₁ (tmEqWf (b h)))
       d = display D
       split = sbEqComp₁ (SbEqSym (dropCons D tail)) full
       assoc = SbEqCompAssoc d (dropTele tail) full
     in full , SbEqTrans split (SbEqTrans assoc (SbEqTrans (sbEqComp₂ d c) (SbEqDropExt d ext)))
 
-  unpackAfter : Ξ ⊢ₜ Θ ∈ᵤ u → Δ ⊢ δ ⇒ Ξ → Δ ⊢ r ∷ Sig Θ [ δ ]ₑ → Γ ⊢ γ ⇒ Δ →
-    Γ ⊢ δ ∘ γ ≡ⱼ σ ⇒ Ξ → Γ ⊢ r [ γ ]ₑ ≡ⱼ s ∷ Sig Θ [ δ ]ₑ [ γ ]ₑ →
+  unpackAfter : Ξ ⊢ₜ Θ ∈ᵤ u → Δ ⊢ δ ⇒ Ξ → (HasField Θ → Δ ⊢ r ∷ Sig Θ [ δ ]ₑ) → Γ ⊢ γ ⇒ Δ →
+    Γ ⊢ δ ∘ γ ≡ⱼ σ ⇒ Ξ → (HasField Θ → Γ ⊢ r [ γ ]ₑ ≡ⱼ s ∷ Sig Θ [ δ ]ₑ [ γ ]ₑ) →
     Γ ⊢ unpack Θ δ r ∘ γ ≡ⱼ unpack Θ σ s ⇒ Ξ ◁ₜ Θ
   unpackAfter (TeleEmpty _) d r g base eq = base
   unpackAfter t@(TeleCons A tail) d r g base eq = let
       D = tyRussel A
-      x , y = observeAt t d (tmEqRefl r)
-      a , b = observeSubst t d r g eq
+      x , y = observeAt t d (tmEqRefl (r hasField))
+      a , b = observeSubst t d (r hasField) g (eq hasField)
       ext = SbExt d D (proj₁ (tmEqWf x))
       head = SbEqExt base D (TmEqConv a (tyEqSubstSubst D d g))
       base′ = SbEqTrans (SbEqExtComp ext g) head
-    in unpackAfter tail ext (proj₁ (tmEqWf y)) g base′ b
+    in unpackAfter tail ext (λ h → proj₁ (tmEqWf (y h))) g base′ b
 
   unpackLiteral : Δ ⊢ₜ Θ ∈ᵤ u → Γ ⊢ γ ≡ⱼ δ ⇒ Δ → Fields Γ δ Θ xs →
-    Γ ⊢ r ≡ⱼ Tuple xs ∷ Sig Θ [ δ ]ₑ → Γ ⊢ unpack Θ γ r ≡ⱼ δ ◀ᵣ xs ⇒ Δ ◁ₜ Θ
+    (HasField Θ → Γ ⊢ r ≡ⱼ Tuple xs ∷ Sig Θ [ δ ]ₑ) → Γ ⊢ unpack Θ γ r ≡ⱼ δ ◀ᵣ xs ⇒ Δ ◁ₜ Θ
   unpackLiteral (TeleEmpty _) base (nil _) _ = base
   unpackLiteral t@(TeleCons A tail) base fs@(cons a xs) eq = let
       D = tyRussel A
       g , d = sbEqWf base
-      x , y = betaStep t d fs eq
+      x , y = betaStep t d fs (eq hasField)
       base′ = SbEqExt base D (tmEqConv' x (tyEqSubst₂ D g base))
     in unpackLiteral tail base′ xs y
 
@@ -158,7 +150,7 @@ spreadTyped : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u →
   (Γ ◁ Payload A Θ ⊢ spread A Θ ⇒ Γ ◁ₜ (A ▷ Θ)) ×
   (Γ ◁ Payload A Θ ⊢ drop (suc (len Θ)) ∘ spread A Θ ≡ⱼ drop 1 ⇒ Γ)
 spreadTyped t@(TeleCons A (TeleEmpty wf)) = SbId wf , SbEqIdᵣ (display (tyRussel A)) (SbId wf)
-spreadTyped t@(TeleCons _ (TeleCons _ _)) = unpacked t (display (tySig t)) (TmVarᶻ (tySig t))
+spreadTyped t@(TeleCons _ (TeleCons _ _)) = unpacked t (display (tySig t)) (λ _ → TmVarᶻ (tySig t))
 
 spreadBeta : Γ ⊢ᵣ (a ▹ xs) ∷ (A ▷ Θ) →
   Γ ⊢ spread A Θ ∘ (idₛ ◀ pack a xs) ≡ⱼ idₛ ◀ᵣ (a ▹ xs) ⇒ Γ ◁ₜ (A ▷ Θ)
@@ -170,8 +162,8 @@ spreadBeta r@(recAt t@(TeleCons _ (TeleCons _ _)) fs@(cons _ (cons _ _))) = let
     wk = display D
     var = TmVarᶻ D
     sec = section D (TmTuple r)
-    start = unpackAfter t wk var sec (SbEqDropExt wk sec) (TmEqSubstVarExt var sec)
-    end = unpackLiteral t (sbEqRefl id) fs (tmEqRefl (tupleAt t id fs))
+    start = unpackAfter t wk (λ _ → var) sec (SbEqDropExt wk sec) (λ _ → TmEqSubstVarExt var sec)
+    end = unpackLiteral t (sbEqRefl id) fs (λ _ → tmEqRefl (tupleAt t id fs))
   in SbEqTrans start end
 
 Let : Val → Tele 𝕞 → Comp → Comp → Comp → Comp
@@ -297,18 +289,18 @@ TmEqReturnSubst {xs = xs} {γ = γ} r@(recAt t (cons _ rest)) g
 
 private
   unpackLift : Ξ ⊢ₜ Θ ∈ᵤ u → Δ ⊢ γ ⇒ Ξ → Γ ⊢ δ ⇒ Δ → Γ ⊢ σ ≡ⱼ γ ∘ δ ⇒ Ξ →
-    Γ ⊢ r ∷ Sig Θ [ σ ]ₑ →
+    (HasField Θ → Γ ⊢ r ∷ Sig Θ [ σ ]ₑ) →
     Γ ⊢ unpack Θ σ r ≡ⱼ liftₜ Θ γ ∘ unpack (Θ [ γ ]ₜ) δ r ⇒ Ξ ◁ₜ Θ
   unpackLift (TeleEmpty _) g d e r = e
   unpackLift t@(TeleCons A tail) g d e r = let
       D = tyRussel A
       s = proj₁ (sbEqWf e)
-      x , y = observeAt t s (tmEqRefl r)
+      x , y = observeAt t s (tmEqRefl (r hasField))
       a = proj₁ (tmEqWf x)
       a′ = tmTyConv' (TmTyConv a (tyEqSubst₂ D s e)) (tyEqSubstSubst D g d)
       ext = SbExt d (tySubst D g) a′
       step′ = SbEqTrans (sbEqExt₁ e D a) (SbEqSym (liftPair g D d a′))
-    in unpackLift tail (liftSb g D) ext step′ (proj₁ (tmEqWf y))
+    in unpackLift tail (liftSb g D) ext step′ (λ h → proj₁ (tmEqWf (y h)))
 
   -- Reindexing the single payload and reindexing all the binders
   -- agree after expansion. Each projection crosses the lift 𝕞 once.
@@ -324,10 +316,10 @@ private
       d = display (tySubst D g)
       var = TmVarᶻ D
       eq = TmEqSubstVarExt var l
-      start = unpackAfter t (display D) var l (liftDropComm g D) eq
+      start = unpackAfter t (display D) (λ _ → var) l (liftDropComm g D) (λ _ → eq)
       arg = TmTyConv (proj₂ (tmEqWf eq)) (tyEqSubstSubst D (display D) l)
       arg′ = TmTyConv arg (tyEqSubst₂ D (SbComp (display D) l) (liftDropComm g D))
-    in SbEqTrans start (unpackLift t g d (sbEqRefl (SbComp g d)) arg′)
+    in SbEqTrans start (unpackLift t g d (sbEqRefl (SbComp g d)) (λ _ → arg′))
 
   bodySub : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Δ ⊢ X →
     Δ ◁ₜ (A ▷ Θ) ⊢ h ∷ X [ drop (suc (len Θ)) ]ₑ → Γ ⊢ γ ⇒ Δ →

@@ -9,9 +9,10 @@ open import Otus.Syntax.Typed.Telescope
 
 open Product
 
--- Each argument extends the telescope at the stage selected by π.
--- The nonempty public forms unfold to the same unary Π, λ and
--- application used in the normalization proofs.
+-- Derived notation, available under Syntax.Curried. Each argument
+-- extends the telescope at the stage selected by π. These nonempty
+-- forms unfold to unary Π, λ and application. Partial application
+-- is ordinary application to the initial arguments.
 module Functions {ι : Stage} {s : Sort} (π : Arrow ι s) where
   private
     variable

@@ -51,8 +51,3 @@ fiberSubst g A B a = let
   in tyEqTrans (tyEqSubstSubst B l s)
        (tyEqTrans (tyEqSubst₂ B (SbComp l s) (liftSectionCommute g A a))
                   (tyEqSym (tyEqSubstSubst B (section A a) g)))
-
--- Although a free variable of Sig₀ has no η rule, a suffix after
--- the last field computes by projecting the nonempty η expansion.
-lastTail : Γ ⊢ A → Γ ⊢ p ∷ Sig₁ A → Γ ⊢ Snd p ≡ⱼ Tuple₀ ∷ Sig₀
-lastTail A p = TmEqTrans (TmEqSnd₁ A (TmEqSig₁Eta A p)) (TmEqSnd₁Beta (TmFst₁ A p))

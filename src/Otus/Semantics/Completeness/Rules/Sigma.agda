@@ -64,13 +64,6 @@ validFst₁ (u , t) = u , λ e → first (t e)
     first (atType (related (ETmSig₁ A) (ETmSig₁ B) (PERUnivSig₁ D)) (related p q (_ , _ , l , r , h))) =
       atType (related A B D) (related (ETmFst p l) (ETmFst q r) h)
 
-validSnd₁ : Γ ⊨ p ≡ q ∷ Sig₁ A → Γ ⊨ Snd p ≡ Snd q ∷ Sig₀
-validSnd₁ (u , t) = univ₀ , λ e → last (t e)
-  where
-    last : ∀ {ρ θ ι} {A p q : Entry ι} → ρ ∣ θ ⊨[ u ] p ≡ q ∷ Sig₁ A → ρ ∣ θ ⊨[ univ₀ ] Snd p ≡ Snd q ∷ Sig₀
-    last (atType (related (ETmSig₁ _) (ETmSig₁ _) (PERUnivSig₁ _)) (related p q (_ , _ , l , r , h))) =
-      atType sig₀Types (related (ETmSnd p l) (ETmSnd q r) PERNil)
-
 sig₁Eta : Γ ⊨ p ≡ p ∷ Sig₁ A → Γ ⊨ p ≡ Tuple₁ (Fst p) ∷ Sig₁ A
 sig₁Eta (u , t) = u , λ e → expand (t e)
   where

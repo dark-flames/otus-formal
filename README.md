@@ -8,6 +8,10 @@ one [context](src/Otus/Syntax/Untyped/Context.agda) and one normalization
 theorem. Two well-typed terms at the same type in the same context are
 judgmentally equal exactly when their normal forms coincide.
 
+These results concern the annotated kernel. Type information on `J` and
+`Bind` supports readback. Recovering it from surface syntax and comparing
+semantic values directly in a compiler are separate problems.
+
 ## Check the proofs
 
 Use [Agda 2.9.0](https://github.com/agda/agda/releases/tag/v2.9.0) and the
@@ -29,30 +33,39 @@ agda --build-library  # Also check the examples and all other modules
 and [Bridge](src/Otus/Bridge.agda) derive telescope-level operations and
 their laws in the same [typing and equality judgments](src/Otus/Syntax/Typed/Base.agda).
 
-| Stage | Terms and types | May bind a variable | Selected forms |
+| Stage | Terms and types | May bind a variable | Selected kernel forms |
 | --- | --- | --- | --- |
-| Object | `Obj = Tm obj` | Yes | `ObjPi`, `Id`, `Refl`, `J`, `Nat`, `NatElim`, `Splice` |
-| Meta | `Val = Tm val` | Yes | `U`, `Thunk`, `Lift`, `Quote` |
-| Meta | `Comp = Tm cmp` | No | `CompPi`, `Force`, `F`, `Return`, `Let` |
+| Object | `Obj = Tm obj` | Yes | `Pi object`, `Id`, `Refl`, `J`, `Nat`, `NatElim`, `Splice` |
+| Meta | `Val = Tm val` | Yes | `U`, `Thunk`, `LiftT`, `Quote` |
+| Meta | `Comp = Tm cmp` | No | `Pi computation`, `Force`, `Free`, `Ret`, `Bind` |
 
 All three sorts have cumulative predicative universes. A single de Bruijn
 index counts both kinds of binder. Explicit substitutions and the
 [evaluation environment](src/Otus/Semantics/Normal/Domain.agda) extend with
-object terms or meta values. An object function accepts an object argument.
-A computation function accepts a meta value. Both have judgmental β and η.
-[Multi-argument functions](src/Otus/Syntax/Typed/Function.agda) curry a
-nonempty telescope with the same derivation for `ObjPi` and `CompPi`.
-The [object example](src/Otus/Examples/Sigma.agda) applies a function to
-a number, a path from that number to itself and an empty tuple. The result
-is the path.
+object terms or meta values.
 
-- [Telescopes](src/Otus/Syntax/Typed/Telescope.agda) bind dependent fields
-  from left to right. [Tuples](src/Otus/Syntax/Typed/Tuple.agda) have η
-  when nonempty. `Tail r k` skips field `k` and all preceding fields.
-  The final slice is empty even if the last [field stays neutral](src/Otus/Examples/Sigma.agda).
+`Pi`, `Lam` and application are unary. An object function takes an object
+argument. A computation function takes a meta value. Both have judgmental
+β and η. The optional [`Syntax.Curried`](src/Otus/Syntax/Typed/Function.agda)
+module derives multi-argument notation for both by nesting unary functions.
+The [object example](src/Otus/Examples/Sigma.agda) applies a function to a
+number, a path from that number to itself and an empty tuple. It returns
+the path.
+
+- [Telescopes](src/Otus/Syntax/Typed/Telescope.agda) may be empty. Exactly
+  the nonempty tuples have η. With `n` fields and zero-based indices,
+  `Proj r k` requires `k + 1 ≤ n`. The slice `Tail r k` skips through field
+  `k` and requires `k + 3 ≤ n`, leaving at least two fields. The
+  [typing rules](src/Otus/Syntax/Typed/Tuple.agda) prove sufficiency.
+  [Readback and determinism](src/Otus/Semantics/Telescope.agda) prove
+  necessity at both stages, including after conversion. The kernel expands
+  the outer pair of the suffix by η. For every legal slice, `TailDrop`
+  proves it judgmentally equal to the chain of second projections.
 - [Identity types](src/Otus/Examples/Identity.agda) retain the carrier in
   `Id A a b` and the path type in `J A a b P d p` for type-directed readback.
-  The motive has an independent universe level. Only `Refl` triggers β.
+  Both forms are saturated. Only `Refl` triggers β. A neutral loop has no
+  judgmental η. This leaves the derivability of propositional K or UIP open.
+  The motive universe is independent of the carrier universe.
   Natural numbers model an inductive type at the object stage.
 - `F A Θ` returns the nonempty telescope `A ▷ Θ`. Arity distinguishes
   multiple results from a single tuple. `LetBeta` substitutes all returned
@@ -61,8 +74,8 @@ is the path.
   [CBPV examples](src/Otus/Examples/Computation.agda) distinguish both
   sides of F-η, let associativity and commuting let with application.
 - `Lift Θ` codes an entire object record, including the empty one.
-  `Splice (Quote r)` recovers `r`. A generator must first return a code
-  value before it can be spliced. [Staging examples](src/Otus/Examples.agda)
+  `Splice (Quote r)` recovers `r`. Splicing accepts a meta value. A
+  generator must first return that value. [Staging examples](src/Otus/Examples.agda)
   check mixed binding depths, η inside quotations, and the failure of
   Quote-η for neutral code.
 
@@ -71,7 +84,9 @@ is the path.
 The [normalization judgments](src/Otus/Semantics/Normal/Normalization.agda)
 cover terms and types at every sort. [Evaluation](src/Otus/Semantics/Normal/Eval.agda)
 uses de Bruijn levels. [Readback](src/Otus/Semantics/Normal/Quote.agda)
-converts them to indices at the current depth, including both stages.
+converts them to indices at the current global depth. Each object or
+meta binder increments that depth. A quotation passes it through unchanged,
+even if a closure captured a shorter environment.
 
 | Property | Proofs |
 | --- | --- |
@@ -83,7 +98,7 @@ converts them to indices at the current depth, including both stages.
 
 For dependent application, follow the diagrams for
 [context substitution](src/Otus/Syntax/Typed/Properties/Subst.agda#L243-L253),
-[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L790-L800) and
+[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L781-L791) and
 [semantic application](src/Otus/Semantics/Soundness/Rules/Pi.agda#L197-L209).
 The [completeness diagram](src/Otus/Semantics/Completeness/Validity.agda#L152-L161)
 and [correctness diagram](src/Otus/Semantics/Soundness/Environment.agda#L171-L181)
@@ -106,8 +121,11 @@ nf p = proj₁ (Semantics.normalization p)
 nfTy : ∀ {s Γ} {A : Tm s} → Γ ⊢ A → Tm s
 nfTy p = proj₁ (Semantics.normalizationTy p)
 
+identity : ε ⊢ Lam object (Var 0) ∷ Pi object Nat Nat
+identity = TmLam (natVarᶻ CEmp)
+
 number : Obj
-number = nf (TmZero CEmp)
+number = nf (TmApp identity (TmZero CEmp))
 
 code : ε ⊢ Quote (Tuple₁ Zero) ∷ Bridge.Lift (Nat ▷ εₜ)
 code = Bridge.QuoteIntro {Θ = Nat ▷ εₜ} (TmTuple₁ (TmZero CEmp))

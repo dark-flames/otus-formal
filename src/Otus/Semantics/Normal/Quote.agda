@@ -6,6 +6,8 @@ open import Otus.Syntax.Untyped
 open import Otus.Semantics.Normal.Domain
 open import Otus.Semantics.Normal.Eval
 
+open Optional using (just; nothing)
+
 private
   variable
     π : Arrow _ _
@@ -34,10 +36,10 @@ data ⌈_⌉_≡ᵣ_ where
   RbLam : App⟨ t ∣ ↑ NVar x ∷ T ⟩⇝ u → ⟦ E ⟧⇐ [ ↑ NVar x ∷ T ]ₐ ⇝ W′ → ⌈ ↓ u ∷ W′ ⌉ 1 + x ≡ᵣ a
       → ⌈ ↓ t ∷ VPi π T E ⌉ x ≡ᵣ Lam π a
   RbTuple₀ : ⌈ ↓ VTuple₀ {ι} ∷ VSig₀ ⌉ x ≡ᵣ Tuple₀
-  RbN₀ : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ ↓ (↑ n ∷ V) ∷ VSig₀ ⌉ x ≡ᵣ a
-  RbTuple₁ : Split v t VTuple₀ → ⌈ ↓ t ∷ T ⌉ x ≡ᵣ a
+  RbN₀ : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ ↓ (↑ n ∷ VSig₀) ∷ VSig₀ ⌉ x ≡ᵣ a
+  RbTuple₁ : Split v t nothing → ⌈ ↓ t ∷ T ⌉ x ≡ᵣ a
       → ⌈ ↓ v ∷ VSig₁ T ⌉ x ≡ᵣ Tuple₁ a
-  RbPair : Split v t u → ⟦ E ⟧⇐ [ t ]ₐ ⇝ W′ → ⌈ ↓ t ∷ T ⌉ x ≡ᵣ a → ⌈ ↓ u ∷ W′ ⌉ x ≡ᵣ b
+  RbPair : Split v t (just u) → ⟦ E ⟧⇐ [ t ]ₐ ⇝ W′ → ⌈ ↓ t ∷ T ⌉ x ≡ᵣ a → ⌈ ↓ u ∷ W′ ⌉ x ≡ᵣ b
       → ⌈ ↓ v ∷ VSigma T E ⌉ x ≡ᵣ Pair a b
   RbRefl : ⌈ ↓ VRefl ∷ VId T t u ⌉ x ≡ᵣ Refl
   RbNId : ⌈ n ⌉ⁿ x ≡ᵣ a

@@ -308,7 +308,7 @@ sndTerm A B f va vb vf env with vf env
     target = typeChange (result F) (tyEqSym conv) C
     -- Both semantic views split the same value. Determinism identifies
     -- the head, hence the fiber at which to transport the tail.
-    dx , dy = splitCong refl split l
+    dx , dy = pairSplitCong refl split l
     align = evalClosureCong refl (cong [_]ₐ (≡-sym dx)) (runₗ (cod h)) (runₗ F)
     tails = coherentₗ′ align (result (cod h)) (result F) k
     R = ⟦El⟧ (result F)

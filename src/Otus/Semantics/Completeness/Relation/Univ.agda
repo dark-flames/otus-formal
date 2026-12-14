@@ -9,6 +9,8 @@ open import Otus.Semantics.Completeness.Relation.Evaluation
 open import Otus.Semantics.Completeness.Relation.PER
 open import Otus.Semantics.Completeness.Relation.Neutral
 
+open Optional using (just; nothing)
+
 open Relation
 open Level using (0ℓ)
 open Product
@@ -30,7 +32,7 @@ data PERNeutral : ∀ {s} → Rel (Dom s) 0ℓ where
 -- Sig₀ has no η. Neutrals and the constructor form disjoint classes.
 data PEREmpty {ι : Stage} : Rel (Bound ι) 0ℓ where
   PERNil : VTuple₀ ~ VTuple₀ ∈ᵣ PEREmpty
-  PEREmptyNe : n ~ m ∈ Ne → (↑ n ∷ A) ~ (↑ m ∷ B) ∈ᵣ PEREmpty
+  PEREmptyNe : n ~ m ∈ Ne → (↑ n ∷ VSig₀) ~ (↑ m ∷ VSig₀) ∈ᵣ PEREmpty
 
 -- The return arity comes from VFree at readback. Related results
 -- must be two returns, or two computations stuck on the same spine.
@@ -89,10 +91,10 @@ module Layer (i : ℕ) (lower : ∀ j → j <′ i → ∀ {s} → Rel (Dom s) 0
   -- Nonempty records are compared by their projections. In the
   -- dependent case the first projections determine the second PER.
   El (PERUnivSig₁ dom) x y =
-    Σ[ a ∈ Bound _ ] Σ[ b ∈ Bound _ ] Split x a VTuple₀ × Split y b VTuple₀ × El dom a b
+    Σ[ a ∈ Bound _ ] Σ[ b ∈ Bound _ ] Split x a nothing × Split y b nothing × El dom a b
   El (PERUnivSigma dom cod) x y =
     Σ[ a ∈ Bound _ ] Σ[ b ∈ Bound _ ] Σ[ c ∈ Bound _ ] Σ[ d ∈ Bound _ ]
-      Split x a c × Split y b d × Σ[ h ∈ El dom a b ] El (Related.result (cod h)) c d
+      Split x a (just c) × Split y b (just d) × Σ[ h ∈ El dom a b ] El (Related.result (cod h)) c d
   El (PERUnivId {a = a} {b} {a′} {b′} dom _ _ _) = PERId (El dom) a b a′ b′
   El (PERUnivLift p) = PERLift (El p)
   El (PERU p) x y = Related (Forced x) (Forced y) (El p)
@@ -287,7 +289,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
     with proj₁ (splitCong refl m m′)
   ... | refl = a , b , l , r , transEl p h h′
   transEl (PERUnivSigma p f) (a , _ , c , _ , l , m , h , k) (_ , b , _ , d , m′ , r , h′ , k′)
-    with splitCong refl m m′
+    with pairSplitCong refl m m′
   ... | refl , refl = let
       step = transEl p h h′
       tails = transEl (result (f step)) (codₗ (f h) (f step) k) (codᵣ (f h′) (f step) k′)

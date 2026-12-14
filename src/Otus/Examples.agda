@@ -9,6 +9,8 @@ open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness using (completeness)
 open import Otus.Semantics.Soundness using (correctness; correctnessTy)
 
+open Optional using (just)
+
 -- All examples use this same syntax, context and normalization theorem.
 import Otus.Examples.Nat
 import Otus.Examples.Identity
@@ -182,9 +184,6 @@ module Mixed where
   expand : Γ ⊢ Splice a ≡ⱼ Tuple₁ headOfSplice ∷ Sig Θ
   expand = correctness openTuple readSplice
 
-  last : Γ ⊢ Tail (Splice a) 0 ∷ O ⇓ Tuple₀
-  last = nbe ctx depth ETmSig₀ (ETmSnd (ETmSplice (ETmVarˢ ETmVarᶻ x) ESpliceN) ESingleN) RbTuple₀
-
   readRequote : Γ ⊢ Quote (Splice a) ∷ C ⇓ Quote (Tuple₁ headOfSplice)
   readRequote = nbe ctx depth runCode (ETmQuote (Nbe.evalTm readSplice)) (RbQuote (Nbe.readback readSplice))
 
@@ -251,8 +250,8 @@ module Mixed where
     r = Quote (Tuple₁ (Fst (Splice (Var 0))))
     body = Return r εᵣ
     sequence = Let C εₜ R (Return (Var 0) εᵣ) body
-    generator = CLam εₜ sequence
-    program = CApp generator q εᵣ
+    generator = Lam computation sequence
+    program = generator ∙[ computation ] q
 
     scoped : Γ ⊢ q ∷ Lift (O [ drop 1 ]ₑ ▷ εₜ)
     scoped = TmQuote (TmTuple₁ (TmVarᶻ (tySig₀ wfΔ)))
@@ -281,12 +280,11 @@ module Mixed where
     sequenceTyped : Γ ◁ C ⊢ sequence ∷ R
     sequenceTyped = TmLet (argument wf₁) (TmRet (top wf)) (tyFree (code wf₁)) continuation
 
-    functionTyped : Γ ⊢ generator ∷ CompPi C εₜ R
-    functionTyped = TmCLam (argument wf) sequenceTyped
+    functionTyped : Γ ⊢ generator ∷ Pi computation C R
+    functionTyped = TmLam sequenceTyped
 
     programTyped : Γ ⊢ program ∷ R
-    programTyped = TmTyConv (TmCApp (tyFree (code wf₁)) functionTyped inputFields)
-      (resultSub (section (code wf) input))
+    programTyped = TmTyConv (TmApp functionTyped input) (resultSub (section (code wf) input))
 
     beta : Γ ⊢ Splice q ≡ⱼ Tuple₁ (Var 0) ∷ Sig Θ
     beta = SpliceBeta {Θ = Θ} (TmTuple₁ objVar)
@@ -394,7 +392,7 @@ module DependentCode where
   ctx : ↑ Γ ⇝ ρ
   ctx = ECExt ECEmpty (ETmLift (ETmSigma ETmSig₀ _)) ESEmpty
 
-  split : Split (↑ n ∷ VSigma VSig₀ (⟨ Sig₁ B ⟩ [])) v (↑ NSnd n ∷ VSig₁ I)
+  split : Split (↑ n ∷ VSigma VSig₀ (⟨ Sig₁ B ⟩ [])) v (just (↑ NSnd n ∷ VSig₁ I))
   split = EPairN (EClosure₁ (ETmSig₁ (ETmId ETmSig₀ ETmVarᶻ ETmVarᶻ)))
 
   runD : ⟦ D ⟧ ρ ⇝ I

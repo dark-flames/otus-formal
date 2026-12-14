@@ -7,6 +7,8 @@ open import Otus.Semantics.Normal.Domain
 open import Otus.Semantics.Normal.Eval
 open import Otus.Semantics.Normal.Quote
 
+open Optional using (just; just-injective)
+
 open PropositionalEq
 open Function
 open Product
@@ -31,7 +33,7 @@ closure₁Inversion (EClosure₁ ⟦a⟧⇝v) = ⟦a⟧⇝v
 envLenCong : ρ₁ ≡ ρ₂
     → ∥ ρ₁ ∥≡ x → ∥ ρ₂ ∥≡ y
     → x ≡ y
-splitCong : t₁ ≡ t₂ → Split t₁ u₁ v₁ → Split t₂ u₂ v₂ → (u₁ ≡ u₂) × (v₁ ≡ v₂)
+splitCong : ∀ {r₁ r₂} → t₁ ≡ t₂ → Split t₁ u₁ r₁ → Split t₂ u₂ r₂ → (u₁ ≡ u₂) × (r₁ ≡ r₂)
 appCong : t₁ ≡ t₂ → u₁ ≡ u₂
     → App⟨ t₁ ∣ u₁ ⟩⇝ v₁ → App⟨ t₂ ∣ u₂ ⟩⇝ v₂
     → v₁ ≡ v₂
@@ -63,7 +65,7 @@ envLenCong refl p₁ p₂ with p₁ | p₂
 splitCong refl ESingle ESingle = refl , refl
 splitCong refl ESingleN ESingleN = refl , refl
 splitCong refl EPair EPair = refl , refl
-splitCong refl (EPairN l) (EPairN r) = refl , cong (↑ _ ∷_) (evalClosureCong refl refl l r)
+splitCong refl (EPairN l) (EPairN r) = refl , cong (λ T → just (↑ _ ∷ T)) (evalClosureCong refl refl l r)
 
 -- appCong : t₁ ≡ t₂ → u₁ ≡ u₂
 --     → App⟨ t₁ ∣ u₁ ⟩⇝ v₁ → App⟨ t₂ ∣ u₂ ⟩⇝ v₂
@@ -130,7 +132,7 @@ evalCong refl refl (ETmTuple₁ l) (ETmTuple₁ r) = cong VTuple₁ (evalCong re
 evalCong refl refl (ETmSigma l _) (ETmSigma r _) = cong (λ T → VSigma T _) (evalCong refl refl l r)
 evalCong refl refl (ETmPair a b) (ETmPair c d) = cong₂ VPair (evalCong refl refl a c) (evalCong refl refl b d)
 evalCong refl refl (ETmFst p l) (ETmFst q r) = proj₁ (splitCong (evalCong refl refl p q) l r)
-evalCong refl refl (ETmSnd p l) (ETmSnd q r) = proj₂ (splitCong (evalCong refl refl p q) l r)
+evalCong refl refl (ETmSnd p l) (ETmSnd q r) = just-injective (proj₂ (splitCong (evalCong refl refl p q) l r))
 evalCong refl refl (ETmId A a b) (ETmId A′ a′ b′) =
   cong₃ VId (evalCong refl refl A A′) (evalCong refl refl a a′) (evalCong refl refl b b′)
 evalCong refl refl ETmRefl ETmRefl = refl
@@ -182,3 +184,6 @@ evalClosureCong refl refl (EClosure₂ p₁) (EClosure₂ p₂) =
 
 appConv : v₁ ≡ v₂ → App⟨ t₁ ∣ u₁ ⟩⇝ v₁ → App⟨ t₁ ∣ u₁ ⟩⇝ v₂
 appConv refl = id
+
+pairSplitCong : t₁ ≡ t₂ → Split t₁ u₁ (just v₁) → Split t₂ u₂ (just v₂) → (u₁ ≡ u₂) × (v₁ ≡ v₂)
+pairSplitCong eq l r = let a , b = splitCong eq l r in a , just-injective b

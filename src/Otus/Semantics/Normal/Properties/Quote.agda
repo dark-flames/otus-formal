@@ -43,7 +43,7 @@ quoteCong refl refl (RbN₀ n) (RbN₀ m) = quoteNeCong refl refl n m
 quoteCong refl refl (RbTuple₁ l a) (RbTuple₁ r b) =
   cong Tuple₁ (quoteCong (cong₂ ↓_∷_ (proj₁ (splitCong refl l r)) refl) refl a b)
 quoteCong refl refl (RbPair l L a b) (RbPair r R c d) = let
-    x , y = splitCong refl l r
+    x , y = pairSplitCong refl l r
     W′ = evalClosureCong refl (cong [_]ₐ x) L R
   in cong₂ Pair (quoteCong (cong₂ ↓_∷_ x refl) refl a c) (quoteCong (cong₂ ↓_∷_ y W′) refl b d)
 quoteCong refl refl RbRefl RbRefl = refl

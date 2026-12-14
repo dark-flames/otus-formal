@@ -85,7 +85,6 @@ fundTerm tm with tm
 ...| P.TmSig₁ A = sig₁Term (tmErase A) (fundTerm A)
 ...| P.TmTuple₁ a = tuple₁Term (tmErase a) (fundTerm a)
 ...| P.TmFst₁ A p = fst₁Term (tyErase A) (tmErase p) (fundType A) (fundTerm p)
-...| P.TmSnd₁ A p = equalTerm (TmEqSym (lastTail (tyErase A) (tmErase p))) tuple₀Term
 ...| P.TmSigma A B = sigmaTerm (tmErase A) (tmErase B) (fundTerm A) (fundTerm B)
 ...| P.TmPair A B a b = pairTerm (tyErase A) (tyErase B) (tmErase a) (tmErase b)
   (fundType A) (fundType B) (fundTerm a) (fundTerm b)
@@ -218,7 +217,6 @@ fundEq tmEq with tmEq
 ...| P.TmEqSig₁ A = sig₁Term (leftTm A) (fundEq A)
 ...| P.TmEqTuple₁ a = tuple₁Term (leftTm a) (fundEq a)
 ...| P.TmEqFst₁ A p = fst₁Term (tyErase A) (leftTm p) (fundType A) (fundEq p)
-...| P.TmEqSnd₁ A p = equalTerm (TmEqSym (lastTail (tyErase A) (leftTm p))) tuple₀Term
 ...| P.TmEqSigma _ A B = sigmaTerm (leftTm A) (leftTm B) (fundEq A) (fundEq B)
 ...| P.TmEqPair A B a b = pairTerm (tyErase A) (tyErase B) (leftTm a) (leftTm b)
   (fundType A) (fundType B) (fundEq a) (fundEq b)
@@ -280,9 +278,6 @@ fundEq tmEq with tmEq
 ...| P.TmEqFst₁Subst A p g = let
     v = fst₁Term (tyErase A) (tmErase p) (fundType A) (fundTerm p)
   in termSub (TmFst₁ (tyErase A) (tmErase p)) (sbErase g) v (fundSub g)
-...| P.TmEqSnd₁Subst A p g = let
-    v = equalTerm (TmEqSym (lastTail (tyErase A) (tmErase p))) tuple₀Term
-  in termSub (TmSnd₁ (tyErase A) (tmErase p)) (sbErase g) v (fundSub g)
 ...| P.TmEqFstSubst A B p g = let
     v = fstTerm (tyErase A) (tyErase B) (tmErase p) (fundType A) (fundTerm p)
   in termSub (TmFst (tyErase A) (tyErase B) (tmErase p)) (sbErase g) v (fundSub g)
@@ -339,7 +334,6 @@ fundEq tmEq with tmEq
     Γ⊨λb∷PiAB = lamTerm (tyErase Γ⊢A) Γ◁A⊢b∷B′ (fundType Γ⊢A) Γ◁A⊨b∷B
   in appTerm (TmLam Γ◁A⊢b∷B′) (tmErase Γ⊢a∷A) (typeOf Γ◁A⊨b∷B) Γ⊨λb∷PiAB (fundTerm Γ⊢a∷A)
 ...| eq@(P.TmEqFst₁Beta a) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm a)
-...| eq@(P.TmEqSnd₁Beta _) = equalTerm (TmEqSym (tmEqErase eq)) tuple₀Term
 ...| eq@(P.TmEqFstBeta _ _ a _) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm a)
 ...| eq@(P.TmEqSndBeta _ _ _ b) = equalTerm (TmEqSym (tmEqErase eq)) (fundTerm b)
 ...| P.TmEqSig₁Eta _ p = fundTerm p

@@ -154,7 +154,7 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
      vw@(_ , x , _ , y , l , r , h , k) t =
     glueTm (typed t) (ty p₀ e₀ q₀ (gluedType t)) (moveTerm e₀ vw (termReadback t)) λ s eq → let
         D , C , _ , _ , view , l′ , arg , d , c = termData t s eq
-        dx , dy = splitCong refl l′ l
+        dx , dy = pairSplitCong refl l′ l
         rev = UnivProperties.symTy (univ m) e
         h′ = coherentₗ rev q (~-left (⟦El⟧ rev) (UnivProperties.flipEl (univ m) e h))
         mid = g h

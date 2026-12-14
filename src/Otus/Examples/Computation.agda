@@ -7,6 +7,7 @@ open import Otus.Computation
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness using (completeness; completenessTy)
 open import Otus.Semantics.Soundness using (correctness; correctnessTy)
+open import Otus.Semantics.Telescope using (tailBound)
 
 open Product
 open PropositionalEq using (_≡_; ≡-trans)
@@ -198,7 +199,10 @@ module Dependent where
                   (RbTy RbSig₀) (RbTuple₁ ESingle RbTuple₀))
     in nbe ECEmpty ESEmpty (ETmFree (ETmSigma ETmUniv _)) (ETmBindRet (ETmRet pair) ETmLam app) rb
 
-  curried : ε ⊢ CLam Θ h ∷ CompPi A Θ M
+  -- The optional telescope lemmas derive the same two unary binders.
+  open Curried
+
+  curried : ε ⊢ Lam computation (Lam computation h) ∷ Pi computation A (Pi computation B M)
   curried = TmCLam ⊢T (TmReturn openValues)
 
   curriedβ : ε ⊢ CApp (CLam Θ h) Sig₀ (Tuple₀ ▹ εᵣ) ≡ⱼ h [ args ]ₑ ∷ M [ args ]ₑ
@@ -503,8 +507,8 @@ module OpenResults where
   noFEta : Γ ⊢ term ≡ⱼ t ∷ M → ⊥
   noFEta eq with () ← same eq readLet readForce
 
--- T3. An empty suffix is canonical even when the final field has
--- empty tuple type and must stay neutral.
+-- The singleton has η. Its only field stays neutral at Sig₀, and
+-- there is no way to slice the singleton at any result type.
 module LastField where
   S = Sig₁ (Sig₀ {𝕞})
   Γ = ε ◁ S
@@ -520,9 +524,6 @@ module LastField where
   eta : Γ ⊢ r ≡ⱼ Tuple₁ (Proj r 0) ∷ S
   eta = SigEta {A = Sig₀} {Θ = εₜ} ⊢r
 
-  suffix : Γ ⊢ Tail r 0 ≡ⱼ Tuple₀ ∷ Sig₀
-  suffix = TailLast {Θ = Sig₀ ▷ εₜ} ⊢r suffixHere
-
   ⊢field : Γ ⊢ Proj r 0 ∷ Sig₀
   ⊢field = TmFst₁ (tySig₀ (tmWfCtx ⊢r)) ⊢r
 
@@ -535,11 +536,8 @@ module LastField where
   readField : Γ ⊢ Proj r 0 ∷ Sig₀ ⇓ Proj r 0
   readField = nbe ↑Γ (ESExt ESEmpty) ETmSig₀ (ETmFst ETmVarᶻ ESingleN) (RbN₀ (RbNFst RbNVar))
 
-  readSuffix : Γ ⊢ Tail r 0 ∷ Sig₀ ⇓ Tuple₀
-  readSuffix = nbe ↑Γ (ESExt ESEmpty) ETmSig₀ (ETmSnd ETmVarᶻ ESingleN) RbTuple₀
-
   noEmptyEta : Γ ⊢ Proj r 0 ≡ⱼ Tuple₀ ∷ Sig₀ → ⊥
   noEmptyEta e with () ← same e readField (nbe ↑Γ (ESExt ESEmpty) ETmSig₀ ETmTuple₀ RbTuple₀)
 
-  fieldIsNotTail : Γ ⊢ Proj r 0 ≡ⱼ Tail r 0 ∷ Sig₀ → ⊥
-  fieldIsNotTail e with () ← same e readField readSuffix
+  noTail : ∀ {T} → Γ ⊢ Tail r 0 ∷ T → ⊥
+  noTail p = 1+n≰n (m≤n⇒m≤1+n (tailBound {Θ = Sig₀ ▷ εₜ} {k = 0} ⊢r p))

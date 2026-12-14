@@ -79,8 +79,6 @@ data _⊢_∷_ where
     → Γ ⊢ Tuple₁ a ∷ Sig₁ A
   TmFst₁ : Γ ⊢ A → Γ ⊢ p ∷ Sig₁ A
     → Γ ⊢ Fst p ∷ A
-  TmSnd₁ : Γ ⊢ A → Γ ⊢ p ∷ Sig₁ A
-    → Γ ⊢ Snd p ∷ Sig₀
   TmSigma : Γ ⊢ A ∈ᵤ u₁ → Γ ◁ A ⊢ B ∈ᵤ u₂
     → Γ ⊢ Sigma A B ∈ᵤ (u₁ ⊔ᵤ u₂)
   TmPair : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a ∷ A → Γ ⊢ b ∷ B [ idₛ ◀ a ]ₑ
@@ -167,8 +165,6 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ Tuple₁ a ≡ⱼ Tuple₁ b ∷ Sig₁ A
   TmEqFst₁ : Γ ⊢ A → Γ ⊢ p ≡ⱼ q ∷ Sig₁ A
     → Γ ⊢ Fst p ≡ⱼ Fst q ∷ A
-  TmEqSnd₁ : Γ ⊢ A → Γ ⊢ p ≡ⱼ q ∷ Sig₁ A
-    → Γ ⊢ Snd p ≡ⱼ Snd q ∷ Sig₀
   TmEqSigma : Γ ⊢ A → Γ ⊢ A ≡ⱼ B ∈ᵤ u₁ → Γ ◁ A ⊢ C ≡ⱼ D ∈ᵤ u₂
     → Γ ⊢ Sigma A C ≡ⱼ Sigma B D ∈ᵤ (u₁ ⊔ᵤ u₂)
   TmEqPair : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a₁ ≡ⱼ a₂ ∷ A → Γ ⊢ b₁ ≡ⱼ b₂ ∷ B [ idₛ ◀ a₁ ]ₑ
@@ -237,8 +233,6 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ Fst p [ γ ]ₑ ≡ⱼ Fst (p [ γ ]ₑ) ∷ (A [ γ ]ₑ)
   TmEqFstSubst : Δ ⊢ A → Δ ◁ A ⊢ B → Δ ⊢ p ∷ Sigma A B → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Fst p [ γ ]ₑ ≡ⱼ Fst (p [ γ ]ₑ) ∷ (A [ γ ]ₑ)
-  TmEqSnd₁Subst : Δ ⊢ A → Δ ⊢ p ∷ Sig₁ A → Γ ⊢ γ ⇒ Δ
-    → Γ ⊢ Snd p [ γ ]ₑ ≡ⱼ Snd (p [ γ ]ₑ) ∷ (Sig₀ [ γ ]ₑ)
   TmEqSndSubst : Δ ⊢ A → Δ ◁ A ⊢ B → Δ ⊢ p ∷ Sigma A B → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Snd p [ γ ]ₑ ≡ⱼ Snd (p [ γ ]ₑ) ∷ (B [ idₛ ◀ Fst p ]ₑ [ γ ]ₑ)
   TmEqIdSubst : Δ ⊢ A ∈ᵤ u → Δ ⊢ a ∷ A → Δ ⊢ b ∷ A → Γ ⊢ γ ⇒ Δ
@@ -284,8 +278,6 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ (Lam π b) ∙[ π ] a ≡ⱼ b [ idₛ ◀ a ]ₑ ∷ B [ idₛ ◀ a ]ₑ
   TmEqFst₁Beta : Γ ⊢ a ∷ A
     → Γ ⊢ Fst (Tuple₁ a) ≡ⱼ a ∷ A
-  TmEqSnd₁Beta : Γ ⊢ a ∷ A
-    → Γ ⊢ Snd (Tuple₁ a) ≡ⱼ Tuple₀ ∷ Sig₀
   TmEqFstBeta : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a ∷ A → Γ ⊢ b ∷ B [ idₛ ◀ a ]ₑ
     → Γ ⊢ Fst (Pair a b) ≡ⱼ a ∷ A
   TmEqSndBeta : Γ ⊢ A → Γ ◁ A ⊢ B → Γ ⊢ a ∷ A → Γ ⊢ b ∷ B [ idₛ ◀ a ]ₑ

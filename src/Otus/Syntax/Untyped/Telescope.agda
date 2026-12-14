@@ -22,6 +22,10 @@ data Rec (ι : Stage) : Set where
 
 private variable ι : Stage
 
+len : Tele ι → ℕ
+len εₜ = 0
+len (A ▷ Θ) = suc (len Θ)
+
 _◁ₜ_ : Context → Tele ι → Context
 Γ ◁ₜ εₜ = Γ
 Γ ◁ₜ (A ▷ Θ) = (Γ ◁ A) ◁ₜ Θ
@@ -54,15 +58,22 @@ Tuple εᵣ = Tuple₀
 Tuple (a ▹ εᵣ) = Tuple₁ a
 Tuple (a ▹ b ▹ xs) = Pair a (Tuple (b ▹ xs))
 
--- dropFields r k skips the first k fields. Tail r k also skips
--- the field with index k. Iteration fuses nested slices.
+-- Internal traversal may reach a singleton for the final Proj.
 dropFields : Entry ι → ℕ → Entry ι
 dropFields r zero = r
 dropFields r (suc k) = Snd (dropFields r k)
 
-Proj Tail : Entry ι → ℕ → Entry ι
+Proj : Entry ι → ℕ → Entry ι
 Proj r k = Fst (dropFields r k)
-Tail r k = Snd (dropFields r k)
+
+-- A slice skips field k as well. Rebuild the outer pair by Σ-η:
+-- the result must have two components. A bare Snd here would also
+-- type-check on a two-field record and expose its singleton suffix.
+repack : Entry ι → Entry ι
+repack r = Pair (Fst r) (Snd r)
+
+Tail : Entry ι → ℕ → Entry ι
+Tail r k = repack (dropFields r (suc k))
 
 prefix : Entry ι → ℕ → Substitution
 prefix r zero = idₛ
@@ -72,8 +83,11 @@ projections : Entry ι → ℕ → Tele ι → Rec ι
 projections r k εₜ = εᵣ
 projections r k (A ▷ Θ) = Proj r k ▹ projections r (suc k) Θ
 
--- A path into a telescope. At k the remaining telescope must be
--- nonempty to project a field or to start a slice after it.
+data HasField {ι : Stage} : Tele ι → Set where
+  hasField : ∀ {A Θ} → HasField (A ▷ Θ)
+
+-- At index k, Proj needs a field. Tail needs that field and two more.
+-- The shapes below witness the bounds without truncated subtraction.
 data Suffix {ι : Stage} (Θ : Tele ι) : ℕ → Tele ι → Set where
   suffixHere : Suffix Θ 0 Θ
   suffixStep : ∀ {k A Ω} → Suffix Θ k (A ▷ Ω) → Suffix Θ (suc k) Ω

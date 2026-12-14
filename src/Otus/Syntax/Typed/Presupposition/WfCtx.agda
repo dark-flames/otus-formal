@@ -56,7 +56,6 @@ tmWfCtx tm with tm
 ...| TmSig₁ A = tmWfCtx A
 ...| TmTuple₁ a = tmWfCtx a
 ...| TmFst₁ A _ = tyWfCtx A
-...| TmSnd₁ A _ = tyWfCtx A
 ...| TmSigma A _ = tmWfCtx A
 ...| TmPair A _ _ _ = tyWfCtx A
 ...| TmFst A _ _ = tyWfCtx A
@@ -123,7 +122,6 @@ tmEqWfCtx tm with tm
 ...| TmEqSig₁ A = tmEqWfCtx A
 ...| TmEqTuple₁ a = tmEqWfCtx a
 ...| TmEqFst₁ A _ = tyWfCtx A
-...| TmEqSnd₁ A _ = tyWfCtx A
 ...| TmEqSigma A _ _ = tyWfCtx A
 ...| TmEqPair A _ _ _ = tyWfCtx A
 ...| TmEqFst A _ _ = tyWfCtx A
@@ -144,14 +142,12 @@ tmEqWfCtx tm with tm
 ...| TmEqPairSubst _ _ _ _ g = sbWfCtx g
 ...| TmEqFst₁Subst _ _ g = sbWfCtx g
 ...| TmEqFstSubst _ _ _ g = sbWfCtx g
-...| TmEqSnd₁Subst _ _ g = sbWfCtx g
 ...| TmEqSndSubst _ _ _ g = sbWfCtx g
 ...| TmEqSubstSubst _ _ Γ⊢γ⇒Δ = sbWfCtx Γ⊢γ⇒Δ
 ...| TmEqUSubst Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| TmEqPiSubst _ Γ⇒Δ = sbWfCtx Γ⇒Δ
 ...| TmEqPiBeta _ _ Γ⊢a∷A = tmWfCtx Γ⊢a∷A
 ...| TmEqFst₁Beta a = tmWfCtx a
-...| TmEqSnd₁Beta a = tmWfCtx a
 ...| TmEqFstBeta A _ _ _ = tyWfCtx A
 ...| TmEqSndBeta A _ _ _ = tyWfCtx A
 ...| TmEqSig₁Eta A _ = tyWfCtx A

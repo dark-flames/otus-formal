@@ -55,7 +55,7 @@ module Isolation where
 -- At any telescope, a neutral code reads back as a neutral, whereas
 -- its splice followed by quotation must read back with a Quote head.
 noQuoteEta : ∀ {Θ : Tele 𝕠} {a ρ n T} → ↑ Ξ ⇝ ρ → ⟦ a ⟧ ρ ⇝ ↑ n ∷ VLift T →
-  Ξ ⊢ Quote (Splice a) ≡ⱼ a ∷ Lift Θ → ⊥
+  Ξ ⊢ Quote (SpliceVal Θ a) ≡ⱼ a ∷ Lift Θ → ⊥
 noQuoteEta ctx run eq with completeness eq
 ... | _ , (nbe _ _ (ETmLift _) (ETmQuote _) (RbQuote _) , nbe ctx′ _ (ETmLift _) v rb) , _
   with evalCong refl (evalCtxCong refl ctx ctx′) run v
@@ -77,19 +77,20 @@ module EmptyCode where
       eq = LiftSubst (TeleEmpty {u = univ₀} CEmp) d
     in TmTyConv (TmVarᶻ code) (tyEqRussel eq)
 
-  opened : Γ ⊢ Splice a ∷ Sig₀
-  opened = SpliceElim (TeleEmpty {u = univ₀} (ctxExt code)) openCode
+  opened : Γ ⊢ SpliceVal εₜ a ∷ Sig₀
+  opened = TmSpliceVal (TeleEmpty {u = univ₀} (ctxExt code)) openCode
 
   ctx : ↑ Γ ⇝ ρ
   ctx = ECExt ECEmpty (ETmLift ETmSig₀) ESEmpty
 
-  stuck : Γ ⊢ Splice a ∷ Sig₀ ⇓ Splice a
-  stuck = nbe ctx (ESExt ESEmpty) ETmSig₀ (ETmSplice ETmVarᶻ ESpliceN) (RbN₀ (RbNSplice RbNVar))
+  stuck : Γ ⊢ SpliceVal εₜ a ∷ Sig₀ ⇓ SpliceVal εₜ a
+  stuck = nbe ctx (ESExt ESEmpty) ETmSig₀ (ETmSplice ETmSig₀ (ETmRet ETmVarᶻ) ESpliceRetN)
+    (RbN₀ (RbNSplice RbSig₀ (RbRet (RbNLift RbNVar))))
 
-  noEmptyEta : Γ ⊢ Splice a ≡ⱼ Tuple₀ ∷ Sig₀ → ⊥
+  noEmptyEta : Γ ⊢ SpliceVal εₜ a ≡ⱼ Tuple₀ ∷ Sig₀ → ⊥
   noEmptyEta eq with () ← same eq stuck (nbe ctx (ESExt ESEmpty) ETmSig₀ ETmTuple₀ RbTuple₀)
 
-  noEta : Γ ⊢ Quote (Splice a) ≡ⱼ a ∷ C → ⊥
+  noEta : Γ ⊢ Quote (SpliceVal εₜ a) ≡ⱼ a ∷ C → ⊥
   noEta = noQuoteEta {Θ = εₜ} ctx ETmVarᶻ
 
 -- The binders, in order, are a function, an open code and an object.
@@ -169,25 +170,26 @@ module Mixed where
 
   -- A lifted singleton expands on the object side only.
   a = Var {𝕞} 1
-  headOfSplice = Fst (Splice a)
+  headOfSplice = Fst (SpliceVal Θ a)
 
   readOpen : Γ ⊢ a ∷ C ⇓ a
   readOpen = nbe ctx depth runCode (ETmVarˢ ETmVarᶻ x) (RbNLift RbNVar)
 
-  openTuple : Γ ⊢ Splice a ∷ Sig Θ
-  openTuple = SpliceElim (one wf) metaVar
+  openTuple : Γ ⊢ SpliceVal Θ a ∷ Sig Θ
+  openTuple = TmSpliceVal (one wf) metaVar
 
-  readSplice : Γ ⊢ Splice a ∷ Sig Θ ⇓ Tuple₁ headOfSplice
-  readSplice = nbe ctx depth (ETmSig₁ ETmSig₀) (ETmSplice (ETmVarˢ ETmVarᶻ x) ESpliceN)
-    (RbTuple₁ ESingleN (RbN₀ (RbNFst (RbNSplice RbNVar))))
+  readSplice : Γ ⊢ SpliceVal Θ a ∷ Sig Θ ⇓ Tuple₁ headOfSplice
+  readSplice = nbe ctx depth (ETmSig₁ ETmSig₀)
+    (ETmSplice (ETmSig₁ ETmSig₀) (ETmRet (ETmVarˢ ETmVarᶻ x)) ESpliceRetN)
+    (RbTuple₁ ESingleN (RbN₀ (RbNFst (RbNSplice (RbSig₁ RbSig₀) (RbRet (RbNLift RbNVar))))))
 
-  expand : Γ ⊢ Splice a ≡ⱼ Tuple₁ headOfSplice ∷ Sig Θ
+  expand : Γ ⊢ SpliceVal Θ a ≡ⱼ Tuple₁ headOfSplice ∷ Sig Θ
   expand = correctness openTuple readSplice
 
-  readRequote : Γ ⊢ Quote (Splice a) ∷ C ⇓ Quote (Tuple₁ headOfSplice)
+  readRequote : Γ ⊢ Quote (SpliceVal Θ a) ∷ C ⇓ Quote (Tuple₁ headOfSplice)
   readRequote = nbe ctx depth runCode (ETmQuote (Nbe.evalTm readSplice)) (RbQuote (Nbe.readback readSplice))
 
-  noEta : Γ ⊢ Quote (Splice a) ≡ⱼ a ∷ C → ⊥
+  noEta : Γ ⊢ Quote (SpliceVal Θ a) ≡ⱼ a ∷ C → ⊥
   noEta = noQuoteEta {Θ = Θ} ctx (ETmVarˢ ETmVarᶻ x)
 
   -- The captured type closure has depth zero. After crossing o,m,o
@@ -247,7 +249,7 @@ module Mixed where
   -- spliced field under the two additional meta binders.
   module Generator where
     q = Quote (Tuple₁ (Var 0))
-    r = Quote (Tuple₁ (Fst (Splice (Var 0))))
+    r = Quote (Tuple₁ (Fst (SpliceVal Θ (Var 0))))
     body = Return r εᵣ
     sequence = Let C εₜ R (Return (Var 0) εᵣ) body
     generator = Lam computation sequence
@@ -272,7 +274,7 @@ module Mixed where
     wf₂ = ctxExt (code wf₁)
 
     repackage : Γ ◁ C ◁ C ⊢ r ∷ C
-    repackage = TmQuote (TmTuple₁ (TmFst₁ (tySig₀ wf₂) (SpliceElim (one wf₂) (top wf₁))))
+    repackage = TmQuote (TmTuple₁ (TmFst₁ (tySig₀ wf₂) (TmSpliceVal (one wf₂) (top wf₁))))
 
     continuation : Γ ◁ C ◁ C ⊢ body ∷ R [ drop 1 ]ₑ
     continuation = tmTyConv' (TmRet repackage) (resultSub (display (code wf₁)))
@@ -286,7 +288,7 @@ module Mixed where
     programTyped : Γ ⊢ program ∷ R
     programTyped = TmTyConv (TmApp functionTyped input) (resultSub (section (code wf) input))
 
-    beta : Γ ⊢ Splice q ≡ⱼ Tuple₁ (Var 0) ∷ Sig Θ
+    beta : Γ ⊢ SpliceVal Θ q ≡ⱼ Tuple₁ (Var 0) ∷ Sig Θ
     beta = SpliceBeta {Θ = Θ} (TmTuple₁ objVar)
 
     -- Substitute across the new meta binder in all three bridge rules.
@@ -299,20 +301,21 @@ module Mixed where
     quoteAcross : Γ ◁ C ⊢ q [ drop 1 ]ₑ ≡ⱼ Quote (Tuple₁ (Var 0) [ drop 1 ]ₑ) ∷ Lift (Θ [ drop 1 ]ₜ)
     quoteAcross = QuoteSubst (one wf) (TmTuple₁ objVar) g
 
-    spliceAcross : Γ ◁ C ⊢ Splice q [ drop 1 ]ₑ ≡ⱼ Splice (q [ drop 1 ]ₑ) ∷ Sig (Θ [ drop 1 ]ₜ)
-    spliceAcross = SpliceSubst (one wf) input g
+    spliceAcross : Γ ◁ C ⊢ Splice (Sig Θ) program [ drop 1 ]ₑ ≡ⱼ
+      Splice (Sig (Θ [ drop 1 ]ₜ)) (program [ drop 1 ]ₑ) ∷ Sig (Θ [ drop 1 ]ₜ)
+    spliceAcross = SpliceSubst (one wf) programTyped g
 
     -- The old object now has index one. The fresh level is still 2.
-    readAcross : Γ ◁ C ⊢ Splice q [ drop 1 ]ₑ ∷ Sig (Θ [ drop 1 ]ₜ) ⇓ Tuple₁ (Var 1)
+    readAcross : Γ ◁ C ⊢ SpliceVal Θ q [ drop 1 ]ₑ ∷ Sig (Θ [ drop 1 ]ₜ) ⇓ Tuple₁ (Var 1)
     readAcross = nbe (ECExt ctx runCode depth) (ESExt depth)
       (ETmSig₁ (ETmSubst (ESbDropₛ ESbId) ETmSig₀))
-      (ETmSubst (ESbDropₛ ESbId) (ETmSplice (ETmQuote (ETmTuple₁ ETmVarᶻ)) ESplice))
+      (ETmSubst (ESbDropₛ ESbId) (ETmSplice (ETmSig₁ ETmSig₀) (ETmRet (ETmQuote (ETmTuple₁ ETmVarᶻ))) ESplice))
       (RbTuple₁ ESingle (RbN₀ RbNVar))
 
     run : Γ ⊢ program ∷ R ⇓ Return q εᵣ
     run = let
         arg = ETmQuote (ETmTuple₁ ETmVarᶻ)
-        proj = ETmFst (ETmSplice ETmVarᶻ ESplice) ESingle
+        proj = ETmFst (ETmSplice (ETmSig₁ ETmSig₀) (ETmRet ETmVarᶻ) ESplice) ESingle
         out = ETmRet (ETmQuote (ETmTuple₁ proj))
         next = EAppBeta (EClosure₁ (ETmSubst ESbId out))
         seq = ETmBindRet (ETmRet ETmVarᶻ) ETmLam next
@@ -322,26 +325,26 @@ module Mixed where
     produced : Γ ⊢ program ≡ⱼ Return q εᵣ ∷ R
     produced = correctness programTyped run
 
-    -- Splice accepts a value. This is an inversion of a return in
-    -- the metatheory, with no run operation in the calculus.
-    returned : ∀ {v} → Γ ⊢ program ≡ⱼ Return v εᵣ ∷ R → Γ ⊢ v ∷ C ⇓ q
-    returned eq with completeness eq
-    ... | _ , (l , r′) , _ with nbeDet run l
-    ... | refl with r′
-    ... | nbe c d (ETmFree T) (ETmRet t) (RbRet rb) = nbe c d T t rb
+    -- The generator computes on the fresh object variable in the
+    -- lambda body. The result enters Splice directly, including the let.
+    generated = Lam object (Fst (Splice (Sig Θ) program))
 
-    -- Whichever representative of the returned code we receive,
-    -- splicing its only field recovers the initial object variable.
-    consume : ∀ {v} → Γ ⊢ v ∷ C → Γ ⊢ program ≡ⱼ Return v εᵣ ∷ R →
-      Δ ⊢ Lam object (Fst (Splice v)) ≡ⱼ Lam object (Var 0) ∷ P
-    consume value eq = let
-        sameCode = correctness value (returned eq)
-        opened = TmEqTrans (SpliceCong (one wf) sameCode) beta
+    consume : Δ ⊢ generated ∷ P
+    consume = TmLam (TmFst₁ (tySig₀ wf) (SpliceElim (one wf) programTyped))
+
+    roundTrip : Δ ⊢ generated ≡ⱼ Lam object (Var 0) ∷ P
+    roundTrip = let
+        opened = TmEqTrans (SpliceCong (teleRefl (one wf)) produced) beta
       in TmEqLam (TmEqTrans (TmEqFst₁ (tySig₀ wf) opened) (TmEqFst₁Beta objVar))
 
-    roundTrip : Σ[ v ∈ Val ] (Γ ⊢ v ∷ C) × (Γ ⊢ program ≡ⱼ Return v εᵣ ∷ R) ×
-      (Δ ⊢ Lam object (Fst (Splice v)) ≡ⱼ Lam object (Var 0) ∷ P)
-    roundTrip = q , input , produced , consume input produced
+    staged : Δ ⊢ Return (Quote (Tuple₁ generated)) εᵣ ∷ F (Lift (P ▷ εₜ)) εₜ
+    staged = TmRet (TmQuote (TmTuple₁ consume))
+
+    readGenerated : Δ ⊢ generated ∷ P ⇓ Lam object (Var 0)
+    readGenerated = let
+        body = ETmFst (ETmSplice (ETmSig₁ ETmSig₀) (Nbe.evalTm run) ESplice) ESingle
+      in nbe ctxΔ (ESExt (ESExt ESEmpty)) (ETmPi ETmSig₀ O) ETmLam
+           (RbLam (EAppBeta (EClosure₁ body)) (EClosure₁ ETmSig₀) (RbN₀ RbNVar))
 
 -- The second field of a lifted telescope depends on the first.
 -- Projecting through a neutral splice produces an open loop, even
@@ -353,7 +356,7 @@ module DependentCode where
   C = Lift Θ
   Γ = ε ◁ C
   Θ′ = Θ [ drop 1 ]ₜ
-  r = Splice (Var 0)
+  r = SpliceVal Θ (Var 0)
   z = Fst r
   p = Fst (Snd r)
   D = B [ lift 𝕠 (drop 1) ]ₑ [ idₛ ◀ z ]ₑ
@@ -371,8 +374,29 @@ module DependentCode where
   g = display code
   tele′ = teleSubst tele g
 
+  T = VSigma VSig₀ (⟨ Sig₁ B ⟩ [])
+  vC = VLift T
+  ρ = [] ++ (↑ NVar 0 ∷ vC)
+
+  ctx : ↑ Γ ⇝ ρ
+  ctx = ECExt ECEmpty (ETmLift (ETmSigma ETmSig₀ _)) ESEmpty
+
+  readShape : ∀ {θ} → ⌈ VSigma VSig₀ (⟨ Sig₁ B ⟩ θ) ⌉ᵗʸ 1 ≡ᵣ Sig Θ
+  readShape = let
+      tail = EClosure₁ (ETmSig₁ (ETmId ETmSig₀ ETmVarᶻ ETmVarᶻ))
+      var = RbN₀ RbNVar
+    in RbSigma RbSig₀ tail (RbSig₁ (RbId RbSig₀ var var))
+
+  -- Use the normalized annotation even though the code variable
+  -- and the projected field types carry explicit weakenings.
   opened : Γ ⊢ r ∷ Sig Θ′
-  opened = SpliceElim tele′ (TmTyConv (TmVarᶻ code) (tyEqRussel (LiftSubst tele g)))
+  opened = let
+      D = tySig tele
+      eval = ETmSubst (ESbDropₛ ESbId) (ETmSigma ETmSig₀ _)
+      eq = correctnessTy (tySubst D g) (nbeTy ctx (ESExt ESEmpty) eval readShape)
+      value = TmTyConv (TmVarᶻ code) (tyEqTrans (tyEqLiftTSubst D g) (tyEqLiftT eq))
+      out = TmSplice (proj₂ (tyEqWf eq)) (TmRet value)
+    in TmTyConv out (tyEqTrans (tyEqSym eq) (tyEqRussel (TmEqSigSubst tele g)))
 
   path : Γ ⊢ p ∷ D
   path = let
@@ -382,35 +406,37 @@ module DependentCode where
       tail = TmTyConv (TmSnd d b opened) (tyEqSig₁Subst i s)
     in TmFst₁ (tySubst i s) tail
 
-  vC = VLift (VSigma VSig₀ (⟨ Sig₁ B ⟩ []))
-  n = NSplice (NVar 0)
+  T′ = VSigma VSig₀ (⟨ Sig₁ B ⟩ ρ)
+  n = NSplice T′ (ReturnedCode (NVar 0) vC)
   v = ↑ NFst n ∷ VSig₀
   I = VId VSig₀ v v
   loop = ↑ NFst (NSnd n) ∷ I
-  ρ = [] ++ (↑ NVar 0 ∷ vC)
 
-  ctx : ↑ Γ ⇝ ρ
-  ctx = ECExt ECEmpty (ETmLift (ETmSigma ETmSig₀ _)) ESEmpty
+  runSplice : ⟦ r ⟧ ρ ⇝ ↑ n ∷ T′
+  runSplice = ETmSplice (ETmSigma ETmSig₀ _) (ETmRet ETmVarᶻ) ESpliceRetN
 
-  split : Split (↑ n ∷ VSigma VSig₀ (⟨ Sig₁ B ⟩ [])) v (just (↑ NSnd n ∷ VSig₁ I))
+  readSplice : ⌈ n ⌉ⁿ 1 ≡ᵣ r
+  readSplice = RbNSplice readShape (RbRet (RbNLift RbNVar))
+
+  split : Split (↑ n ∷ T′) v (just (↑ NSnd n ∷ VSig₁ I))
   split = EPairN (EClosure₁ (ETmSig₁ (ETmId ETmSig₀ ETmVarᶻ ETmVarᶻ)))
 
   runD : ⟦ D ⟧ ρ ⇝ I
   runD = let
-      head = ETmFst (ETmSplice ETmVarᶻ ESpliceN) split
+      head = ETmFst runSplice split
       arg = ESbExt ESbId head
       under = ESbExt (ESbComp (ESbDropₛ ESbId) (ESbDropₛ ESbId)) ETmVarᶻ
     in ETmSubst arg (ETmSubst under (ETmId ETmSig₀ ETmVarᶻ ETmVarᶻ))
 
   fiber : Γ ⊢ D ≡ⱼ Id O z z
-  fiber = let head = RbN₀ (RbNFst (RbNSplice RbNVar))
+  fiber = let head = RbN₀ (RbNFst readSplice)
     in correctnessTy (tmWfTy path) (nbeTy ctx (ESExt ESEmpty) runD (RbId RbSig₀ head head))
 
   runPath : ⟦ p ⟧ ρ ⇝ loop
-  runPath = ETmFst (ETmSnd (ETmSplice ETmVarᶻ ESpliceN) split) ESingleN
+  runPath = ETmFst (ETmSnd runSplice split) ESingleN
 
   stuck : Γ ⊢ p ∷ D ⇓ p
-  stuck = nbe ctx (ESExt ESEmpty) runD runPath (RbNId (RbNFst (RbNSnd (RbNSplice RbNVar))))
+  stuck = nbe ctx (ESExt ESEmpty) runD runPath (RbNId (RbNFst (RbNSnd readSplice)))
 
   sameEndpoints : Γ ⊢ Refl ∷ D
   sameEndpoints = let _ , x , _ = idTyInversion (proj₂ (tyEqWf fiber))
@@ -435,7 +461,7 @@ module DependentCode where
     in TmLam (TmLam (TmSig₀ (ctxExt (tyRussel family))))
 
   headEval : ⟦ z ⟧ ρ ⇝ v
-  headEval = ETmFst (ETmSplice ETmVarᶻ ESpliceN) split
+  headEval = ETmFst runSplice split
 
   target : ∀ {q w} → ⟦ q ⟧ ρ ⇝ w → ⟦ result q ⟧ ρ ⇝ VSig₀
   target run = ETmApp (ETmApp ETmLam headEval (EAppBeta (EClosure₁ ETmLam))) run
@@ -457,9 +483,9 @@ module DependentCode where
   readJ = let
       pathTy = ETmId ETmSig₀ headEval headEval
       run = ETmJN ETmLam ETmTuple₀ runPath pathTy (target ETmRefl) (target runPath)
-      head = RbN₀ (RbNFst (RbNSplice RbNVar))
+      head = RbN₀ (RbNFst readSplice)
       readM = RbMotive (EAppBeta (EClosure₁ ETmLam)) (EAppBeta (EClosure₁ ETmSig₀)) RbSig₀
-      readP = RbNFst (RbNSnd (RbNSplice RbNVar))
+      readP = RbNFst (RbNSnd readSplice)
     in nbe ctx (ESExt ESEmpty) (target runPath) run
          (RbN₀ (RbNJ (RbId RbSig₀ head head) readM RbTuple₀ readP))
 
@@ -487,9 +513,146 @@ module HigherCode where
   quoted : ε ⊢ Quote r ∷ C
   quoted = QuoteIntro {Θ = Θ} (TmTuple₁ (TmSig₀ CEmp))
 
-  stagedType : ε ⊢ Fst (Splice (Quote r)) ∷ Uo univ₀
-  stagedType = TmFst₁ (tyUniv CEmp) (SpliceElim tele quoted)
+  stagedType : ε ⊢ Fst (SpliceVal Θ (Quote r)) ∷ Uo univ₀
+  stagedType = TmFst₁ (tyUniv CEmp) (TmSpliceVal tele quoted)
 
-  readType : ε ⊢ Fst (Splice (Quote r)) ∷ Uo univ₀ ⇓ Sig₀
+  readType : ε ⊢ Fst (SpliceVal Θ (Quote r)) ∷ Uo univ₀ ⇓ Sig₀
   readType = nbe ECEmpty ESEmpty ETmUniv
-    (ETmFst (ETmSplice (ETmQuote (ETmTuple₁ ETmSig₀)) ESplice) ESingle) (RbTy RbSig₀)
+    (ETmFst (ETmSplice (ETmSig₁ ETmUniv) (ETmRet (ETmQuote (ETmTuple₁ ETmSig₀))) ESplice) ESingle) (RbTy RbSig₀)
+
+-- In the open example the generator is a variable. Under the object
+-- lambda, the suspended function has index 1 and its quoted input 0.
+module OpenGenerator where
+  open Mixed using (O; Θ; C; R; P; code; codeSub; one; resultSub; runCode)
+  G = Pi computation C R
+  Γ = ε ◁ U G
+  Δ = Γ ◁ O
+  q = Quote (Tuple₁ (Var 0))
+  call = Force (Var 1) ∙[ computation ] q
+  generated = Lam object (Fst (Splice (Sig Θ) call))
+
+  gen : ⊢ Ξ → Ξ ⊢ G
+  gen wf = tyPi (code wf) (tyFree (code (ctxExt (code wf))))
+
+  genSub : Ξ ⊢ σ ⇒ Φ → Ξ ⊢ U G [ σ ]ₑ ≡ⱼ U G
+  genSub g = let
+      wf = sbWfCodomain g
+      A = code wf
+      pi = tyEqPi (tySubst A g) (codeSub g) (resultSub (liftSb g A))
+      tyEqJdg _ eq = tyEqTrans (tyEqPiSubst (gen wf) g) pi
+    in tyEqTrans (tyEqUSuspend (gen wf) g) (tyEqRussel (TmEqU eq))
+
+  wf = ctxExt (tyU (gen CEmp))
+  arg = tySig₀ {ι = 𝕠} wf
+
+  generator : Δ ⊢ Force (Var 1) ∷ G
+  generator = let
+      D = tyU (gen CEmp)
+      d = display arg
+      v = TmVarˢ (TmVarᶻ D) arg
+      view = tyEqTrans (tyEqSubst₁ (genSub (display D)) d) (genSub d)
+    in TmForce (gen (ctxExt arg)) (TmTyConv v view)
+
+  program : Δ ⊢ call ∷ R
+  program = let
+      input = TmQuote (TmTuple₁ (TmTyConv (TmVarᶻ arg) (tyEqSig₀Subst (display arg))))
+    in TmTyConv (TmApp generator input) (resultSub (section (code (ctxExt arg)) input))
+
+  function : Γ ⊢ generated ∷ P
+  function = TmLam (TmFst₁ (tySig₀ (ctxExt arg)) (SpliceElim (one (ctxExt arg)) program))
+
+  stuck : Γ ⊢ generated ∷ P ⇓ generated
+  stuck = let
+      ctx = ECExt ECEmpty (ETmU (ETmPi runCode R)) ESEmpty
+      fn = ETmForce (ETmVarˢ ETmVarᶻ _) EForceN
+      input = ETmQuote (ETmTuple₁ ETmVarᶻ)
+      app = ETmApp fn input (EAppN (EClosure₁ (ETmFree runCode)))
+      body = ETmFst (ETmSplice (ETmSig₁ ETmSig₀) app ESpliceN) ESingleN
+      spine = RbNApp (RbNForce RbNVar) (RbQuote (RbTuple₁ ESingle (RbN₀ RbNVar)))
+      head = RbNFst (RbNSplice (RbSig₁ RbSig₀) (RbNFree spine))
+    in nbe ctx (ESExt ESEmpty) (ETmPi ETmSig₀ O) ETmLam
+         (RbLam (EAppBeta (EClosure₁ body)) (EClosure₁ ETmSig₀) (RbN₀ head))
+
+  -- Supplying the identity generator unlocks that same splice.
+  idGen = Thunk (Lam computation (Ret 0 (Var 0)))
+  supply = idₛ ◀ idGen
+
+  typed : ε ⊢ generated [ supply ]ₑ ∷ P
+  typed = let
+      id = TmThunk (TmLam (TmRet (Mixed.Generator.top CEmp)))
+      s = section (tyU (gen CEmp)) id
+      pi = tyPi arg (tySig₀ {ι = 𝕠} (ctxExt arg))
+      eq = tyEqPi (tySubst arg s) (tyEqSig₀Subst s) (tyEqSig₀Subst (liftSb s arg))
+    in TmTyConv (TmSubst function s) (tyEqTrans (tyEqPiSubst pi s) eq)
+
+  reduce : ε ⊢ generated [ supply ]ₑ ≡ⱼ Lam object (Var 0) ∷ P
+  reduce = let
+      sub = ESbExt ESbId (ETmThunk ETmLam)
+      fn = ETmForce (ETmVarˢ ETmVarᶻ _) EForce
+      app = ETmApp fn (ETmQuote (ETmTuple₁ ETmVarᶻ)) (EAppBeta (EClosure₁ (ETmRet ETmVarᶻ)))
+      body = ETmFst (ETmSplice (ETmSig₁ ETmSig₀) app ESplice) ESingle
+      rb = RbLam (EAppBeta (EClosure₁ body)) (EClosure₁ ETmSig₀) (RbN₀ RbNVar)
+    in correctness typed (nbe ECEmpty ESEmpty (ETmPi ETmSig₀ O) (ETmSubst sub ETmLam) rb)
+
+-- A computation returning code for an empty record still has one result.
+-- Forcing the thunk respects U-η, while splicing preserves a stuck let.
+module Suspended where
+  C = Lift εₜ
+  R = F C εₜ
+  Γ = ε ◁ U R
+  a = Var {𝕞} 0
+  t = Force a
+  direct = SpliceThunk εₜ a
+  seq = Bind 0 C R t (Lam computation (Ret 0 (Var 0)))
+
+  code : ⊢ Ξ → Ξ ⊢ C
+  code wf = tyLiftT (tySig₀ wf)
+
+  resultSub : Ξ ⊢ σ ⇒ Φ → Ξ ⊢ R [ σ ]ₑ ≡ⱼ R
+  resultSub g = tyEqTrans (tyEqSpliceInputSubst (tySig₀ (sbWfCodomain g)) g)
+                           (tyEqFree (tyEqLiftT (tyEqSig₀Subst g)))
+
+  wf = ctxExt (tyU (tyFree {n = 0} (code CEmp)))
+  tele = TeleEmpty {ι = 𝕠} {u = univ₀} wf
+
+  thunk : Γ ⊢ a ∷ U R
+  thunk = let
+      D = tyFree {n = 0} (code CEmp)
+      g = display (tyU D)
+      tyEqJdg _ eq = resultSub g
+    in TmTyConv (TmVarᶻ (tyU D)) (tyEqTrans (tyEqUSuspend D g) (tyEqRussel (TmEqU eq)))
+
+  producer = TmForce (tyFree (code wf)) thunk
+
+  opened : Γ ⊢ direct ∷ Sig₀
+  opened = TmSpliceThunk tele thunk
+
+  sameSplice : Γ ⊢ SpliceThunk εₜ (Thunk t) ≡ⱼ direct ∷ Sig₀
+  sameSplice = SpliceThunkBeta tele producer
+
+  sequenced : Γ ⊢ Splice Sig₀ seq ∷ Sig₀
+  sequenced = let
+      D = code wf
+      g = display D
+      top = TmTyConv (TmVarᶻ D) (tyEqTrans (tyEqLiftTSubst (tySig₀ wf) g) (tyEqLiftT (tyEqSig₀Subst g)))
+      cont = TmLam (tmTyConv' (TmRet top) (resultSub g))
+    in SpliceElim tele (TmBind D (tyFree D) producer cont)
+
+  ctx : ↑ Γ ⇝ [] ++ (↑ NVar 0 ∷ VU (VFree 0 (VLift VSig₀)))
+  ctx = ECExt ECEmpty (ETmU (ETmFree (ETmLift ETmSig₀))) ESEmpty
+
+  readDirect : Γ ⊢ direct ∷ Sig₀ ⇓ direct
+  readDirect = nbe ctx (ESExt ESEmpty) ETmSig₀
+    (ETmSplice ETmSig₀ (ETmForce ETmVarᶻ EForceN) ESpliceN)
+    (RbN₀ (RbNSplice RbSig₀ (RbNFree (RbNForce RbNVar))))
+
+  readLet : Γ ⊢ Splice Sig₀ seq ∷ Sig₀ ⇓ Splice Sig₀ seq
+  readLet = let
+      run = ETmBindN (ETmForce ETmVarᶻ EForceN) (ETmLift ETmSig₀) (ETmFree (ETmLift ETmSig₀)) ETmLam
+      frame = RbNLet (RbLift RbSig₀) (RbFree (RbLift RbSig₀)) (RbNForce RbNVar)
+                     (EAppBeta (EClosure₁ (ETmRet ETmVarᶻ))) (RbRet (RbNLift RbNVar))
+    in nbe ctx (ESExt ESEmpty) ETmSig₀ (ETmSplice ETmSig₀ run ESpliceN)
+         (RbN₀ (RbNSplice RbSig₀ (RbNFree frame)))
+
+  noFEta : Γ ⊢ Splice Sig₀ seq ≡ⱼ direct ∷ Sig₀ → ⊥
+  noFEta eq with () ← same eq readLet readDirect

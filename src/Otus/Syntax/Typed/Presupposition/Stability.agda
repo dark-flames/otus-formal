@@ -183,7 +183,7 @@ tmEqStability ⊢Γ≡Δ eq with eq
   in TmEqNatElim Δ◁ℕ⊢A₁ Δ◁ℕ⊢A₁≡A₂ Δ⊢a₁≡a₂∷A₁[id◀Z] Δ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1] Δ⊢c₁≡c₂∷Nat
 ...| TmEqLiftT p = TmEqLiftT (tmEqStability ⊢Γ≡Δ p)
 ...| TmEqQuote p = TmEqQuote (tmEqStability ⊢Γ≡Δ p)
-...| TmEqSplice p q = TmEqSplice (tyStability ⊢Γ≡Δ p) (tmEqStability ⊢Γ≡Δ q)
+...| TmEqSplice p q = TmEqSplice (tyEqStability ⊢Γ≡Δ p) (tmEqStability ⊢Γ≡Δ q)
 ...| TmEqU p = TmEqU (tmEqStability ⊢Γ≡Δ p)
 ...| TmEqThunk p = TmEqThunk (tmEqStability ⊢Γ≡Δ p)
 ...| TmEqForce p q = TmEqForce (tyStability ⊢Γ≡Δ p) (tmEqStability ⊢Γ≡Δ q)

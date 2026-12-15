@@ -161,11 +161,11 @@ quoteTmInversion (TmQuote t) = _ , t , same
 quoteTmInversion (TmCum p) = let X , t , h = quoteTmInversion p in X , t , h then raise
 quoteTmInversion (TmTyConv p e) = let X , t , h = quoteTmInversion p in X , t , h then equal e
 
-spliceTmInversion : Γ ⊢ Splice a ∷ T →
-  Σ[ X ∈ Obj ] (Γ ⊢ X) × (Γ ⊢ a ∷ LiftT X) × Conversion (_⊢_≡ⱼ_ Γ) X T
-spliceTmInversion (TmSplice X a) = _ , X , a , same
-spliceTmInversion (TmCum p) = let X , x , a , h = spliceTmInversion p in X , x , a , h then raise
-spliceTmInversion (TmTyConv p e) = let X , x , a , h = spliceTmInversion p in X , x , a , h then equal e
+spliceTmInversion : Γ ⊢ Splice A a ∷ T →
+  (Γ ⊢ A) × (Γ ⊢ a ∷ Free 0 (LiftT A)) × Conversion (_⊢_≡ⱼ_ Γ) A T
+spliceTmInversion (TmSplice A a) = A , a , same
+spliceTmInversion (TmCum p) = let A , a , h = spliceTmInversion p in A , a , h then raise
+spliceTmInversion (TmTyConv p e) = let A , a , h = spliceTmInversion p in A , a , h then equal e
 
 uTmInversion : ∀ {X} → Γ ⊢ U X ∷ T → Γ ⊢ X
 uTmInversion (TmU x) = tyJdg _ x

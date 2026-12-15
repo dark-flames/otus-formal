@@ -89,7 +89,7 @@ tmEqWfCtx tm with tm
 ...| TmEqNatElim _ _ _ _ Γ⊢c₁≡c₂∷Nat = tmEqWfCtx Γ⊢c₁≡c₂∷Nat
 ...| TmEqLiftT p = tmEqWfCtx p
 ...| TmEqQuote p = tmEqWfCtx p
-...| TmEqSplice p q = tyWfCtx p
+...| TmEqSplice p q = tyEqWfCtx p
 ...| TmEqU p = tmEqWfCtx p
 ...| TmEqThunk p = tmEqWfCtx p
 ...| TmEqForce p q = tyWfCtx p

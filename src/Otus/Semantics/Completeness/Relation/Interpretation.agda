@@ -88,7 +88,7 @@ module Compatibility (i : ℕ)
       k = reflectNe (result fibers) (sndNe n)
     in _ , _ , _ , _ , EPairN (runₗ fibers) , EPairN (runᵣ fibers) , h , k
   reflectNe (PERUnivId _ _ _ _) eq = PERIdNe eq
-  reflectNe (PERUnivLift p) eq = PERLiftNe eq (reflectNe p λ x → let a , l , r = eq x in Splice a , RbNSplice l , RbNSplice r)
+  reflectNe (PERUnivLift _) eq = PERLiftNe eq
   reflectNe (PERU p) eq = related EForceN EForceN (reflectNe p (forceNe eq))
   reflectNe (PERF p) eq = blocked eq
   reflectNe (PERUnivNe p) eq = reflected eq
@@ -115,7 +115,7 @@ module Compatibility (i : ℕ)
   readTerm (PERUnivId _ _ _ _) (PERIdNe n) x = let a , l , r = n x in a , RbNId l , RbNId r
   readTerm (PERUnivLift p) (PERQuote h) x = let a , l , r = readTerm p h x
     in Quote a , RbQuote l , RbQuote r
-  readTerm (PERUnivLift p) (PERLiftNe n _) x = let a , l , r = n x in a , RbNLift l , RbNLift r
+  readTerm (PERUnivLift p) (PERLiftNe n) x = let a , l , r = n x in a , RbNLift l , RbNLift r
   readTerm (PERU p) (related f g h) x = let a , l , r = readTerm p h x
     in Thunk a , RbThunk f l , RbThunk g r
   readTerm (PERF p) (returns h) x = let a , l , r = readTerm p h x

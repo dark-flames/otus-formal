@@ -64,6 +64,9 @@ tyEqFree (tyEqJdg u e) = tyEqJdg u (TmEqFree e)
 tyCont : ∀ {A X} → Γ ⊢ A → Γ ⊢ X → Γ ⊢ Cont A X
 tyCont a x = tyPi a (tySubst x (display a))
 
+tyEqLiftT : ∀ {A B} → Γ ⊢ A ≡ⱼ B → Γ ⊢ LiftT A ≡ⱼ LiftT B
+tyEqLiftT (tyEqJdg u e) = tyEqJdg u (TmEqLiftT e)
+
 tyEqLiftTSubst : ∀ {X} → Δ ⊢ X → Γ ⊢ γ ⇒ Δ → Γ ⊢ LiftT X [ γ ]ₑ ≡ⱼ LiftT (X [ γ ]ₑ)
 tyEqLiftTSubst (tyJdg u x) g = tyEqJdg u (TmEqLiftTSubst x g)
 
@@ -72,6 +75,10 @@ tyEqUSuspend (tyJdg u x) g = tyEqJdg u (TmEqThunkTySubst x g)
 
 tyEqFreeSubst : ∀ {n A} → Δ ⊢ A → Γ ⊢ γ ⇒ Δ → Γ ⊢ Free n A [ γ ]ₑ ≡ⱼ Free n (A [ γ ]ₑ)
 tyEqFreeSubst (tyJdg u a) g = tyEqJdg u (TmEqFreeSubst a g)
+
+tyEqSpliceInputSubst : ∀ {A} → Δ ⊢ A → Γ ⊢ γ ⇒ Δ →
+  Γ ⊢ Free 0 (LiftT A) [ γ ]ₑ ≡ⱼ Free 0 (LiftT (A [ γ ]ₑ))
+tyEqSpliceInputSubst A g = tyEqTrans (tyEqFreeSubst (tyLiftT A) g) (tyEqFree (tyEqLiftTSubst A g))
 
 -- Substitution under the continuation crosses a nondependent binder.
 tyEqContSubst : ∀ {A X} → Δ ⊢ A → Δ ⊢ X → Γ ⊢ γ ⇒ Δ →
@@ -218,7 +225,7 @@ tmEqWfTy tm with tm
   in tySubst Γ◁ℕ⊢A₁ Γ⊢id◀c₁⇒Γ◁ℕ
 ...| TmEqLiftT e = tyUniv (tmEqWfCtx e)
 ...| TmEqQuote e = tyLiftT (tmEqWfTy e)
-...| TmEqSplice X _ = X
+...| TmEqSplice e _ = proj₁ (tyEqWf e)
 ...| TmEqU e = tyUniv (tmEqWfCtx e)
 ...| TmEqThunk e = tyU (tmEqWfTy e)
 ...| TmEqForce X _ = X
@@ -415,7 +422,11 @@ tmEqWf eq with eq
     TmTyConv Γ⊢NatElim₂∷A₂[id◀c₂] (tyEqSym  Γ⊢A₁[id◀c₁]≡A₂[id◀c₂])
 ...| TmEqLiftT e = let x , y = tmEqWf e in TmLiftT x , TmLiftT y
 ...| TmEqQuote e = let t , s = tmEqWf e in TmQuote t , TmQuote s
-...| TmEqSplice X e = let a , b = tmEqWf e in TmSplice X a , TmSplice X b
+...| TmEqSplice e h = let
+    A , B = tyEqWf e
+    t , t′ = tmEqWf h
+    t″ = TmTyConv t′ (tyEqFree (tyEqLiftT e))
+  in TmSplice A t , tmTyConv' (TmSplice B t″) e
 ...| TmEqU e = let x , y = tmEqWf e in TmU x , TmU y
 ...| TmEqThunk e = let t , s = tmEqWf e in TmThunk t , TmThunk s
 ...| TmEqForce X e = let a , b = tmEqWf e in TmForce X a , TmForce X b
@@ -590,7 +601,7 @@ tmEqWf eq with eq
 ...| TmEqQuoteSubst t g =
   TmSubst (TmQuote t) g , tmTyConv' (TmQuote (TmSubst t g)) (tyEqLiftTSubst (tmWfTy t) g)
 ...| TmEqSpliceSubst X a g =
-  TmSubst (TmSplice X a) g , TmSplice (tySubst X g) (TmTyConv (TmSubst a g) (tyEqLiftTSubst X g))
+  TmSubst (TmSplice X a) g , TmSplice (tySubst X g) (TmTyConv (TmSubst a g) (tyEqSpliceInputSubst X g))
 ...| TmEqThunkTySubst X g =
   TmTyConv (TmSubst (TmU X) g) (tyEqUSubst g) , TmU (TmTyConv (TmSubst X g) (tyEqUSubst g))
 ...| TmEqThunkSubst t g =
@@ -654,7 +665,7 @@ tmEqWf eq with eq
       ⎯⎯⎯⎯⟨ Tm-TyConv-by (tyEqSubst₂ Γ◁ℕ⊢A (SbComp Γ◁ℕ◁A⊢drop2◀SVar1⇒Γ◁ℕ Γ⊢id◀c◀NatElim-c⇒Γ◁ℕ◁A) sbEq) ⟩
       Γ ⊢ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ idₛ ◀ Succ c ]ₑ
     ∎)
-...| TmEqSpliceBeta t = TmSplice (tmWfTy t) (TmQuote t) , t
+...| TmEqSpliceBeta t = TmSplice (tmWfTy t) (TmRet (TmQuote t)) , t
 ...| TmEqForceBeta t = TmForce (tmWfTy t) (TmThunk t) , t
 ...| TmEqBindBeta A X a k = TmBind A X (TmRet a) k , TmTyConv (TmApp k a) (forgetArg A X a)
 ...| TmEqUEta X a = a , TmThunk (TmForce X a)

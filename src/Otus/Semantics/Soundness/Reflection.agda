@@ -57,13 +57,6 @@ private
       proj = TmEqFst₁ (tySubst D g) (TmEqConv eq (tyEqSig₁Subst D g))
     in Fst b , RbNFst rb , TmEqTrans (TmEqFst₁Subst D p g) proj
 
-  spliceNeutral : Γ ⊢ D → Γ ⊢ a ∷ LiftT D → NeutralAt Γ a (LiftT D) e → NeutralAt Γ (Splice a) D (NSplice e)
-  spliceNeutral D p n r = let
-      g = wkSub r
-      b , rb , eq = n r
-      proj = TmEqSplice (tySubst D g) (TmEqConv eq (tyEqLiftTSubst D g))
-    in Splice b , RbNSplice rb , TmEqTrans (TmEqSpliceSubst D p g) proj
-
   forceNeutral : Γ ⊢ D → Γ ⊢ a ∷ U D → NeutralAt Γ a (U D) e → NeutralAt Γ (Force a) D (NForce e)
   forceNeutral D p n r = let
       g = wkSub r
@@ -194,17 +187,8 @@ reflect {u} {T = T} P@(PERUnivSig₁ dom) {Γ} {A} {a} {e} ne p realA n =
       in D , _ , view , ESingleN , v
 reflect (PERUnivId _ _ _ _) ne a A n =
   glueTm a A (λ r → let b , rb , eq = n r in b , RbNId rb , eq) tt
-reflect {u} {T = T} P@(PERUnivLift dom) {Γ} {A} {a} {e} ne p realA n =
-  glueTm p realA (λ r → let b , rb , eq = n r in b , RbNLift rb , eq) act
-  where
-    act : Observations.termShape (gluing P) Γ a A (↑ e ∷ T)
-    act r eq = let
-        D , view , d = typeData realA r
-        q = TmTyConv (proj₂ (tmEqWf eq)) view
-        tail = neutralEq eq view (neutralWk p n r)
-        f = TmSplice (formed d) q
-        v = reflect dom (λ x → let b , rb , _ = ne x in Splice b , RbNSplice rb , RbNSplice rb) f d (spliceNeutral (formed d) q tail)
-      in D , _ , view , ESpliceN , v
+reflect (PERUnivLift _) ne p A n =
+  glueTm p A (λ r → let b , rb , eq = n r in b , RbNLift rb , eq) (λ _ _ → neutralCode)
 reflect {u} {T = T} P@(PERU dom) {Γ} {A} {a} {e} ne p realA n =
   glueTm p realA (thunkNormal dom p act) act
   where

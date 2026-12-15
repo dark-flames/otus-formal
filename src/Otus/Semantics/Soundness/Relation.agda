@@ -57,6 +57,14 @@ data Delivered (obs : Observations val) (T : Value) (j : ℕ)
     GluedTm obs T Γ a D x → Delivered obs T j Γ b (VRet x)
   pending : ∀ {n X} → Delivered obs T j Γ b (↑ n ∷ X)
 
+-- Only a quotation exposes an object. A neutral code stays neutral
+-- even after its producer has returned.
+data CodeView (obs : Observations obj) (T : Object)
+              (Γ : Context) (b : Val) : Value → Set where
+  quotedBody : ∀ {a D x} → Γ ⊢ b ≡ⱼ Quote a ∷ LiftT D →
+    GluedTm obs T Γ a D x → CodeView obs T Γ b (VQuote x)
+  neutralCode : ∀ {n X} → CodeView obs T Γ b (↑ n ∷ X)
+
 module Interpret (i : ℕ)
   (lower : ∀ {j s} {v w : Dom s} → j <′ i → v ~ w ∈ ⟦Univ⟧ (univ j) → Observations s) where
 
@@ -73,11 +81,9 @@ module Interpret (i : ℕ)
         Split v x nothing × GluedTm (interpret dom) T Δ (Fst b) D x)
   interpret (PERUnivId _ _ _ _) = observe (λ _ _ → ⊤) (λ _ _ _ _ → ⊤)
   interpret (PERUnivLift {A = T} dom) = observe
-    (λ Γ A → ∀ {Δ k} → Wk Δ k Γ → Σ[ D ∈ Obj ]
-      (Δ ⊢ A [ drop k ]ₑ ≡ⱼ LiftT D) × GluedTy (interpret dom) T Δ D)
+    (λ _ _ → ⊤)
     (λ Γ a A v → ∀ {Δ k b} → Wk Δ k Γ → Δ ⊢ a [ drop k ]ₑ ≡ⱼ b ∷ A [ drop k ]ₑ →
-      Σ[ D ∈ Obj ] Σ[ x ∈ Object ] (Δ ⊢ A [ drop k ]ₑ ≡ⱼ LiftT D) ×
-        Spliced v x × GluedTm (interpret dom) T Δ (Splice b) D x)
+      CodeView (interpret dom) T Δ b v)
   interpret (PERU {A = T} dom) = observe
     (λ Γ A → ∀ {Δ k} → Wk Δ k Γ → Σ[ D ∈ Comp ]
       (Δ ⊢ A [ drop k ]ₑ ≡ⱼ U D) × GluedTy (interpret dom) T Δ D)

@@ -86,7 +86,8 @@ data ⌈_⌉ⁿ_≡ᵣ_ where
   RbNJ : ∀ {P d} → ⌈ VId T t u ⌉ᵗʸ x ≡ᵣ Id A a b → ReadMotive T t v x P
       → ⌈ p ⌉ x ≡ᵣ d → ⌈ n ⌉ⁿ x ≡ᵣ c
       → ⌈ NJ (VId T t u) v p n ⌉ⁿ x ≡ᵣ J A a b P d c
-  RbNSplice : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ NSplice n ⌉ⁿ x ≡ᵣ Splice a
+  RbNSplice : ∀ {t} {h : SpliceHead t} → ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⌈ ↓ t ∷ VFree 0 (VLift T) ⌉ x ≡ᵣ a
+      → ⌈ NSplice T h ⌉ⁿ x ≡ᵣ Splice A a
   RbNForce : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ NForce n ⌉ⁿ x ≡ᵣ Force a
   -- X is stored on this frame. The final type of the whole spine
   -- can be unrelated to the result type of the continuation.

@@ -35,7 +35,7 @@ data  ⟦_⟧⇐_⇝_ : ∀ {s} → Closure s → Arguments → Dom s → Set
 data Split : ∀ {ι} → Bound ι → Bound ι → Maybe (Bound ι) → Set
 data App⟨_∣_⟩⇝_ : ∀ {s ι} → Dom s → Bound ι → Dom s → Set
 data NatElim⟨_∣_∣_∣_⟩⇝_ : Closure obj → Object → Closure obj → Object → Object → Set
-data Spliced : Value → Object → Set
+data Spliced : Object → Computation → Object → Set
 data Forced : Value → Computation → Set
 
 -- data ∥_∥≡_ : Env → ℕ → Set
@@ -98,7 +98,7 @@ data  ⟦_⟧_⇝_ where
     → ⟦ NatElim A a b c ⟧ ρ ⇝ v
   ETmLift : ⟦ A ⟧ ρ ⇝ T → ⟦ LiftT A ⟧ ρ ⇝ VLift T
   ETmQuote : ⟦ a ⟧ ρ ⇝ t → ⟦ Quote a ⟧ ρ ⇝ VQuote t
-  ETmSplice : ⟦ a ⟧ ρ ⇝ t → Spliced t u → ⟦ Splice a ⟧ ρ ⇝ u
+  ETmSplice : ⟦ A ⟧ ρ ⇝ T → ⟦ a ⟧ ρ ⇝ t → Spliced T t u → ⟦ Splice A a ⟧ ρ ⇝ u
   ETmU : ⟦ X ⟧ ρ ⇝ T → ⟦ U X ⟧ ρ ⇝ VU T
   ETmThunk : ⟦ a ⟧ ρ ⇝ t → ⟦ Thunk a ⟧ ρ ⇝ VThunk t
   ETmForce : ⟦ a ⟧ ρ ⇝ t → Forced t u → ⟦ Force a ⟧ ρ ⇝ u
@@ -141,8 +141,9 @@ data Forced where
   EForceN : Forced (↑ n ∷ VU T) (↑ NForce n ∷ T)
 
 data Spliced where
-  ESplice : Spliced (VQuote t) t
-  ESpliceN : Spliced (↑ n ∷ VLift T) (↑ NSplice n ∷ T)
+  ESplice : Spliced T (VRet (VQuote t)) t
+  ESpliceRetN : Spliced T (VRet (↑ n ∷ V)) (↑ NSplice T (ReturnedCode n V) ∷ T)
+  ESpliceN : Spliced T (↑ n ∷ V) (↑ NSplice T (StuckComp n V) ∷ T)
 
 data NatElim⟨_∣_∣_∣_⟩⇝_ where
   ENatElimZero : NatElim⟨ E ∣ t ∣ e ∣ VZero ⟩⇝ t

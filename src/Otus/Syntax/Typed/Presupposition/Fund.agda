@@ -132,7 +132,7 @@ tmEqFund eq with eq
   in TmEqNatElim Γ◁ℕ⊢A₁ Γ◁ℕ⊢A₁≡A₂' (tmEqFund Γ⊢a₁≡a₂∷A₁[id◀Z]) step (tmEqFund Γ⊢c₁≡c₂∷Nat)
 ...| T.TmEqLiftT p = TmEqLiftT (tmEqFund p)
 ...| T.TmEqQuote p = TmEqQuote (tmEqFund p)
-...| T.TmEqSplice p q = TmEqSplice (tyFund p) (tmEqFund q)
+...| T.TmEqSplice p q = TmEqSplice (tyEqFund p) (tmEqFund q)
 ...| T.TmEqU p = TmEqU (tmEqFund p)
 ...| T.TmEqThunk p = TmEqThunk (tmEqFund p)
 ...| T.TmEqForce p q = TmEqForce (tyFund p) (tmEqFund q)

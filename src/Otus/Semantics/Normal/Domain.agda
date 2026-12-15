@@ -23,6 +23,8 @@ Object = Dom obj
 Value = Dom val
 Computation = Dom cmp
 
+data SpliceHead : Computation → Set
+
 infixl 9 ⟨_⟩_ ↑_∷_
 infixl 8 ↓_∷_
 infixl 7 _++_
@@ -64,12 +66,18 @@ data Dom where
 data Neutral where
   NVar : ∀ {ι} → ℕ → Neutral (bindable ι)
   NFst NSnd : ∀ {ι} → Neutral (bindable ι) → Neutral (bindable ι)
-  NSplice : Neutral val → Neutral obj
+  NSplice : Object → ∀ {v} → SpliceHead v → Neutral obj
   NJ : Object → Object → Normal obj → Neutral obj → Neutral obj
   NNatElim : Closure obj → Object → Closure obj → Neutral obj → Neutral obj
   NForce : Neutral val → Neutral cmp
   NApp : ∀ {ι s} → Arrow ι s → Neutral s → Normal (bindable ι) → Neutral s
   NLet : ℕ → Value → Computation → Neutral cmp → Computation → Neutral cmp
+
+-- These are the only two producers that can head a stuck splice.
+-- The index recovers the original computation for typed readback.
+data SpliceHead where
+  ReturnedCode : (n : Neutral val) (V : Value) → SpliceHead (VRet (↑ n ∷ V))
+  StuckComp : (n : Neutral cmp) (V : Computation) → SpliceHead (↑ n ∷ V)
 
 data Normal where
   ↓_∷_ : ∀ {s} → Dom s → Dom s → Normal s

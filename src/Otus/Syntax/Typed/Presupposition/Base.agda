@@ -108,7 +108,7 @@ data _⊢_∷_ where
     → Γ ⊢ NatElim A a b c ∷ A [ idₛ ◀ c ]ₑ
   TmLiftT : Γ ⊢ A ∈ᵤ u → Γ ⊢ LiftT A ∈ᵤ u
   TmQuote : Γ ⊢ r ∷ A → Γ ⊢ Quote r ∷ LiftT A
-  TmSplice : Γ ⊢ A → Γ ⊢ a ∷ LiftT A → Γ ⊢ Splice a ∷ A
+  TmSplice : Γ ⊢ A → Γ ⊢ t ∷ Free 0 (LiftT A) → Γ ⊢ Splice A t ∷ A
   TmU : Γ ⊢ X ∈ᵤ u → Γ ⊢ U X ∈ᵤ u
   TmThunk : Γ ⊢ t ∷ X → Γ ⊢ Thunk t ∷ U X
   TmForce : Γ ⊢ X → Γ ⊢ a ∷ U X → Γ ⊢ Force a ∷ X
@@ -190,7 +190,7 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ NatElim A₁ a₁ b₁ c₁ ≡ⱼ NatElim A₂ a₂ b₂ c₂ ∷ A₁ [ idₛ ◀ c₁ ]ₑ
   TmEqLiftT : Γ ⊢ A ≡ⱼ B ∈ᵤ u → Γ ⊢ LiftT A ≡ⱼ LiftT B ∈ᵤ u
   TmEqQuote : Γ ⊢ r ≡ⱼ r′ ∷ A → Γ ⊢ Quote r ≡ⱼ Quote r′ ∷ LiftT A
-  TmEqSplice : Γ ⊢ A → Γ ⊢ a ≡ⱼ b ∷ LiftT A → Γ ⊢ Splice a ≡ⱼ Splice b ∷ A
+  TmEqSplice : Γ ⊢ A ≡ⱼ B → Γ ⊢ t ≡ⱼ t′ ∷ Free 0 (LiftT A) → Γ ⊢ Splice A t ≡ⱼ Splice B t′ ∷ A
   TmEqU : Γ ⊢ X ≡ⱼ Y ∈ᵤ u → Γ ⊢ U X ≡ⱼ U Y ∈ᵤ u
   TmEqThunk : Γ ⊢ t ≡ⱼ t′ ∷ X → Γ ⊢ Thunk t ≡ⱼ Thunk t′ ∷ U X
   TmEqForce : Γ ⊢ X → Γ ⊢ a ≡ⱼ b ∷ U X → Γ ⊢ Force a ≡ⱼ Force b ∷ X
@@ -255,8 +255,8 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ LiftT A [ γ ]ₑ ≡ⱼ LiftT (A [ γ ]ₑ) ∈ᵤ u
   TmEqQuoteSubst : Δ ⊢ r ∷ A → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ Quote r [ γ ]ₑ ≡ⱼ Quote (r [ γ ]ₑ) ∷ LiftT A [ γ ]ₑ
-  TmEqSpliceSubst : Δ ⊢ A → Δ ⊢ a ∷ LiftT A → Γ ⊢ γ ⇒ Δ
-    → Γ ⊢ Splice a [ γ ]ₑ ≡ⱼ Splice (a [ γ ]ₑ) ∷ A [ γ ]ₑ
+  TmEqSpliceSubst : Δ ⊢ A → Δ ⊢ t ∷ Free 0 (LiftT A) → Γ ⊢ γ ⇒ Δ
+    → Γ ⊢ Splice A t [ γ ]ₑ ≡ⱼ Splice (A [ γ ]ₑ) (t [ γ ]ₑ) ∷ A [ γ ]ₑ
   TmEqThunkTySubst : Δ ⊢ X ∈ᵤ u → Γ ⊢ γ ⇒ Δ
     → Γ ⊢ U X [ γ ]ₑ ≡ⱼ U (X [ γ ]ₑ) ∈ᵤ u
   TmEqThunkSubst : Δ ⊢ t ∷ X → Γ ⊢ γ ⇒ Δ
@@ -294,7 +294,7 @@ data _⊢_≡ⱼ_∷_ where
     → Γ ⊢ c ∷ Nat
     -- -----------------
     → Γ ⊢ NatElim A a b (Succ c) ≡ⱼ b [ idₛ ◀ c ◀ NatElim A a b c ]ₑ ∷ A [ idₛ ◀ (Succ c) ]ₑ
-  TmEqSpliceBeta : Γ ⊢ r ∷ A → Γ ⊢ Splice (Quote r) ≡ⱼ r ∷ A
+  TmEqSpliceBeta : Γ ⊢ r ∷ A → Γ ⊢ Splice A (Ret 0 (Quote r)) ≡ⱼ r ∷ A
   TmEqForceBeta : Γ ⊢ t ∷ X → Γ ⊢ Force (Thunk t) ≡ⱼ t ∷ X
   TmEqBindBeta : Γ ⊢ A → Γ ⊢ X → Γ ⊢ a ∷ A → Γ ⊢ k ∷ Cont A X
     → Γ ⊢ Bind n A X (Ret n a) k ≡ⱼ k ∙[ computation ] a ∷ X

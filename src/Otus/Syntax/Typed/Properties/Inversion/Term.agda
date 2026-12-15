@@ -112,10 +112,10 @@ quoteTmInversion : ∀ {t} → Γ ⊢ Quote t ∷ T →
 quoteTmInversion p = let X , x , h = P.quoteTmInversion (tmFund p)
   in X , tmErase x , eraseConversion h
 
-spliceTmInversion : Γ ⊢ Splice a ∷ T →
-  Σ[ X ∈ Obj ] (Γ ⊢ X) × (Γ ⊢ a ∷ LiftT X) × Conversion (_⊢_≡ⱼ_ Γ) X T
-spliceTmInversion p = let X , x , a , h = P.spliceTmInversion (tmFund p)
-  in X , tyErase x , tmErase a , eraseConversion h
+spliceTmInversion : Γ ⊢ Splice A a ∷ T →
+  (Γ ⊢ A) × (Γ ⊢ a ∷ Free 0 (LiftT A)) × Conversion (_⊢_≡ⱼ_ Γ) A T
+spliceTmInversion p = let A , a , h = P.spliceTmInversion (tmFund p)
+  in tyErase A , tmErase a , eraseConversion h
 
 uTmInversion : ∀ {X} → Γ ⊢ U X ∷ T → Γ ⊢ X
 uTmInversion t = tyErase (P.uTmInversion (tmFund t))

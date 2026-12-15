@@ -17,7 +17,7 @@ open PropositionalEq using (refl)
 Δ = ε ◁ Nat
 Γ = Δ ◁ Lift Θ
 base = Var {𝕠} 1
-input = Fst (Splice (Var 0))
+input = Fst (SpliceVal Θ (Var 0))
 step = Succ (Succ (Var 0))
 term = NatElim Nat base step input
 
@@ -38,7 +38,7 @@ codeSub g = tyEqRussel (TmEqTrans (LiftSubst (shape (sbWfCodomain g)) g)
 ⊢input = let
     wf = ctxExt code
     c = TmTyConv (TmVarᶻ code) (codeSub (display code))
-  in TmFst₁ (tyNat wf) (SpliceElim (shape wf) c)
+  in TmFst₁ (tyNat wf) (TmSpliceVal (shape wf) c)
 
 ⊢term : Γ ⊢ term ∷ Nat
 ⊢term = let
@@ -59,12 +59,12 @@ ctx = ECExt (ECExt ECEmpty ETmNat ESEmpty) (ETmLift (ETmSig₁ ETmNat)) (ESExt E
 
 stuck : Γ ⊢ term ∷ Nat ⇓ term
 stuck = let
-    scrutinee = ETmFst (ETmSplice ETmVarᶻ ESpliceN) ESingleN
+    scrutinee = ETmFst (ETmSplice (ETmSig₁ ETmNat) (ETmRet ETmVarᶻ) ESpliceRetN) ESingleN
     run = ETmNatElim (ETmVarˢ ETmVarᶻ _) scrutinee (ENatElimN (EClosure₁ ETmNat))
     rb = RbNNatElim (EClosure₁ ETmNat) RbNat
            (EClosure₁ ETmNat) (RbNNat RbNVar) (EClosure₁ ETmNat)
            (EClosure₂ (ETmSucc (ETmSucc ETmVarᶻ))) (RbSucc (RbSucc (RbNNat RbNVar)))
-           (RbNFst (RbNSplice RbNVar))
+           (RbNFst (RbNSplice (RbSig₁ RbNat) (RbRet (RbNLift RbNVar))))
   in nbe ctx (ESExt (ESExt ESEmpty)) ETmNat run (RbNNat rb)
 
 noReduction : Γ ⊢ term ≡ⱼ base ∷ Nat → ⊥
@@ -88,7 +88,7 @@ four = Succ (Succ two)
 closed : ε ⊢ term [ σ ]ₑ ∷ Nat ⇓ four
 closed = let
     g = ESbExt (ESbExt ESbId (ETmSucc (ETmSucc ETmZero))) (ETmQuote (ETmTuple₁ (ETmSucc ETmZero)))
-    scrutinee = ETmFst (ETmSplice ETmVarᶻ ESplice) ESingle
+    scrutinee = ETmFst (ETmSplice (ETmSig₁ ETmNat) (ETmRet ETmVarᶻ) ESplice) ESingle
     rec = ENatElimSucc ENatElimZero (EClosure₂ (ETmSucc (ETmSucc ETmVarᶻ)))
     run = ETmNatElim (ETmVarˢ ETmVarᶻ _) scrutinee rec
   in nbe ECEmpty ESEmpty ETmNat (ETmSubst g run) (RbSucc (RbSucc (RbSucc (RbSucc RbZero))))

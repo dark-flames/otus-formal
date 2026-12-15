@@ -75,7 +75,8 @@ quoteNeCong refl refl (RbNJ I (RbMotive l r B) d n) (RbNJ I′ (RbMotive l′ r�
     result = appCong fn refl r r′
     motive = cong (λ X → Lam object (Lam object X)) (quoteTyCong result refl B B′)
   in cong₃ (J _ _ _) motive (quoteCong refl refl d d′) (quoteNeCong refl refl n m)
-quoteNeCong refl refl (RbNSplice x) (RbNSplice y) = cong Splice (quoteNeCong refl refl x y)
+quoteNeCong refl refl (RbNSplice A x) (RbNSplice B y) =
+  cong₂ Splice (quoteTyCong refl refl A B) (quoteCong refl refl x y)
 quoteNeCong refl refl (RbNForce a) (RbNForce b) = cong Force (quoteNeCong refl refl a b)
 quoteNeCong refl refl (RbNLet A X a p k) (RbNLet B Y b q l) = let
     body = quoteCong (cong₂ ↓_∷_ (appCong refl refl p q) refl) refl k l

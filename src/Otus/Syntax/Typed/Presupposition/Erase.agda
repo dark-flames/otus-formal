@@ -117,7 +117,7 @@ tmEqErase tmEq with tmEq
     (tmEqErase Γ⊢c₁≡c₂∷Nat)
 ...| P.TmEqLiftT p = TmEqLiftT (tmEqErase p)
 ...| P.TmEqQuote p = TmEqQuote (tmEqErase p)
-...| P.TmEqSplice p q = TmEqSplice (tyErase p) (tmEqErase q)
+...| P.TmEqSplice p q = TmEqSplice (tyEqErase p) (tmEqErase q)
 ...| P.TmEqU p = TmEqU (tmEqErase p)
 ...| P.TmEqThunk p = TmEqThunk (tmEqErase p)
 ...| P.TmEqForce p q = TmEqForce (tyErase p) (tmEqErase q)

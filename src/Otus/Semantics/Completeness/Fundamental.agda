@@ -89,7 +89,7 @@ validTerm tm with tm
     (validTerm Γ⊢c∷Nat)
 ...| P.TmLiftT X = validLift (validTerm X)
 ...| P.TmQuote t = validQuote (validTerm t)
-...| P.TmSplice _ a = validSplice (validTerm a)
+...| P.TmSplice A a = validSplice (validType A) (validTerm a)
 ...| P.TmU X = validU (validTerm X)
 ...| P.TmThunk t = validThunk (validTerm t)
 ...| P.TmForce _ a = validForce (validTerm a)
@@ -146,7 +146,7 @@ validTermEq tmEq with tmEq
     (validTermEq Γ⊢c₁≡c₂∷Nat)
 ...| P.TmEqLiftT X = validLift (validTermEq X)
 ...| P.TmEqQuote t = validQuote (validTermEq t)
-...| P.TmEqSplice _ a = validSplice (validTermEq a)
+...| P.TmEqSplice e a = validSplice (validTypeEq e) (validTermEq a)
 ...| P.TmEqU X = validU (validTermEq X)
 ...| P.TmEqThunk t = validThunk (validTermEq t)
 ...| P.TmEqForce _ a = validForce (validTermEq a)
@@ -208,9 +208,9 @@ validTermEq tmEq with tmEq
 ...| P.TmEqQuoteSubst t g =
   mapRight (λ { (ETmSubst s (ETmQuote x)) → ETmQuote (ETmSubst s x) })
            (tmSubst (validQuote (validTerm t)) (validSub g))
-...| P.TmEqSpliceSubst _ a g =
-  mapRight (λ { (ETmSubst s (ETmSplice x f)) → ETmSplice (ETmSubst s x) f })
-           (tmSubst (validSplice (validTerm a)) (validSub g))
+...| P.TmEqSpliceSubst A a g =
+  mapRight (λ { (ETmSubst s (ETmSplice d x f)) → ETmSplice (ETmSubst s d) (ETmSubst s x) f })
+           (tmSubst (validSplice (validType A) (validTerm a)) (validSub g))
 ...| P.TmEqThunkTySubst {u = u} X g = lsuc u , λ e → let
     related l r env = validSub g e
     related L R h = asTypes (proj₂ (validTerm X) env)
@@ -256,8 +256,9 @@ validTermEq tmEq with tmEq
     (validTerm Γ⊢a∷A[id◀Z])
     (validTerm Γ◁ℕ◁A⊢b∷A[drop2◀SVar1])
     (validTerm Γ⊢c∷Nat)
-...| P.TmEqSpliceBeta t =
-  mapRight (λ { (ETmSplice (ETmQuote x) ESplice) → x }) (validSplice (validQuote (validTerm t)))
+...| P.TmEqSpliceBeta t = let u , p = validTerm t
+  in u , λ e → let atType d (related l r h) = p e
+    in atType d (related (ETmSplice (runₗ d) (ETmRet (ETmQuote l)) ESplice) r h)
 ...| P.TmEqForceBeta t =
   mapRight (λ { (ETmForce (ETmThunk x) EForce) → x }) (validForce (validThunk (validTerm t)))
 ...| P.TmEqBindBeta A X a k =

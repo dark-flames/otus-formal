@@ -50,10 +50,8 @@ data PERId (R : Rel Object 0ℓ) (a b a′ b′ : Object) : Rel Object 0ℓ wher
 -- the latter is not identified with the quotation of its splice.
 data PERLift (R : Rel Object 0ℓ) : Rel Value 0ℓ where
   PERQuote : ∀ {a b} → R a b → VQuote a ~ VQuote b ∈ᵣ PERLift R
-  -- Keep the reflected object values at their actual annotations.
-  -- Conversion may have changed the ambient code since reflection.
-  PERLiftNe : n ~ m ∈ Ne → R (↑ NSplice n ∷ A) (↑ NSplice m ∷ B) →
-    (↑ n ∷ VLift A) ~ (↑ m ∷ VLift B) ∈ᵣ PERLift R
+  -- Splice now supplies the target type when it reflects a stuck head.
+  PERLiftNe : n ~ m ∈ Ne → (↑ n ∷ A) ~ (↑ m ∷ B) ∈ᵣ PERLift R
 
 -- Each universe only refers to interpretations of strictly smaller universes.
 -- The domain interpretation indexes the codomain of a dependent function.
@@ -154,7 +152,7 @@ coherentₗ (PERUnivId p _ _ _) (PERUnivId q laws a~a′ b~b′) (PERRefl a~b _)
   let eq = coherentₗ p q a~b in PERRefl eq (across laws a~a′ b~b′ eq)
 coherentₗ (PERUnivId _ _ _ _) (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe n
 coherentₗ (PERUnivLift p) (PERUnivLift q) (PERQuote h) = PERQuote (coherentₗ p q h)
-coherentₗ (PERUnivLift p) (PERUnivLift q) (PERLiftNe n h) = PERLiftNe n (coherentₗ p q h)
+coherentₗ (PERUnivLift _) (PERUnivLift _) (PERLiftNe n) = PERLiftNe n
 coherentₗ (PERF p) (PERF q) (returns h) = returns (coherentₗ p q h)
 coherentₗ (PERF p) (PERF q) (blocked n) = blocked n
 coherentₗ PERUnivNat PERUnivNat r = r
@@ -196,7 +194,7 @@ coherentᵣ (PERUnivId p _ _ _) (PERUnivId q laws a~a′ b~b′) (PERRefl _ a′
   in PERRefl (across laws (sym a~a′) (sym b~b′) eq) eq
 coherentᵣ (PERUnivId _ _ _ _) (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe n
 coherentᵣ (PERUnivLift p) (PERUnivLift q) (PERQuote h) = PERQuote (coherentᵣ p q h)
-coherentᵣ (PERUnivLift p) (PERUnivLift q) (PERLiftNe n h) = PERLiftNe n (coherentᵣ p q h)
+coherentᵣ (PERUnivLift _) (PERUnivLift _) (PERLiftNe n) = PERLiftNe n
 coherentᵣ (PERF p) (PERF q) (returns h) = returns (coherentᵣ p q h)
 coherentᵣ (PERF p) (PERF q) (blocked n) = blocked n
 coherentᵣ PERUnivNat PERUnivNat r = r
@@ -251,7 +249,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
   symEl (PERUnivId _ _ _ _) (PERRefl l r) = PERRefl l r
   symEl (PERUnivId _ _ _ _) (PERIdNe eq) = PERIdNe (~-sym Ne eq)
   symEl (PERUnivLift p) (PERQuote h) = PERQuote (symEl p h)
-  symEl (PERUnivLift p) (PERLiftNe n h) = PERLiftNe (~-sym Ne n) (symEl p h)
+  symEl (PERUnivLift _) (PERLiftNe n) = PERLiftNe (~-sym Ne n)
   symEl (PERF p) (returns h) = returns (symEl p h)
   symEl (PERF p) (blocked n) = blocked (~-sym Ne n)
   symEl PERUnivNat = ~-sym ⟦Nat⟧
@@ -279,7 +277,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
   transEl (PERUnivId _ _ _ _) (PERRefl l r) (PERRefl _ _) = PERRefl l r
   transEl (PERUnivId _ _ _ _) (PERIdNe p) (PERIdNe q) = PERIdNe (~-trans Ne p q)
   transEl (PERUnivLift p) (PERQuote h) (PERQuote k) = PERQuote (transEl p h k)
-  transEl (PERUnivLift p) (PERLiftNe a h) (PERLiftNe b k) = PERLiftNe (~-trans Ne a b) (transEl p h k)
+  transEl (PERUnivLift _) (PERLiftNe a) (PERLiftNe b) = PERLiftNe (~-trans Ne a b)
   transEl (PERF p) (returns h) (returns k) = returns (transEl p h k)
   transEl (PERF p) (blocked a) (blocked b) = blocked (~-trans Ne a b)
   transEl PERUnivNat = ~-trans ⟦Nat⟧
@@ -338,7 +336,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
     PERRefl (flipEl dom (symEl dom r)) (flipEl dom (symEl dom l))
   flipEl (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe (~-sym Ne n)
   flipEl (PERUnivLift p) (PERQuote h) = PERQuote (flipEl p h)
-  flipEl (PERUnivLift p) (PERLiftNe n h) = PERLiftNe (~-sym Ne n) (flipEl p h)
+  flipEl (PERUnivLift _) (PERLiftNe n) = PERLiftNe (~-sym Ne n)
   flipEl (PERF p) (returns h) = returns (flipEl p h)
   flipEl (PERF p) (blocked n) = blocked (~-sym Ne n)
   flipEl PERUnivNat = symEl PERUnivNat
@@ -361,7 +359,7 @@ module Properties (i : ℕ) (lowerPER : ∀ j (p : j <′ i) → ∀ {s} → IsP
     PERRefl (symEl dom (unflipEl dom l)) (symEl dom (unflipEl dom r))
   unflipEl (PERUnivId _ _ _ _) (PERIdNe n) = PERIdNe (~-sym Ne n)
   unflipEl (PERUnivLift p) (PERQuote h) = PERQuote (unflipEl p h)
-  unflipEl (PERUnivLift p) (PERLiftNe n h) = PERLiftNe (~-sym Ne n) (unflipEl p h)
+  unflipEl (PERUnivLift _) (PERLiftNe n) = PERLiftNe (~-sym Ne n)
   unflipEl (PERF p) (returns h) = returns (unflipEl p h)
   unflipEl (PERF p) (blocked n) = blocked (~-sym Ne n)
   unflipEl PERUnivNat = symEl PERUnivNat

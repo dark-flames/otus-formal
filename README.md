@@ -8,9 +8,9 @@ one [context](src/Otus/Syntax/Untyped/Context.agda) and one normalization
 theorem. Two well-typed terms at the same type in the same context are
 judgmentally equal exactly when their normal forms coincide.
 
-These results concern the annotated kernel. Type information on `J` and
-`Bind` supports readback. Recovering it from surface syntax and comparing
-semantic values directly in a compiler are separate problems.
+These results concern the annotated kernel. Type information on `J`,
+`Bind` and `Splice` supports readback. Recovering it from surface syntax and
+comparing semantic values directly in a compiler are separate problems.
 
 ## Check the proofs
 
@@ -73,11 +73,14 @@ the path.
   readback can expand its continuation under further applications. The
   [CBPV examples](src/Otus/Examples/Computation.agda) distinguish both
   sides of F-η, let associativity and commuting let with application.
-- `Lift Θ` codes an entire object record, including the empty one.
-  `Splice (Quote r)` recovers `r`. Splicing accepts a meta value. A
-  generator must first return that value. [Staging examples](src/Otus/Examples.agda)
-  check mixed binding depths, η inside quotations, and the failure of
-  Quote-η for neutral code.
+- `Lift Θ` is a meta value type for code of an entire object record.
+  `Splice (Sig Θ) t` consumes a pure computation of type `F (Lift Θ) εₜ`.
+  It expects one code result even for an empty record. A generator can
+  therefore run on a quoted variable inside an object lambda. The
+  [staging examples](src/Otus/Examples.agda) check this with an open
+  generator and again after substituting the identity generator.
+  `SpliceVal` wraps a code value in `Return` and `SpliceThunk` uses `Force`.
+  The calculus models pure computations only.
 
 ## Normalization by evaluation
 
@@ -87,6 +90,11 @@ uses de Bruijn levels. [Readback](src/Otus/Semantics/Normal/Quote.agda)
 converts them to indices at the current global depth. Each object or
 meta binder increments that depth. A quotation passes it through unchanged,
 even if a closure captured a shorter environment.
+
+`Splice A (Ret 0 (Quote r))` computes to `r`. The two stuck cases retain
+the target `A` and the producer. Readback preserves the `Ret` around a
+neutral code value or the full spine of a neutral computation, including
+any pending `Bind`. Neither Quote-η nor F-η is needed.
 
 | Property | Proofs |
 | --- | --- |
@@ -98,7 +106,7 @@ even if a closure captured a shorter environment.
 
 For dependent application, follow the diagrams for
 [context substitution](src/Otus/Syntax/Typed/Properties/Subst.agda#L243-L253),
-[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L781-L791) and
+[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L792-L802) and
 [semantic application](src/Otus/Semantics/Soundness/Rules/Pi.agda#L197-L209).
 The [completeness diagram](src/Otus/Semantics/Completeness/Validity.agda#L152-L161)
 and [correctness diagram](src/Otus/Semantics/Soundness/Environment.agda#L171-L181)
@@ -135,6 +143,9 @@ quoted = nf code
 
 program : Comp
 program = nf (TmRet {n = 0} code)
+
+generated : Obj
+generated = nf (TmSplice (tySig₁ (tyNat CEmp)) (TmRet code))
 ```
 
 The [natural number example](src/Otus/Examples/Nat.agda) goes in the other

@@ -53,6 +53,11 @@ private
     Delivered p T j Γ b (VRet x) → Delivered q W j Γ b (VRet y)
   moveReturn f (yielded eq a) = yielded eq (f a)
 
+  moveCode : ∀ {p q T W Γ b x y} →
+    (∀ {a D} → GluedTm p T Γ a D x → GluedTm q W Γ a D y) →
+    CodeView p T Γ b (VQuote x) → CodeView q W Γ b (VQuote y)
+  moveCode f (quotedBody eq a) = quotedBody eq (f a)
+
 TypeRespect : ℕ → Set
 TypeRespect m = ∀ {i j s} {T : Dom s} {T′ W′ W′′ Γ A} →
   (p : T ~ W′ ∈ᵣ Code i) (e : T ~ T′ ∈ᵣ Code m) (q : T′ ~ W′′ ∈ᵣ Code j) → RealTy p Γ A → RealTy q Γ A
@@ -82,9 +87,8 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
       in D , view , ty p e q d
   ty (PERUnivId _ _ _ _) e@(PERUnivId _ _ _ _) (PERUnivId _ _ _ _) t =
     glueTy (formed t) (moveType e (quoteType t)) tt
-  ty (PERUnivLift p) e₀@(PERUnivLift e) (PERUnivLift q) t =
-    glueTy (formed t) (moveType e₀ (quoteType t)) λ r → let D , view , d = typeData t r
-      in D , view , ty p e q d
+  ty (PERUnivLift _) e@(PERUnivLift _) (PERUnivLift _) t =
+    glueTy (formed t) (moveType e (quoteType t)) tt
   ty (PERU p) e₀@(PERU e) (PERU q) t =
     glueTy (formed t) (moveType e₀ (quoteType t)) λ r → let D , view , d = typeData t r
       in D , view , ty p e q d
@@ -134,13 +138,10 @@ module Respect (m : ℕ) (smaller : ∀ {l} → l <′ m → TypeRespect l) wher
   tm p@(PERUnivId _ _ _ _) e@(PERUnivId _ _ _ _) q@(PERUnivId _ _ _ _) vw t =
     glueTm (typed t) (ty p e q (gluedType t)) (moveTerm e vw (termReadback t)) tt
   tm p₀@(PERUnivLift p) e₀@(PERUnivLift e) q₀@(PERUnivLift q) vw@(PERQuote h) t =
-    glueTm (typed t) (ty p₀ e₀ q₀ (gluedType t)) (moveTerm e₀ vw (termReadback t)) λ s eq → let
-        D , _ , view , l , d = termData t s eq
-      in D , _ , view , ESplice , tm′ refl refl (spliceCong refl l ESplice) p e q h d
-  tm p₀@(PERUnivLift p) e₀@(PERUnivLift e) q₀@(PERUnivLift q) vw@(PERLiftNe n h) t =
-    glueTm (typed t) (ty p₀ e₀ q₀ (gluedType t)) (moveTerm e₀ vw (termReadback t)) λ s eq → let
-        D , _ , view , l , d = termData t s eq
-      in D , _ , view , ESpliceN , tm′ refl refl (spliceCong refl l ESpliceN) p e q h d
+    glueTm (typed t) (ty p₀ e₀ q₀ (gluedType t)) (moveTerm e₀ vw (termReadback t)) λ s eq →
+      moveCode (tm p e q h) (termData t s eq)
+  tm p₀@(PERUnivLift _) e₀@(PERUnivLift _) q₀@(PERUnivLift _) vw@(PERLiftNe _) t =
+    glueTm (typed t) (ty p₀ e₀ q₀ (gluedType t)) (moveTerm e₀ vw (termReadback t)) (λ _ _ → neutralCode)
   tm p₀@(PERU p) e₀@(PERU e) q₀@(PERU q) vw@(related {right = y} l r h) t =
     glueTm (typed t) (ty p₀ e₀ q₀ (gluedType t)) (moveTerm e₀ vw (termReadback t)) λ s eq → let
         D , _ , view , l′ , d = termData t s eq

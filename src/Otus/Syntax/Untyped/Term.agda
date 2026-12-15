@@ -76,7 +76,7 @@ data Tm where
 
   LiftT  : Obj → Val
   Quote  : Obj → Val
-  Splice : Val → Obj
+  Splice : Obj → Comp → Obj  -- target type and single-result generator
 
   U     : Comp → Val
   Thunk : Comp → Val

@@ -40,7 +40,7 @@ appCong : t₁ ≡ t₂ → u₁ ≡ u₂
 natElimCong : E₁ ≡ E₂ → t₁ ≡ t₂ → e₁ ≡ e₂ → u₁ ≡ u₂
     → NatElim⟨ E₁ ∣ t₁ ∣ e₁ ∣ u₁ ⟩⇝ v₁ → NatElim⟨ E₂ ∣ t₂ ∣ e₂ ∣ u₂ ⟩⇝ v₂
     → v₁ ≡ v₂
-spliceCong : t₁ ≡ t₂ → Spliced t₁ v₁ → Spliced t₂ v₂ → v₁ ≡ v₂
+spliceCong : t₁ ≡ t₂ → u₁ ≡ u₂ → Spliced t₁ u₁ v₁ → Spliced t₂ u₂ v₂ → v₁ ≡ v₂
 forceCong : t₁ ≡ t₂ → Forced t₁ v₁ → Forced t₂ v₂ → v₁ ≡ v₂
 evalCtxCong : Γ₁ ≡ Γ₂
     → ↑ Γ₁ ⇝ ρ₁ → ↑ Γ₂ ⇝ ρ₂
@@ -77,8 +77,9 @@ appCong refl refl (EAppN {π = object} p₁) (EAppN p₂) =
 appCong refl refl (EAppN {π = computation} p₁) (EAppN p₂) =
   cong (λ x → ↑ NApp _ _ _ ∷ x) (evalClosureCong refl refl p₁ p₂)
 
-spliceCong refl ESplice ESplice = refl
-spliceCong refl ESpliceN ESpliceN = refl
+spliceCong refl refl ESplice ESplice = refl
+spliceCong refl refl ESpliceRetN ESpliceRetN = refl
+spliceCong refl refl ESpliceN ESpliceN = refl
 forceCong refl EForce EForce = refl
 forceCong refl EForceN EForceN = refl
 
@@ -154,7 +155,8 @@ evalCong refl refl (ETmNatElim p₁ q₁ r₁) (ETmNatElim p₂ q₂ r₂) =
   natElimCong refl (evalCong refl refl p₁ p₂) refl (evalCong refl refl q₁ q₂) r₁ r₂
 evalCong refl refl (ETmLift p) (ETmLift q) = cong VLift (evalCong refl refl p q)
 evalCong refl refl (ETmQuote p) (ETmQuote q) = cong VQuote (evalCong refl refl p q)
-evalCong refl refl (ETmSplice p f) (ETmSplice q g) = spliceCong (evalCong refl refl p q) f g
+evalCong refl refl (ETmSplice A p f) (ETmSplice B q g) =
+  spliceCong (evalCong refl refl A B) (evalCong refl refl p q) f g
 evalCong refl refl (ETmU x) (ETmU y) = cong VU (evalCong refl refl x y)
 evalCong refl refl (ETmThunk x) (ETmThunk y) = cong VThunk (evalCong refl refl x y)
 evalCong refl refl (ETmForce a f) (ETmForce b g) = forceCong (evalCong refl refl a b) f g

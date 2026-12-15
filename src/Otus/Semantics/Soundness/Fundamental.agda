@@ -233,7 +233,7 @@ fundEq tmEq with tmEq
     (fundType Γ◁ℕ⊢A₁) (fundEq Γ⊢a₁≡a₂∷A₁[id◀Z]) (fundEq Γ◁ℕ◁A₁⊢b₁≡b₂∷A₁[drop2◀SVar1]) (fundEq Γ⊢c₁≡c₂∷Nat)
 ...| P.TmEqLiftT X = liftTerm (leftTm X) (fundEq X)
 ...| P.TmEqQuote t = quotationTerm (leftTm t) (fundEq t)
-...| P.TmEqSplice X a = spliceTerm (tyErase X) (leftTm a) (fundType X) (fundEq a)
+...| P.TmEqSplice (P.tyEqJdg _ A) a = spliceTerm (tyRussel (leftTm A)) (leftTm a) (decode (fundEq A)) (fundEq a)
 ...| P.TmEqU X = uTerm (leftTm X) (fundEq X)
 ...| P.TmEqThunk t = thunkTerm (leftTm t) (fundEq t)
 ...| P.TmEqForce X a = forceTerm (tyErase X) (leftTm a) (fundType X) (fundEq a)

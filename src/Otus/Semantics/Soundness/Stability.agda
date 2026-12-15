@@ -35,8 +35,7 @@ typeChange {u} {s} {Γ = Γ} {A} {B} p eq (glueTy _ read h) = glueTy (proj₂ (t
     change (PERUnivSig₁ dom) h r = let D , view , d = h r
       in D , tyEqTrans (tyEqSym (tyEqSubst₁ eq (wkSub r))) view , d
     change (PERUnivId _ _ _ _) _ = tt
-    change (PERUnivLift dom) h r = let D , view , d = h r
-      in D , tyEqTrans (tyEqSym (tyEqSubst₁ eq (wkSub r))) view , d
+    change (PERUnivLift _) _ = tt
     change (PERU dom) h r = let D , view , d = h r
       in D , tyEqTrans (tyEqSym (tyEqSubst₁ eq (wkSub r))) view , d
     change (PERUnivSigma dom cod) h r = let D , C , view , d , c = h r
@@ -58,8 +57,7 @@ typeWeak {u} {s} {Γ = Γ} {A = X} {Δ} {n} p (glueTy A read h) r = glueTy (tySu
     weak (PERUnivSig₁ dom) h s = let D , view , d = h (wkComp r s)
       in D , tyEqTrans (wkTyComp A r s) view , d
     weak (PERUnivId _ _ _ _) _ = tt
-    weak (PERUnivLift dom) h s = let D , view , d = h (wkComp r s)
-      in D , tyEqTrans (wkTyComp A r s) view , d
+    weak (PERUnivLift _) _ = tt
     weak (PERU dom) h s = let D , view , d = h (wkComp r s)
       in D , tyEqTrans (wkTyComp A r s) view , d
     weak (PERUnivSigma dom cod) h s = let D , C , view , d , c = h (wkComp r s)
@@ -85,11 +83,9 @@ termChange {u} {s} {Γ = Γ} {a} {b} {A} {B} {v} p eq AB t = glueTm (TmTyConv (p
         D , x , view , data′ = termData t r (TmEqTrans (tmEqSubst₁ eq d) (tmEqConv' g conv))
       in D , x , tyEqTrans (tyEqSym conv) view , data′
     change (PERUnivId _ _ _ _) _ = tt
-    change (PERUnivLift dom) t r g = let
+    change (PERUnivLift _) t r g = let
         d = wkSub r
-        conv = tyEqSubst₁ AB d
-        D , x , view , data′ = termData t r (TmEqTrans (tmEqSubst₁ eq d) (tmEqConv' g conv))
-      in D , x , tyEqTrans (tyEqSym conv) view , data′
+      in termData t r (TmEqTrans (tmEqSubst₁ eq d) (tmEqConv' g (tyEqSubst₁ AB d)))
     change (PERU dom) t r g = let
         d = wkSub r
         conv = tyEqSubst₁ AB d
@@ -127,11 +123,10 @@ termWeak {u} {s} {Γ = Γ} {a} {A} {v} {Δ} {n} p t r = glueTm (TmSubst (typed t
         D , x , view , data′ = termData t (wkComp r s) (TmEqConv (TmEqTrans (TmEqSym eq) g) conv)
       in D , x , tyEqTrans conv view , data′
     weak (PERUnivId _ _ _ _) _ = tt
-    weak (PERUnivLift dom) t s g = let
+    weak (PERUnivLift _) t s g = let
         conv = wkTyComp (tmWfTy (typed t)) r s
         eq = wkTmComp (typed t) r s
-        D , x , view , data′ = termData t (wkComp r s) (TmEqConv (TmEqTrans (TmEqSym eq) g) conv)
-      in D , x , tyEqTrans conv view , data′
+      in termData t (wkComp r s) (TmEqConv (TmEqTrans (TmEqSym eq) g) conv)
     weak (PERU dom) t s g = let
         conv = wkTyComp (tmWfTy (typed t)) r s
         eq = wkTmComp (typed t) r s

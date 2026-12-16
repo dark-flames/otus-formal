@@ -67,3 +67,6 @@ module Level where
 open Nat public
 
 
+module Finite where
+  open import Data.Fin using (Fin; zero; suc; _≟_) public
+  open import Relation.Nullary using (yes; no) public

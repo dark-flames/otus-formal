@@ -80,7 +80,29 @@ the path.
   [staging examples](src/Otus/Examples.agda) check this with an open
   generator and again after substituting the identity generator.
   `SpliceVal` wraps a code value in `Return` and `SpliceThunk` uses `Force`.
-  The calculus models pure computations only.
+  The normalization theorem covers the pure kernel.
+
+## Global effect dispatch
+
+[`Effects`](src/Otus/Effects.agda) checks the static dispatch rules separately
+from the pure normalization theorem. A [finite signature](src/Otus/Effects/Signature.agda)
+gives each effect a closed parameter telescope. Parameters are kernel
+substitutions. Operation arguments and nonempty result telescopes can
+depend on them.
+
+[Rows](src/Otus/Effects/Rows.agda) retain every occurrence of each key.
+A checked join requires convertible records on overlaps. A common
+well-formed upper bound implies compatibility. [Dispatch](src/Otus/Effects/Dispatch.agda)
+searches the active frames by name alone. `nearest` shows that a matched
+request has the handler's parameters up to conversion, or that the
+request is covered by the output row. `selected` transports its arguments
+and result type. `lookupSub` proves that substitution preserves the choice.
+The [examples](src/Otus/Examples/Effects.agda) include a rejected overlap,
+forwarding and rethrowing the same name at a different instance.
+
+This proof concerns effect rows and the active stack. Evaluation and
+normalization of effectful terms, including resuming a continuation,
+remain separate work.
 
 ## Normalization by evaluation
 

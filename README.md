@@ -36,21 +36,21 @@ their laws in the same [typing and equality judgments](src/Otus/Syntax/Typed/Bas
 | Stage | Terms and types | May bind a variable | Selected kernel forms |
 | --- | --- | --- | --- |
 | Object | `Obj = Tm obj` | Yes | `Pi object`, `Id`, `Refl`, `J`, `Nat`, `NatElim`, `Splice` |
-| Meta | `Val = Tm val` | Yes | `U`, `Thunk`, `LiftT`, `Quote` |
-| Meta | `Comp = Tm cmp` | No | `Pi computation`, `Force`, `Free`, `Ret`, `Bind` |
+| Meta | `Val = Tm val` | Yes | `Pi meta`, `U`, `Thunk`, `LiftT`, `Quote` |
+| Meta | `Comp = Tm cmp` | No | `Force`, `Free`, `Ret`, `Bind` |
 
 All three sorts have cumulative predicative universes. A single de Bruijn
 index counts both kinds of binder. Explicit substitutions and the
 [evaluation environment](src/Otus/Semantics/Normal/Domain.agda) extend with
 object terms or meta values.
 
-`Pi`, `Lam` and application are unary. An object function takes an object
-argument. A computation function takes a meta value. Both have judgmental
-β and η. The optional [`Syntax.Curried`](src/Otus/Syntax/Typed/Function.agda)
-module derives multi-argument notation for both by nesting unary functions.
-The [object example](src/Otus/Examples/Sigma.agda) applies a function to a
-number, a path from that number to itself and an empty tuple. It returns
-the path.
+`Pi`, `Lam` and application are unary and have judgmental β and η.
+Object functions map objects to objects. Meta functions map values to
+values. For a computation body `t : X`, the function `λx. thunk t` has
+type `Πᵛ(x : A). U X`. Call it with `force (f a)`. A producer of a
+function of type `P` has type `F P εₜ`. Use `let f ← producer in force (f a)`.
+[`Syntax.Curried`](src/Otus/Syntax/Typed/Function.agda) derives `ObjPi` and
+`ValPi` by nesting unary functions.
 
 - [Telescopes](src/Otus/Syntax/Typed/Telescope.agda) may be empty. Exactly
   the nonempty tuples have η. With `n` fields and zero-based indices,
@@ -69,10 +69,11 @@ the path.
   Natural numbers model an inductive type at the object stage.
 - `F A Θ` returns the nonempty telescope `A ▷ Θ`. Arity distinguishes
   multiple results from a single tuple. `LetBeta` substitutes all returned
-  fields together. A stuck let retains its payload and result type so that
-  readback can expand its continuation under further applications. The
-  [CBPV examples](src/Otus/Examples/Computation.agda) distinguish both
-  sides of F-η, let associativity and commuting let with application.
+  fields together. The kernel represents a let body by a value continuation
+  `Cont A X = Pi meta A (U (X [ drop 1 ]ₑ))`. Consuming `Ret n a` applies
+  this continuation to `a` and forces the result. The
+  [CBPV examples](src/Otus/Examples/Computation.agda) refute F-η and let
+  associativity. They also check an open let in the computation universe.
 - `Lift Θ` is a meta value type for code of an entire object record.
   `Splice (Sig Θ) t` consumes a pure computation of type `F (Lift Θ) εₜ`.
   It expects one code result even for an empty record. A generator can
@@ -98,7 +99,8 @@ request has the handler's parameters up to conversion, or that the
 request is covered by the output row. `selected` transports its arguments
 and result type. `lookupSub` proves that substitution preserves the choice.
 The [examples](src/Otus/Examples/Effects.agda) include a rejected overlap,
-forwarding and rethrowing the same name at a different instance.
+forwarding, rethrowing the same name at a different instance and widening
+a request whose response contains a function.
 
 This proof concerns effect rows and the active stack. Evaluation and
 normalization of effectful terms, including resuming a continuation,
@@ -112,6 +114,11 @@ uses de Bruijn levels. [Readback](src/Otus/Semantics/Normal/Quote.agda)
 converts them to indices at the current global depth. Each object or
 meta binder increments that depth. A quotation passes it through unchanged,
 even if a closure captured a shorter environment.
+
+[`readNeutralComp` and `neutralCompUnique`](src/Otus/Semantics/Normal/Properties/Quote.agda)
+show that a stuck computation keeps its neutral spine at every type where
+readback succeeds. For a producer of a function, η expands the function
+inside a return. There is no Π at the computation sort.
 
 `Splice A (Ret 0 (Quote r))` computes to `r`. The two stuck cases retain
 the target `A` and the producer. Readback preserves the `Ret` around a
@@ -128,7 +135,7 @@ any pending `Bind`. Neither Quote-η nor F-η is needed.
 
 For dependent application, follow the diagrams for
 [context substitution](src/Otus/Syntax/Typed/Properties/Subst.agda#L243-L253),
-[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L792-L802) and
+[the result type](src/Otus/Syntax/Typed/Properties/Core.agda#L802-L812) and
 [semantic application](src/Otus/Semantics/Soundness/Rules/Pi.agda#L197-L209).
 The [completeness diagram](src/Otus/Semantics/Completeness/Validity.agda#L152-L161)
 and [correctness diagram](src/Otus/Semantics/Soundness/Environment.agda#L171-L181)
@@ -163,11 +170,21 @@ code = Bridge.QuoteIntro {Θ = Nat ▷ εₜ} (TmTuple₁ (TmZero CEmp))
 quoted : Val
 quoted = nf code
 
-program : Comp
-program = nf (TmRet {n = 0} code)
+C = Bridge.Lift (Nat ▷ εₜ)
+generator = Lam meta (Thunk (Ret 0 (Var 0)))
+
+typed : ε ⊢ generator ∷ Pi meta C (U (Free 0 C [ drop 1 ]ₑ))
+typed = let D = tmWfTy code
+            body = tmTyConv' (TmRet (TmVarᶻ D)) (tyEqFreeSubst D (display D))
+        in TmLam (TmThunk body)
+
+program : ε ⊢ Force (generator ∙[ meta ] Quote (Tuple₁ Zero)) ∷ Free 0 C
+program = let D = tmWfTy code
+              X = tyFree D
+          in TmForce X (TmTyConv (TmApp typed code) (forgetSuspendedArg D X code))
 
 generated : Obj
-generated = nf (TmSplice (tySig₁ (tyNat CEmp)) (TmRet code))
+generated = nf (TmSplice (tySig₁ (tyNat CEmp)) program)
 ```
 
 The [natural number example](src/Otus/Examples/Nat.agda) goes in the other

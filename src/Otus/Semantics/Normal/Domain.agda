@@ -61,8 +61,8 @@ data Dom where
   VRet : Value → Computation
 
 -- Object heads are variables or stuck splices. Meta values start at
--- variables, computations at force. Preserve the order of app and let
--- frames even when a let produces another function.
+-- variables. A computation spine starts at force and grows only by
+-- let. Applications occur in the value being forced.
 data Neutral where
   NVar : ∀ {ι} → ℕ → Neutral (bindable ι)
   NFst NSnd : ∀ {ι} → Neutral (bindable ι) → Neutral (bindable ι)
@@ -71,7 +71,7 @@ data Neutral where
   NNatElim : Closure obj → Object → Closure obj → Neutral obj → Neutral obj
   NForce : Neutral val → Neutral cmp
   NApp : ∀ {ι s} → Arrow ι s → Neutral s → Normal (bindable ι) → Neutral s
-  NLet : ℕ → Value → Computation → Neutral cmp → Computation → Neutral cmp
+  NLet : ℕ → Value → Computation → Neutral cmp → Value → Neutral cmp
 
 -- These are the only two producers that can head a stuck splice.
 -- The index recovers the original computation for typed readback.

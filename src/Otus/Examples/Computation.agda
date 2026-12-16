@@ -17,7 +17,6 @@ private
   variable
     Γ₁ Δ₁ : Context
     γ : Substitution
-    X₁ Y₁ : Comp
 
   -- Any proposed equation forces these independently computed
   -- readbacks to coincide by completeness and determinism.
@@ -30,9 +29,6 @@ private
     Γ₁ ⊢ A ⇓ᵗʸ C → Γ₁ ⊢ B ⇓ᵗʸ D → C ≡ D
   sameTy eq l r with completenessTy eq
   ... | _ , (p , q) , _ = ≡-trans (nbeTyDet l p) (nbeTyDet q r)
-
-  uCong : Γ₁ ⊢ X₁ ≡ⱼ Y₁ → Γ₁ ⊢ U X₁ ≡ⱼ U Y₁
-  uCong (tyEqJdg _ eq) = tyEqRussel (TmEqU eq)
 
   R = F Sig₀ εₜ
 
@@ -47,6 +43,9 @@ private
 
   runR : ∀ {ρ} → ⟦ R ⟧ ρ ⇝ VFree 0 VSig₀
   runR = ETmFree ETmSig₀
+
+  delayedSub : Γ₁ ⊢ γ ⇒ Δ₁ → Γ₁ ⊢ U R [ γ ]ₑ ≡ⱼ U R
+  delayedSub g = tyEqTrans (tyEqUSuspend (resultType (sbWfCodomain g)) g) (tyEqSuspend (resultSub g))
 
 -- A telescope returning two fields and one returning their tuple
 -- have the same payload in the kernel. Arity remains observable at
@@ -194,22 +193,22 @@ module Dependent where
       second = ETmFst (ETmSnd ETmVarᶻ EPair) ESingle
       spread′ = ESbExt (ESbExt (ESbDropₛ ESbId) first) second
       ret = ETmRet (ETmPair (ETmVarˢ ETmVarᶻ _) (ETmTuple₁ ETmVarᶻ))
-      app = EAppBeta (EClosure₁ (ETmSubst spread′ ret))
+      app = EAppBeta (EClosure₁ (ETmThunk (ETmSubst spread′ ret)))
       rb = RbRet (RbPair EPair (EClosure₁ (ETmSig₁ ETmVarᶻ))
                   (RbTy RbSig₀) (RbTuple₁ ESingle RbTuple₀))
-    in nbe ECEmpty ESEmpty (ETmFree (ETmSigma ETmUniv _)) (ETmBindRet (ETmRet pair) ETmLam app) rb
+    in nbe ECEmpty ESEmpty (ETmFree (ETmSigma ETmUniv _)) (ETmBindRet (ETmRet pair) ETmLam app EForce) rb
 
   -- The optional telescope lemmas derive the same two unary binders.
   open Curried
 
-  curried : ε ⊢ Lam computation (Lam computation h) ∷ Pi computation A (Pi computation B M)
-  curried = TmCLam ⊢T (TmReturn openValues)
+  curried : ε ⊢ Lam meta (Lam meta (Thunk h)) ∷ Pi meta A (Pi meta B (U M))
+  curried = TmValLam ⊢T (TmThunk (TmReturn openValues))
 
-  curriedβ : ε ⊢ CApp (CLam Θ h) Sig₀ (Tuple₀ ▹ εᵣ) ≡ⱼ h [ args ]ₑ ∷ M [ args ]ₑ
-  curriedβ = CompPiBeta (TmReturn openValues) values
+  curriedβ : ε ⊢ ValApp (ValLam Θ (Thunk h)) Sig₀ (Tuple₀ ▹ εᵣ) ≡ⱼ Thunk h [ args ]ₑ ∷ U M [ args ]ₑ
+  curriedβ = ValPiBeta (TmThunk (TmReturn openValues)) values
 
-  curriedη : ε ⊢ CLam Θ h ≡ⱼ CExpand A Θ (CLam Θ h) ∷ CompPi A Θ M
-  curriedη = CompPiEta ⊢T (tmWfTy (TmReturn openValues)) curried
+  curriedη : ε ⊢ ValLam Θ (Thunk h) ≡ⱼ ValExpand A Θ (ValLam Θ (Thunk h)) ∷ ValPi A Θ (U M)
+  curriedη = ValPiEta ⊢T (tyU (tmWfTy (TmReturn openValues))) curried
 
 -- Every example below has typed terms on both sides. We refute
 -- each equation by reading back its two distinct neutral spines.
@@ -234,7 +233,7 @@ module Sequencing where
   ⊢a = let
       X = resultType CEmp
       g = display (tyU X)
-    in TmTyConv (TmVarᶻ (tyU X)) (tyEqTrans (tyEqUSuspend X g) (uCong (resultSub g)))
+    in TmTyConv (TmVarᶻ (tyU X)) (delayedSub g)
 
   ⊢t : Γ ⊢ t ∷ R
   ⊢t = TmForce (resultType wf) ⊢a
@@ -284,11 +283,11 @@ module Sequencing where
   readT = nbe ↑Γ (ESExt ESEmpty) runR (ETmForce ETmVarᶻ EForceN) (RbNFree (RbNForce RbNVar))
 
   -- A fresh return binder at empty tuple type remains a variable.
-  readRewrap : Γ ⊢ L t w ∷ R ⇓ Bind 0 Sig₀ R t (Lam computation w)
+  readRewrap : Γ ⊢ L t w ∷ R ⇓ Bind 0 Sig₀ R t (Lam meta (Thunk w))
   readRewrap = let
       run = ETmBindN (ETmForce ETmVarᶻ EForceN) ETmSig₀ runR ETmLam
-      act = EAppBeta (EClosure₁ (ETmSubst ESbId (ETmRet ETmVarᶻ)))
-      rb = RbNLet RbSig₀ readR (RbNForce RbNVar) act (RbRet (RbN₀ RbNVar))
+      act = EAppBeta (EClosure₁ (ETmThunk (ETmSubst ESbId (ETmRet ETmVarᶻ))))
+      rb = RbNLet RbSig₀ readR (RbNForce RbNVar) act (RbThunk EForce (RbRet (RbN₀ RbNVar)))
     in nbe ↑Γ (ESExt ESEmpty) runR run (RbNFree rb)
 
   noFEta : Γ ⊢ L t w ≡ⱼ t ∷ R → ⊥
@@ -297,153 +296,178 @@ module Sequencing where
   -- In the left nesting both lets lie on the outer spine. On the
   -- right the second let occurs inside the first continuation.
   readLeft : Γ ⊢ L (L t u) w ∷ R ⇓
-    Bind 0 Sig₀ R (Bind 0 Sig₀ R t (Lam computation (Force (Var 1)))) (Lam computation w)
+    Bind 0 Sig₀ R (Bind 0 Sig₀ R t (Lam meta (Thunk (Force (Var 1))))) (Lam meta (Thunk w))
   readLeft = let
       first = ETmBindN (ETmForce ETmVarᶻ EForceN) ETmSig₀ runR ETmLam
       run = ETmBindN first ETmSig₀ runR ETmLam
       skip = ETmSubst (ESbDropₛ ESbId) (ETmForce ETmVarᶻ EForceN)
-      a = EAppBeta (EClosure₁ (ETmSubst ESbId skip))
-      b = EAppBeta (EClosure₁ (ETmSubst ESbId (ETmRet ETmVarᶻ)))
-      inner = RbNLet RbSig₀ readR (RbNForce RbNVar) a (RbNFree (RbNForce RbNVar))
-      outer = RbNLet RbSig₀ readR inner b (RbRet (RbN₀ RbNVar))
+      a = EAppBeta (EClosure₁ (ETmThunk (ETmSubst ESbId skip)))
+      b = EAppBeta (EClosure₁ (ETmThunk (ETmSubst ESbId (ETmRet ETmVarᶻ))))
+      inner = RbNLet RbSig₀ readR (RbNForce RbNVar) a (RbThunk EForce (RbNFree (RbNForce RbNVar)))
+      outer = RbNLet RbSig₀ readR inner b (RbThunk EForce (RbRet (RbN₀ RbNVar)))
     in nbe ↑Γ (ESExt ESEmpty) runR run (RbNFree outer)
 
   readRight : Γ ⊢ L t (L u w′) ∷ R ⇓
-    Bind 0 Sig₀ R t (Lam computation (Bind 0 Sig₀ R (Force (Var 1)) (Lam computation w)))
+    Bind 0 Sig₀ R t (Lam meta (Thunk (Bind 0 Sig₀ R (Force (Var 1)) (Lam meta (Thunk w)))))
   readRight = let
       run = ETmBindN (ETmForce ETmVarᶻ EForceN) ETmSig₀ runR ETmLam
       skip = ETmSubst (ESbDropₛ ESbId) (ETmForce ETmVarᶻ EForceN)
       inner = ETmBindN skip ETmSig₀ runR ETmLam
-      a = EAppBeta (EClosure₁ (ETmSubst ESbId inner))
+      a = EAppBeta (EClosure₁ (ETmThunk (ETmSubst ESbId inner)))
       l = ESbExt (ESbComp (ESbDropₛ ESbId) (ESbDropₛ ESbId)) ETmVarᶻ
-      b = EAppBeta (EClosure₁ (ETmSubst ESbId (ETmSubst l (ETmRet ETmVarᶻ))))
-      inside = RbNLet RbSig₀ readR (RbNForce RbNVar) b (RbRet (RbN₀ RbNVar))
-      outside = RbNLet RbSig₀ readR (RbNForce RbNVar) a (RbNFree inside)
+      b = EAppBeta (EClosure₁ (ETmThunk (ETmSubst ESbId (ETmSubst l (ETmRet ETmVarᶻ)))))
+      inside = RbNLet RbSig₀ readR (RbNForce RbNVar) b (RbThunk EForce (RbRet (RbN₀ RbNVar)))
+      outside = RbNLet RbSig₀ readR (RbNForce RbNVar) a (RbThunk EForce (RbNFree inside))
     in nbe ↑Γ (ESExt ESEmpty) runR run (RbNFree outside)
 
   noAssociativity : Γ ⊢ L (L t u) w ≡ⱼ L t (L u w′) ∷ R → ⊥
   noAssociativity eq with () ← same eq readLeft readRight
 
--- T6. A producer returns one suspended function. Forcing it in the
--- body gives a neutral at Pi. Readback must η-expand that neutral
--- even when the entire let is immediately applied at result type R.
-module UnderApplication where
-  Y = Pi computation Sig₀ R
-  A = U Y
+-- The computation universe still classifies open type-level lets.
+-- An unknown force in the producer prevents even a constant body
+-- from reducing to the free type.
+module ComputationType where
+  open Sequencing using (Γ; t; wf; ⊢t; ↑Γ)
+  X = Let Sig₀ εₜ (Uc univ₀) t R
+  nf = Bind 0 Sig₀ (Uc univ₀) t (Lam meta (Thunk R))
+
+  formed : Γ ⊢ X ∈ᵤ univ₀
+  formed = let
+      D = tySig₀ {ι = 𝕞} wf
+      tel = TeleCons (TmSig₀ wf) (TeleEmpty (ctxExt D))
+      body = tmTyConv' (TmFree (TmSig₀ (ctxExt D))) (tyEqUSubst (display D))
+    in TmLet tel ⊢t (tyUniv wf) body
+
+  readX : Γ ⊢ X ⇓ᵗʸ nf
+  readX = let
+      run = ETmBindN (ETmForce ETmVarᶻ EForceN) ETmSig₀ ETmUniv ETmLam
+      app = EAppBeta (EClosure₁ (ETmThunk (ETmSubst ESbId runR)))
+      rb = RbNLet RbSig₀ RbUniv (RbNForce RbNVar) app (RbThunk EForce (RbTy readR))
+    in nbeTy ↑Γ (ESExt ESEmpty) run (RbNTy rb)
+
+  stuck : Γ ⊢ X ≡ⱼ R → ⊥
+  stuck eq with () ← sameTy eq readX (nbeTy ↑Γ (ESExt ESEmpty) runR readR)
+
+-- D2. No Π constructor targets computations. A computation can
+-- produce a function, but only the returned value admits Π-η.
+noCompArrow : ∀ {ι} → Arrow ι cmp → ⊥
+noCompArrow ()
+
+module FunctionResult where
+  A = Pi meta Sig₀ (U R)
   P = F A εₜ
   Γ = ε ◁ U P
   Δ = Γ ◁ A
   t = Force (Var 0)
-  h = Force (Var 0)
-  fn = Let A εₜ Y t h
-  outside = fn ∙[ computation ] Tuple₀
-  inside = Let A εₜ R t (h ∙[ computation ] (Tuple₀ [ drop 1 ]ₑ))
+  fn = Let A εₜ P t (Ret 0 (Var 0))
+  call = Force (Var 0 ∙[ meta ] Tuple₀)
+  direct = Let A εₜ R t call
+  indirect = Let A εₜ R fn call
 
-  function : ∀ {Ξ} → ⊢ Ξ → Ξ ⊢ Y ∈ᵤ univ₀
-  function wf = TmPi (TmSig₀ wf) (TmFree (TmSig₀ (ctxExt (tySig₀ wf))))
+  function : ∀ {Ξ} → ⊢ Ξ → Ξ ⊢ A ∈ᵤ univ₀
+  function wf = TmPi (TmSig₀ wf) (TmU (TmFree (TmSig₀ (ctxExt (tySig₀ wf)))))
 
-  funSub : ∀ {Ξ Φ σ} → Ξ ⊢ σ ⇒ Φ → Ξ ⊢ Y [ σ ]ₑ ≡ⱼ Y
+  funSub : ∀ {Ξ Φ σ} → Ξ ⊢ σ ⇒ Φ → Ξ ⊢ A [ σ ]ₑ ≡ⱼ A
   funSub g = let
       D = tySig₀ (sbWfCodomain g)
       view = tyEqPiSubst (tyRussel (function (sbWfCodomain g))) g
-    in tyEqTrans view (tyEqPi (tySubst D g) (tyEqSig₀Subst g) (resultSub (liftSb g D)))
+    in tyEqTrans view (tyEqPi (tySubst D g) (tyEqSig₀Subst g) (delayedSub (liftSb g D)))
 
   ⊢P : ∀ {Ξ} → ⊢ Ξ → Ξ ⊢ P
-  ⊢P ctx = tyFree (tyU (tyRussel (function ctx)))
+  ⊢P ctx = tyFree (tyRussel (function ctx))
 
-  wf : ⊢ Γ
+  producerSub : Γ₁ ⊢ γ ⇒ Δ₁ → Γ₁ ⊢ P [ γ ]ₑ ≡ⱼ P
+  producerSub g = tyEqTrans (tyEqFreeSubst (tyRussel (function (sbWfCodomain g))) g) (tyEqFree (funSub g))
+
   wf = ctxExt (tyU (⊢P CEmp))
-
-  D : Γ ⊢ A
-  D = tyU (tyRussel (function wf))
-
-  d : Δ ⊢ drop 1 ⇒ Γ
+  D = tyRussel (function wf)
   d = display D
-
-  tel : Γ ⊢ₜ (A ▷ εₜ) ∈ᵤ univ₀
-  tel = TeleCons (TmU (function wf)) (TeleEmpty (ctxExt D))
+  tel = TeleCons (function wf) (TeleEmpty (ctxExt D))
 
   ⊢t : Γ ⊢ t ∷ P
   ⊢t = let
       g = display (tyU (⊢P CEmp))
-      Y₀ = tyRussel (function CEmp)
-      a = tyEqTrans (tyEqUSuspend Y₀ g) (uCong (funSub g))
-      p = tyEqTrans (tyEqFreeSubst (tyU Y₀) g) (tyEqFree a)
-      view = tyEqTrans (tyEqUSuspend (⊢P CEmp) g) (uCong p)
+      view = tyEqTrans (tyEqUSuspend (⊢P CEmp) g) (tyEqSuspend (producerSub g))
     in TmForce (⊢P wf) (TmTyConv (TmVarᶻ (tyU (⊢P CEmp))) view)
 
-  ⊢h : Δ ⊢ h ∷ Y [ drop 1 ]ₑ
-  ⊢h = let Y′ = tyRussel (function wf)
-    in TmForce (tySubst Y′ d) (TmTyConv (TmVarᶻ D) (tyEqUSuspend Y′ d))
+  f : Δ ⊢ Var 0 ∷ A
+  f = TmTyConv (TmVarᶻ D) (funSub d)
 
-  ⊢fn : Γ ⊢ fn ∷ Y
-  ⊢fn = TmLet tel ⊢t (tyRussel (function wf)) ⊢h
+  eta : Δ ⊢ Var 0 ≡ⱼ Lam meta ((Var 0 [ drop 1 ]ₑ) ∙[ meta ] Var 0) ∷ A
+  eta = TmEqPiEta f
 
-  ⊢outside : Γ ⊢ outside ∷ R
-  ⊢outside = TmTyConv (TmApp ⊢fn (TmTuple₀ wf)) (resultSub (section (tySig₀ wf) (TmTuple₀ wf)))
+  ⊢fn : Γ ⊢ fn ∷ P
+  ⊢fn = TmLet tel ⊢t (⊢P wf) (tmTyConv' (TmRet f) (producerSub d))
 
-  ⊢inside : Γ ⊢ inside ∷ R
-  ⊢inside = let
-      b = TmTyConv (TmSubst (TmTuple₀ wf) d) (tyEqSig₀Subst d)
-      app = TmApp (TmTyConv ⊢h (funSub d)) b
-      c = resultSub (section (tySig₀ (ctxExt D)) b)
-    in TmLet tel ⊢t (resultType wf) (tmTyConv' (TmTyConv app c) (resultSub d))
+  ⊢call : Δ ⊢ call ∷ R [ drop 1 ]ₑ
+  ⊢call = let
+      b = TmTuple₀ (ctxExt D)
+      app = TmTyConv (TmApp f b) (delayedSub (section (tySig₀ (ctxExt D)) b))
+    in tmTyConv' (TmForce (resultType (ctxExt D)) app) (resultSub d)
 
-  VY : Env → Computation
-  VY ρ = VPi computation VSig₀ (⟨ R ⟩ ρ)
+  ⊢direct : Γ ⊢ direct ∷ R
+  ⊢direct = TmLet tel ⊢t (resultType wf) ⊢call
 
-  ρ = [] ++ (↑ NVar {𝕞} 0 ∷ VU (VFree 0 (VU (VY []))))
+  ⊢indirect : Γ ⊢ indirect ∷ R
+  ⊢indirect = TmLet tel ⊢fn (resultType wf) ⊢call
 
-  runY : ∀ {θ} → ⟦ Y ⟧ θ ⇝ VY θ
-  runY = ETmPi ETmSig₀ R
+  VA : Env → Value
+  VA θ = VPi meta VSig₀ (⟨ U R ⟩ θ)
 
-  readY : ∀ {θ n} → ⌈ VY θ ⌉ᵗʸ n ≡ᵣ Y
-  readY = RbPi RbSig₀ (EClosure₁ runR) readR
+  ρ = [] ++ (↑ NVar {𝕞} 0 ∷ VU (VFree 0 (VA [])))
+
+  runA : ∀ {θ} → ⟦ A ⟧ θ ⇝ VA θ
+  runA = ETmPi ETmSig₀ (U R)
+
+  readA : ∀ {θ n} → ⌈ VA θ ⌉ᵗʸ n ≡ᵣ A
+  readA = RbPi RbSig₀ (EClosure₁ (ETmU runR)) (RbU readR)
 
   ↑Γ : ↑ Γ ⇝ ρ
-  ↑Γ = ECExt ECEmpty (ETmU (ETmFree (ETmU runY))) ESEmpty
+  ↑Γ = ECExt ECEmpty (ETmU (ETmFree runA)) ESEmpty
 
-  -- The inner lambda is introduced solely by readback. The original
-  -- body h has no lambda. Its variable moves under the new binder.
-  expanded = Lam computation ((Force (Var 1)) ∙[ computation ] Var 0)
-  frame = Bind 0 A Y t (Lam computation expanded)
+  -- Π and U expand the variable in the return. The enclosing let
+  -- remains blocked, with no lambda around the producer.
+  expanded = Lam meta (Thunk (Force (Var 1 ∙[ meta ] Var 0)))
+  frame = Bind 0 A P t (Lam meta (Thunk (Ret 0 expanded)))
+  use = Lam meta (Thunk call)
 
-  readOutside : Γ ⊢ outside ∷ R ⇓ frame ∙[ computation ] Tuple₀
-  readOutside = let
-      force = ETmForce ETmVarᶻ EForceN
-      stuck = ETmBindN force (ETmU runY) runY ETmLam
-      run = ETmApp stuck ETmTuple₀ (EAppN (EClosure₁ runR))
-      act = EAppBeta (EClosure₁ (ETmSubst ESbId (ETmForce ETmVarᶻ EForceN)))
-      body = RbNFree (RbNApp (RbNForce RbNVar) (RbN₀ RbNVar))
-      eta = RbLam (EAppN (EClosure₁ runR)) (EClosure₁ runR) body
-      rb = RbNLet (RbU readY) readY (RbNForce RbNVar) act eta
-    in nbe ↑Γ (ESExt ESEmpty) runR run (RbNFree (RbNApp rb RbTuple₀))
+  readT : Γ ⊢ t ∷ P ⇓ t
+  readT = nbe ↑Γ (ESExt ESEmpty) (ETmFree runA) (ETmForce ETmVarᶻ EForceN)
+            (RbNFree (RbNForce RbNVar))
 
-  readInside : Γ ⊢ inside ∷ R ⇓ Bind 0 A R t (Lam computation (h ∙[ computation ] Tuple₀))
-  readInside = let
-      run = ETmBindN (ETmForce ETmVarᶻ EForceN) (ETmU runY) runR ETmLam
-      arg = ETmSubst (ESbDropₛ ESbId) ETmTuple₀
-      app = ETmApp (ETmForce ETmVarᶻ EForceN) arg (EAppN (EClosure₁ runR))
-      act = EAppBeta (EClosure₁ (ETmSubst ESbId app))
-      body = RbNFree (RbNApp (RbNForce RbNVar) RbTuple₀)
-      rb = RbNLet (RbU readY) readR (RbNForce RbNVar) act body
-    in nbe ↑Γ (ESExt ESEmpty) runR run (RbNFree rb)
+  readFn : Γ ⊢ fn ∷ P ⇓ frame
+  readFn = let
+      run = ETmBindN (ETmForce ETmVarᶻ EForceN) runA (ETmFree runA) ETmLam
+      act = EAppBeta (EClosure₁ (ETmThunk (ETmSubst ESbId (ETmRet ETmVarᶻ))))
+      body = RbThunk EForceN (RbNFree (RbNForce (RbNApp RbNVar (RbN₀ RbNVar))))
+      value = RbLam (EAppN (EClosure₁ (ETmU runR))) (EClosure₁ (ETmU runR)) body
+      rb = RbNLet readA (RbFree readA) (RbNForce RbNVar) act (RbThunk EForce (RbRet value))
+    in nbe ↑Γ (ESExt ESEmpty) (ETmFree runA) run (RbNFree rb)
 
-  readFunction : Γ ⊢ fn ∷ Y ⇓ Lam computation ((Bind 0 A Y (Force (Var 1)) (Lam computation expanded)) ∙[ computation ] Var 0)
-  readFunction = let
-      run = ETmBindN (ETmForce ETmVarᶻ EForceN) (ETmU runY) runY ETmLam
-      act = EAppBeta (EClosure₁ (ETmSubst ESbId (ETmForce ETmVarᶻ EForceN)))
-      body = RbNFree (RbNApp (RbNForce RbNVar) (RbN₀ RbNVar))
-      eta = RbLam (EAppN (EClosure₁ runR)) (EClosure₁ runR) body
-      rb = RbNLet (RbU readY) readY (RbNForce RbNVar) act eta
-      outer = RbNFree (RbNApp rb (RbN₀ RbNVar))
-    in nbe ↑Γ (ESExt ESEmpty) runY run (RbLam (EAppN (EClosure₁ runR)) (EClosure₁ runR) outer)
+  correctFn : Γ ⊢ fn ≡ⱼ frame ∷ P
+  correctFn = correctness ⊢fn readFn
 
-  correctOutside : Γ ⊢ outside ≡ⱼ frame ∙[ computation ] Tuple₀ ∷ R
-  correctOutside = correctness ⊢outside readOutside
+  noProducerEta : Γ ⊢ fn ≡ⱼ t ∷ P → ⊥
+  noProducerEta eq with () ← same eq readFn readT
 
-  noCommutingConversion : Γ ⊢ outside ≡ⱼ inside ∷ R → ⊥
-  noCommutingConversion eq with () ← same eq readOutside readInside
+  readCall : ∀ {p q n V} → ⟦ p ⟧ ρ ⇝ ↑ n ∷ V → ⌈ ↓ (↑ n ∷ V) ∷ VFree 0 (VA ρ) ⌉ 1 ≡ᵣ q →
+    Γ ⊢ Let A εₜ R p call ∷ R ⇓ Bind 0 A R q use
+  readCall v read = let
+      rb = readNeutralComp read
+      run = ETmBindN v runA runR ETmLam
+      app = ETmApp ETmVarᶻ ETmTuple₀ (EAppN (EClosure₁ (ETmU runR)))
+      act = EAppBeta (EClosure₁ (ETmThunk (ETmSubst ESbId (ETmForce app EForceN))))
+      body = RbThunk EForce (RbNFree (RbNForce (RbNApp RbNVar RbTuple₀)))
+    in nbe ↑Γ (ESExt ESEmpty) runR run (RbNFree (RbNLet readA readR rb act body))
+
+  readDirect : Γ ⊢ direct ∷ R ⇓ Bind 0 A R t use
+  readDirect = readCall (Nbe.evalTm readT) (Nbe.readback readT)
+
+  readIndirect : Γ ⊢ indirect ∷ R ⇓ Bind 0 A R frame use
+  readIndirect = readCall (Nbe.evalTm readFn) (Nbe.readback readFn)
+
+  noContraction : Γ ⊢ indirect ≡ⱼ direct ∷ R → ⊥
+  noContraction eq with () ← same eq readIndirect readDirect
 
 -- The same failure of F-η persists with a dependent second binder.
 -- The let reads back both projections. In particular neither field
@@ -490,18 +514,18 @@ module OpenResults where
   readForce = nbe ↑Γ (ESExt ESEmpty) (ETmFree (ETmSigma ETmUniv _)) (ETmForce ETmVarᶻ EForceN)
     (RbNFree (RbNForce RbNVar))
 
-  readLet : Γ ⊢ term ∷ M ⇓ Bind 1 S M t (Lam computation args)
+  readLet : Γ ⊢ term ∷ M ⇓ Bind 1 S M t (Lam meta (Thunk args))
   readLet = let
       run = ETmBindN (ETmForce ETmVarᶻ EForceN) (ETmSigma ETmUniv _) (ETmFree (ETmSigma ETmUniv _)) ETmLam
       first = ETmFst ETmVarᶻ (EPairN (EClosure₁ (ETmSig₁ ETmVarᶻ)))
       second = ETmFst (ETmSnd ETmVarᶻ (EPairN (EClosure₁ (ETmSig₁ ETmVarᶻ)))) ESingleN
       spread′ = ESbExt (ESbExt (ESbDropₛ ESbId) first) second
       ret = ETmRet (ETmPair (ETmVarˢ ETmVarᶻ _) (ETmTuple₁ ETmVarᶻ))
-      act = EAppBeta (EClosure₁ (ETmSubst spread′ ret))
+      act = EAppBeta (EClosure₁ (ETmThunk (ETmSubst spread′ ret)))
       a = RbTy (RbNTy (RbNFst RbNVar))
       b = RbTuple₁ ESingle (RbNe (RbNFst (RbNSnd RbNVar)))
       body = RbRet (RbPair EPair (EClosure₁ (ETmSig₁ ETmVarᶻ)) a b)
-      rb = RbNLet readS (RbFree readS) (RbNForce RbNVar) act body
+      rb = RbNLet readS (RbFree readS) (RbNForce RbNVar) act (RbThunk EForce body)
     in nbe ↑Γ (ESExt ESEmpty) (ETmFree (ETmSigma ETmUniv _)) run (RbNFree rb)
 
   noFEta : Γ ⊢ term ≡ⱼ t ∷ M → ⊥

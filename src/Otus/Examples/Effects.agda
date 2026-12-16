@@ -4,6 +4,7 @@ module Otus.Examples.Effects where
 open import Otus.Utils
 open import Otus.Syntax
 open import Otus.Effects
+import Otus.Examples.Computation as ComputationExamples
 open import Otus.Semantics.Normal
 open import Otus.Semantics.Completeness using (completenessTy)
 open Product
@@ -101,3 +102,38 @@ typed = At.resultType E Finite.zero tp (nil CEmp)
 
 resumeAtSameType : ε ⊢ response ≡ⱼ response
 resumeAtSameType = proj₂ (selected {i = E} Finite.zero tp (nil CEmp) nested stop)
+
+-- Widen the request row for ask(A) by an unrelated name. The handler
+-- uses a convertible representative of A. The response is F A even
+-- when A itself is a function, so the caller still needs a let.
+module FunctionResponse where
+  module C = ComputationExamples.FunctionResult
+
+  a = idₛ ◀ C.A
+  b = idₛ ◀ (C.A [ idₛ ]ₑ)
+  extra = atom J′ p
+
+  ta : ε ⊢ a ⇒ Params E
+  ta = section param (C.function CEmp)
+
+  ab : ε ⊢ a ≡ⱼ b ⇒ Params E
+  ab = sectionEq param (TmEqSym (TmEqSubstId (C.function CEmp)))
+
+  extended : Covers ε (atom E a) (atom E b ⊔ extra)
+  extended Finite.zero one = b , lhs one , ab
+  extended (Finite.suc Finite.zero) ()
+
+  handler : Frame ε E b (atom E b ⊔ extra) extra
+  handler = let
+      extraOK = singleton {i = J′} ≤-refl tp
+    in handle ≤-refl (proj₂ (sbEqWf ab)) extraOK (λ ()) extraOK (identity extraOK)
+
+  path : Stack ε (atom E a) extra
+  path = widen extended (install handler done)
+
+  result : ε ⊢ At.Result E Finite.zero b εᵣ ≡ⱼ C.P
+  result = let
+      match = proj₂ (selected {i = E} Finite.zero ta (nil CEmp) path refl)
+      arg = tyEqRussel (TmEqConv (TmEqSubstVarExt aType ta) (tyEqUSubst ta))
+      request = tyEqTrans (tyEqFreeSubst (tyRussel aType) ta) (tyEqFree arg)
+    in tyEqTrans (tyEqSym match) request

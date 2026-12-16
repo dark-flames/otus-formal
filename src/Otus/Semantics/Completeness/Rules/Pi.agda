@@ -33,12 +33,12 @@ data PiView {u : Universe} {ι s} {π : Arrow ι s} {T R : Bound ι} {E F : Clos
 viewPi : ∀ {u ι s} {π : Arrow ι s} {T R E F}
   (p : PERUniv u (VPi π T E) (VPi π R F)) → PiView p
 viewPi {π = object} (Layer.PERUnivPi dom cod) = piCode dom cod
-viewPi {π = computation} (Layer.PERUnivPi dom cod) = piCode dom cod
+viewPi {π = meta} (Layer.PERUnivPi dom cod) = piCode dom cod
 
 applyLam : ∀ {ι s} {π : Arrow ι s} {E v} {w : Bound ι} →
   App⟨ VLam π E ∣ w ⟩⇝ v → ⟦ E ⟧⇐ [ w ]ₐ ⇝ v
 applyLam {π = object} (EAppBeta h) = h
-applyLam {π = computation} (EAppBeta h) = h
+applyLam {π = meta} (EAppBeta h) = h
 
 introPi : (∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ Γ → ρ ∣ θ ⊨[ u ] A ≡ A′) →
   (∀ {ρ θ} → ρ ~ θ ∈ ⟦Ctx⟧ (Γ ◁ A) → ρ ∣ θ ⊨[ v ] B ≡ B′) →

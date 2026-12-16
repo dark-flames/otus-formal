@@ -14,7 +14,8 @@ private
     x j : ℕ
     ι : Stage
     s : Sort
-    X k : Comp
+    X : Comp
+    k : Val
     Γ : Context
     γ δ : Substitution
     A B P p f a b c d : Tm _
@@ -104,7 +105,7 @@ data  ⟦_⟧_⇝_ where
   ETmForce : ⟦ a ⟧ ρ ⇝ t → Forced t u → ⟦ Force a ⟧ ρ ⇝ u
   ETmFree : ⟦ A ⟧ ρ ⇝ T → ⟦ Free j A ⟧ ρ ⇝ VFree j T
   ETmRet : ⟦ a ⟧ ρ ⇝ t → ⟦ Ret j a ⟧ ρ ⇝ VRet t
-  ETmBindRet : ⟦ a ⟧ ρ ⇝ VRet t → ⟦ k ⟧ ρ ⇝ w → App⟨ w ∣ t ⟩⇝ v
+  ETmBindRet : ⟦ a ⟧ ρ ⇝ VRet t → ⟦ k ⟧ ρ ⇝ w → App⟨ w ∣ t ⟩⇝ u → Forced u v
     → ⟦ Bind j A X a k ⟧ ρ ⇝ v
   ETmBindN : ⟦ a ⟧ ρ ⇝ ↑ n ∷ W′ → ⟦ A ⟧ ρ ⇝ T → ⟦ X ⟧ ρ ⇝ R →
     ⟦ k ⟧ ρ ⇝ w

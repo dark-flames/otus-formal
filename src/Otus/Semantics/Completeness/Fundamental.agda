@@ -229,7 +229,7 @@ validTermEq tmEq with tmEq
   mapRight (λ { (ETmSubst s (ETmRet x)) → ETmRet (ETmSubst s x) })
            (tmSubst (validRet (validTerm a)) (validSub g))
 ...| P.TmEqBindSubst A X t k g =
-  mapRight (λ { (ETmSubst s (ETmBindRet a f r)) → ETmBindRet (ETmSubst s a) (ETmSubst s f) r
+  mapRight (λ { (ETmSubst s (ETmBindRet a f r z)) → ETmBindRet (ETmSubst s a) (ETmSubst s f) r z
               ; (ETmSubst s (ETmBindN a d x f)) →
                   ETmBindN (ETmSubst s a) (ETmSubst s d) (ETmSubst s x) (ETmSubst s f) })
            (tmSubst (validBind (validType A) (validType X) (validTerm t) (validTerm k)) (validSub g))
@@ -262,7 +262,7 @@ validTermEq tmEq with tmEq
 ...| P.TmEqForceBeta t =
   mapRight (λ { (ETmForce (ETmThunk x) EForce) → x }) (validForce (validThunk (validTerm t)))
 ...| P.TmEqBindBeta A X a k =
-  mapRight (λ { (ETmBindRet (ETmRet x) f r) → ETmApp f x r })
+  mapRight (λ { (ETmBindRet (ETmRet x) f r z) → ETmForce (ETmApp f x r) z })
            (validBind (validType A) (validType X) (validRet (validTerm a)) (validTerm k))
 ...| P.TmEqUEta _ a = uEta (validTerm a)
 -- Π-η

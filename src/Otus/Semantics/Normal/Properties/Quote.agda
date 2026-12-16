@@ -81,7 +81,7 @@ quoteNeCong refl refl (RbNForce a) (RbNForce b) = cong Force (quoteNeCong refl r
 quoteNeCong refl refl (RbNLet A X a p k) (RbNLet B Y b q l) = let
     body = quoteCong (cong₂ ↓_∷_ (appCong refl refl p q) refl) refl k l
   in cong₄ (Bind _) (quoteTyCong refl refl A B) (quoteTyCong refl refl X Y)
-                    (quoteNeCong refl refl a b) (cong (Lam computation) body)
+                    (quoteNeCong refl refl a b) (cong (Lam meta) body)
 quoteNeCong refl refl (RbNNatElim p₁ q₁ r₁ s₁ t₁ u₁ v₁ w₁) (RbNNatElim p₂ q₂ r₂ s₂ t₂ u₂ v₂ w₂) = let
     UxEq = evalClosureCong refl refl p₁ p₂
     U0Eq = evalClosureCong refl refl r₁ r₂
@@ -113,6 +113,21 @@ quoteTyCong refl refl RbNat RbNat = refl
 quoteTyCong refl refl (RbU x) (RbU y) = cong U (quoteTyCong refl refl x y)
 quoteTyCong refl refl (RbFree a) (RbFree b) = cong (Free _) (quoteTyCong refl refl a b)
 quoteTyCong refl refl RbUniv RbUniv = refl
+
+-- Readback of a stuck computation always preserves its neutral spine.
+-- In particular, returning a function does not give the producer a
+-- function type. Only values and objects can take the RbLam branch.
+readNeutralComp : ∀ {n : Neutral cmp} {V T a} →
+  ⌈ ↓ (↑ n ∷ V) ∷ T ⌉ x ≡ᵣ a → ⌈ n ⌉ⁿ x ≡ᵣ a
+readNeutralComp (RbNFree r) = r
+readNeutralComp (RbNe r) = r
+readNeutralComp (RbTy (RbNTy r)) = r
+
+-- Even the type annotations may differ. No decision about the
+-- producer's purity or the surrounding effect bound is needed.
+neutralCompUnique : ∀ {n : Neutral cmp} {V W T S a b} →
+  ⌈ ↓ (↑ n ∷ V) ∷ T ⌉ x ≡ᵣ a → ⌈ ↓ (↑ n ∷ W) ∷ S ⌉ x ≡ᵣ b → a ≡ b
+neutralCompUnique l r = quoteNeCong refl refl (readNeutralComp l) (readNeutralComp r)
 
 quoteNeConv : a₁ ≡ a₂ → ⌈ n₁ ⌉ⁿ x ≡ᵣ a₁ → ⌈ n₁ ⌉ⁿ x ≡ᵣ a₂
 quoteNeConv refl = id

@@ -33,7 +33,8 @@ private
     T v : Dom _
     u : Universe
     j : ℕ
-    X t k : Comp
+    X t : Comp
+    k : Val
 
 private
   suspensionType : ∀ {u} (dom : T ~ T ∈ ⟦Univ⟧ u) → Γ ⊢ A → RealTy dom Γ A →
@@ -165,15 +166,15 @@ retTerm a va env with va env
   in instanceTm (ETmFree T) (ETmRet x) (changeReal change (tyEqSym eq) v)
 
 private
-  instantiate : ∀ {Γ σ ρ} {a A B : Comp} {T u} →
+  instantiate : ∀ {Γ σ ρ s} {a A B : Tm s} {T u} →
     TermInstance Γ σ ρ a A → ⟦ A ⟧ ρ ⇝ T → (p : T ~ T ∈ ⟦Univ⟧ u) → Γ ⊢ A [ σ ]ₑ ≡ⱼ B →
-    Σ[ v ∈ Computation ] ⟦ a ⟧ ρ ⇝ v × v ~ v ∈ ⟦El⟧ p × RealTm p Γ (a [ σ ]ₑ) B v
+    Σ[ v ∈ Dom s ] ⟦ a ⟧ ρ ⇝ v × v ~ v ∈ ⟦El⟧ p × RealTm p Γ (a [ σ ]ₑ) B v
   instantiate (instanceTm ty tm r) ty′ p eq with evalCong refl refl ty ty′
   ... | refl = _ , tm , coherentₗ (code r) p (member r) ,
                     termChange p (tmEqRefl (typed (glued r))) eq (atCode p r)
 
 -- Work at the join of the levels of the payload and the result.
--- The continuation has a constant semantic codomain R, even after
+-- The continuation has a constant semantic codomain VU R, even after
 -- switching to a different syntactic representative of its argument.
 module Binding {Γ Δ σ ρ j A X t k T R u}
   (env : GluedEnv Δ Γ σ ρ)
@@ -191,14 +192,13 @@ module Binding {Γ Δ σ ρ j A X t k T R u}
     Z = formed z
     prop = TmEqBindSubst Aty Xty prod cont s
 
-    -- Invert readback of the continuation at its Pi computation type. The
-    -- computation after the fresh argument is read at R, regardless
-    -- of any future frames such as an application of the let itself.
+    -- Invert value Π readback. The fresh argument cannot change the
+    -- suspended result type because the binder weakens X.
     frame : ∀ {x B Y a b n w} → ⌈ T ⌉ᵗʸ x ≡ᵣ B → ⌈ R ⌉ᵗʸ x ≡ᵣ Y → ⌈ n ⌉ⁿ x ≡ᵣ a →
       ⌈ ↓ w ∷ left S.continuation ⌉ x ≡ᵣ b →
       ⌈ NLet j T R n w ⌉ⁿ x ≡ᵣ Bind j B Y a b
     frame l r e (RbLam app cod body)
-      with evalClosureCong refl refl cod (EClosure₁ (ETmSubst (ESbDropₛ ESbId) runX))
+      with evalClosureCong refl refl cod (EClosure₁ (ETmU (ETmSubst (ESbDropₛ ESbId) runX)))
     ... | refl = RbNLet l r e app body
 
     neutral : ∀ {n V w} → RealTm P Δ (t [ σ ]ₑ) (Free j (A [ σ ]ₑ)) (↑ n ∷ V) →
@@ -235,11 +235,14 @@ module Binding {Γ Δ σ ρ j A X t k T R u}
         k′ = typed b
         step = TmEqBind (tyEqRefl D) (tyEqRefl Z) (TmEqConv eq (tyEqFree conv)) (tmEqRefl k′)
         beta = TmEqTrans prop (TmEqTrans step (TmEqBindBeta D Z (typed r′) k′))
-        y , ap , res = termData b (wkId (sbWfCtx s)) arg (tyEqSubstId (tyCont D Z))
-                         (representative k′) r′ z (forgetArg D Z (typed r′))
-        acts = h arg
-        mem = ~-left (⟦El⟧ q) (~-convₗ (⟦El⟧ q) (appCong refl refl ap (runₗ acts)) (result acts))
-      in instanceTm runX (ETmBindRet f g ap) (realizes q mem (termChange q (TmEqSym beta) (tyEqRefl Z) res))
+        id = wkId (sbWfCtx s)
+        _ , ap , res = termData b id arg (tyEqSubstId (tyCont D Z)) (representative k′)
+                         r′ (suspensionType q Z z) (forgetSuspendedArg D Z (typed r′))
+        _ , _ , _ , forced , body = termData res id (representative (typed res))
+        related app _ (related force _ same) = h arg
+        unique = forceCong (appCong refl refl ap app) forced force
+        mem = ~-left (⟦El⟧ q) (~-convₗ (⟦El⟧ q) unique same)
+      in instanceTm runX (ETmBindRet f g ap forced) (realizeForce {d = q} body z mem beta)
 
   bind : TermInstance Δ σ ρ t (Free j A) → TermInstance Δ σ ρ k (Cont A X) →
     TermInstance Δ σ ρ (Bind j A X t k) X

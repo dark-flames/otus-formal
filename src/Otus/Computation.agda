@@ -167,7 +167,7 @@ spreadBeta r@(recAt t@(TeleCons _ (TeleCons _ _)) fs@(cons _ (cons _ _))) = let
   in SbEqTrans start end
 
 Let : Val → Tele 𝕞 → Comp → Comp → Comp → Comp
-Let A Θ X t h = Bind (len Θ) (Payload A Θ) X t (Lam computation (h [ spread A Θ ]ₑ))
+Let A Θ X t h = Bind (len Θ) (Payload A Θ) X t (Lam meta (Thunk (h [ spread A Θ ]ₑ)))
 
 private
   bodyType : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ⊢ X →
@@ -185,9 +185,9 @@ private
 TmLet : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Γ ⊢ t ∷ F A Θ → Γ ⊢ X →
   Γ ◁ₜ (A ▷ Θ) ⊢ h ∷ X [ drop (suc (len Θ)) ]ₑ →
   Γ ⊢ Let A Θ X t h ∷ X
-TmLet t f X b = TmBind (tyRussel (payload t)) X f (TmLam (body t X b))
+TmLet t f X b = TmBind (tyRussel (payload t)) X f (TmLam (TmThunk (body t X b)))
 
--- First consume the producer, then apply the continuation. The
+-- Consume the producer, apply the continuation and force the result. The
 -- composed substitution recovers the individual arguments in order.
 LetBeta : Γ ⊢ᵣ (a ▹ xs) ∷ (A ▷ Θ) → Γ ⊢ X →
   Γ ◁ₜ (A ▷ Θ) ⊢ h ∷ X [ drop (suc (len Θ)) ]ₑ →
@@ -198,13 +198,15 @@ LetBeta r@(recAt t (cons _ xs)) X b rewrite arity xs = let
     sec = section D arg
     g = proj₁ (spreadTyped t)
     b′ = body t X b
-    consume = TmEqBindBeta D X arg (TmLam b′)
-    apply = TmEqConv (TmEqPiBeta D b′ arg) (forgetArg D X arg)
+    consume = TmEqBindBeta D X arg (TmLam (TmThunk b′))
+    apply = TmEqTrans (TmEqPiBeta D (TmThunk b′) arg) (TmEqThunkSubst b′ sec)
+    force = TmEqForce X (TmEqConv apply (forgetSuspendedArg D X arg))
+    resume = TmEqConv (TmEqForceBeta (TmSubst b′ sec)) (forgetArg D X arg)
     comp = TmEqSubstSubst b g sec
     ext = spreadBeta r
     coe = tyEqTrans (tyEqSubst₂ (tmWfTy b) (SbComp g sec) ext) (forgetFields X r)
     reduce = TmEqConv (TmEqTrans comp (tmEqSubst₂ b ext)) coe
-  in TmEqTrans consume (TmEqTrans apply reduce)
+  in TmEqTrans consume (TmEqTrans force (TmEqTrans resume reduce))
 
 LetReduct : Γ ⊢ᵣ (a ▹ xs) ∷ (A ▷ Θ) → Γ ⊢ X →
   Γ ◁ₜ (A ▷ Θ) ⊢ h ∷ X [ drop (suc (len Θ)) ]ₑ →
@@ -261,7 +263,7 @@ TmEqLet : Γ ⊢ₜ (A ▷ Θ) ∈ᵤ u → TeleEq Γ (A ▷ Θ) (B ▷ Ω) →
   Γ ⊢ Let A Θ X t f ≡ⱼ Let B Ω Y t′ h ∷ X
 TmEqLet t e@(teCons _ p) a x b rewrite ≡-sym (lenEq p) | ≡-sym (spreadEq e) = let
     eq = tmEqSubst₁ b (proj₁ (spreadTyped t))
-    cont = TmEqLam (TmEqConv eq (bodyType t (proj₁ (tyEqWf x))))
+    cont = TmEqLam (TmEqThunk (TmEqConv eq (bodyType t (proj₁ (tyEqWf x)))))
   in TmEqBind (payloadCong e) x a cont
 
 private
@@ -323,8 +325,8 @@ private
 
   bodySub : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Δ ⊢ X →
     Δ ◁ₜ (A ▷ Θ) ⊢ h ∷ X [ drop (suc (len Θ)) ]ₑ → Γ ⊢ γ ⇒ Δ →
-    Γ ⊢ Lam computation (h [ spread A Θ ]ₑ) [ γ ]ₑ ≡ⱼ
-      Lam computation (h [ liftₜ (A ▷ Θ) γ ]ₑ [ spread (A [ γ ]ₑ) (Θ [ lift 𝕞 γ ]ₜ) ]ₑ)
+    Γ ⊢ Lam meta (Thunk (h [ spread A Θ ]ₑ)) [ γ ]ₑ ≡ⱼ
+      Lam meta (Thunk (h [ liftₜ (A ▷ Θ) γ ]ₑ [ spread (A [ γ ]ₑ) (Θ [ lift 𝕞 γ ]ₜ) ]ₑ))
       ∷ Cont (Payload A Θ [ γ ]ₑ) (X [ γ ]ₑ)
   bodySub t X b g = let
       D = tyRussel (payload t)
@@ -341,8 +343,10 @@ private
       mid = tmEqSubst₂ b c
       last = tmEqConv' (TmEqSym (TmEqSubstSubst b s d″)) (tyEqSubst₂ B (SbComp d l) c)
       coe = tyEqTrans (tyEqSym (tyEqSubstSubst B d l)) (tyEqSubst₁ (bodyType t X) l)
-      fn = TmEqLam (TmEqConv (TmEqTrans first (TmEqTrans mid last)) coe)
-      push = TmEqLamSubst (TmLam (body t X b)) g
+      eqBody = TmEqConv (TmEqTrans first (TmEqTrans mid last)) coe
+      suspended = tmEqConv' (TmEqThunk eqBody) (tyEqUSuspend (tySubst X (display D)) l)
+      fn = TmEqLam (TmEqTrans (TmEqThunkSubst (body t X b) l) suspended)
+      push = TmEqLamSubst (TmLam (TmThunk (body t X b))) g
       together = TmEqTrans push (tmEqConv' fn (tyEqPiSubst (tyCont D X) g))
     in TmEqConv together (tyEqContSubst D X g)
 
@@ -352,7 +356,7 @@ TmEqLetSubst : Δ ⊢ₜ (A ▷ Θ) ∈ᵤ u → Δ ⊢ t ∷ F A Θ → Δ ⊢ 
     Let (A [ γ ]ₑ) (Θ [ lift 𝕞 γ ]ₜ) (X [ γ ]ₑ) (t [ γ ]ₑ) (h [ liftₜ (A ▷ Θ) γ ]ₑ) ∷ X [ γ ]ₑ
 TmEqLetSubst {Θ = Θ} {γ = γ} t f X b g rewrite lenSub Θ (lift 𝕞 γ) = let
     D = tyRussel (payload t)
-    push = TmEqBindSubst D X f (TmLam (body t X b)) g
+    push = TmEqBindSubst D X f (TmLam (TmThunk (body t X b))) g
     fs = TmTyConv (TmSubst f g) (tyEqFreeSubst D g)
     eq = TmEqBind (tyEqRussel (payloadSub t g)) (tyEqRefl (tySubst X g))
                   (tmEqRefl fs) (bodySub t X b g)

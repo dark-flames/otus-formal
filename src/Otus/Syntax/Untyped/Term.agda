@@ -27,7 +27,7 @@ pattern val = bindable 𝕞
 -- constructors lets one proof cover both without a cross-stage Π.
 data Arrow : Stage → Sort → Set where
   object : Arrow 𝕠 obj
-  computation : Arrow 𝕞 cmp
+  meta   : Arrow 𝕞 val
 
 data Substitution : Set
 data Tm : Sort → Set
@@ -83,10 +83,10 @@ data Tm where
   Force : Val → Comp
 
   -- The tag counts fields after the first. Bind carries X and
-  -- a continuation, so that its type survives an outer application.
+  -- a value continuation. Applying it returns a suspended computation.
   Free : ℕ → Val → Comp
   Ret  : ℕ → Val → Comp
-  Bind : ℕ → Val → Comp → Comp → Comp → Comp
+  Bind : ℕ → Val → Comp → Comp → Val → Comp
 
 data Substitution where
     drop : ℕ → Substitution
@@ -114,8 +114,8 @@ Uv = Univ
 Uc : Universe → Comp
 Uc = Univ
 
-Cont : Val → Comp → Comp
-Cont A X = Pi computation A (X [ drop 1 ]ₑ)
+Cont : Val → Comp → Val
+Cont A X = Pi meta A (U (X [ drop 1 ]ₑ))
 
 paths : Obj → Obj → Obj
 paths A a = Id (A [ drop 1 ]ₑ) (a [ drop 1 ]ₑ) (Var 0)

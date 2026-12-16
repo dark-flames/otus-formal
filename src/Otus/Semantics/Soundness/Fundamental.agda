@@ -48,7 +48,8 @@ private
   formedPi : Γ P.⊢ Pi π A B ∷ X → PiParts Γ A B
   leftPi : Γ P.⊢ Pi π A B ≡ⱼ a ∷ X → PiParts Γ A B
   rightPi : Γ P.⊢ a ≡ⱼ Pi π A B ∷ X → PiParts Γ A B
-  extPi : Γ P.⊢ γ ◀ Pi object A B ⇒ Δ → PiParts Γ A B
+  extPi : ∀ {ι} {φ : Arrow ι (bindable ι)} {A B : Entry ι} →
+    Γ P.⊢ γ ◀ Pi φ A B ⇒ Δ → PiParts Γ A B
   fundEq : Γ P.⊢ a ≡ⱼ b ∷ A → ValidTerm Γ a A
   fundSbEq : Γ P.⊢ γ ≡ⱼ δ ⇒ Δ → ValidSub Γ γ Δ
 
@@ -142,8 +143,6 @@ fundSbComp Δ⊢δ⇒Ξ Γ⊢γ⇒Δ =
 assignedPi (P.TmFst₁ (P.tyJdg _ A) _) = formedPi A
 assignedPi (P.TmFst (P.tyJdg _ A) _ _) = formedPi A
 assignedPi (P.TmSplice (P.tyJdg _ A) _) = formedPi A
-assignedPi (P.TmForce (P.tyJdg _ X) _) = formedPi X
-assignedPi (P.TmBind _ (P.tyJdg _ X) _ _) = formedPi X
 assignedPi (P.TmLam Γ⊢A Γ◁A⊢b∷B) = fundType Γ⊢A , typeOf (fundTerm Γ◁A⊢b∷B)
 assignedPi (P.TmTyConv _ (P.tyEqJdg _ Γ⊢T≡PiAB∈u)) = rightPi Γ⊢T≡PiAB∈u
 
@@ -163,6 +162,7 @@ leftPi (P.TmEqCum Γ⊢A≡B∈u) = leftPi Γ⊢A≡B∈u
 leftPi (P.TmEqConv Γ⊢a≡b∷A _) = leftPi Γ⊢a≡b∷A
 leftPi (P.TmEqSig₁Eta _ p) = formedPi p
 leftPi (P.TmEqSigmaEta _ _ p) = formedPi p
+leftPi (P.TmEqUEta _ p) = formedPi p
 leftPi (P.TmEqPiEta Γ⊢f∷PiAB) = formedPi Γ⊢f∷PiAB
 
 -- rightPi : Γ P.⊢ a ≡ⱼ Pi π A B ∷ X → PiParts Γ A B
@@ -188,13 +188,13 @@ rightPi (P.TmEqPiSubst Δ⊢PiAB∈u Γ⊢γ⇒Δ) = let
   in typeSub Δ⊢A Γ⊢γ⇒Δ′ Δ⊨A Γ⊨γ⇒Δ ,
      typeSub Δ◁A⊢B (liftSb Γ⊢γ⇒Δ′ Δ⊢A) Δ◁A⊨B (subLift Γ⊢γ⇒Δ′ Δ⊢A Γ⊨γ⇒Δ Δ⊨A)
 rightPi {π = object} (P.TmEqSubstVarExt _ g) = extPi g
+rightPi {π = meta} (P.TmEqSubstVarExt _ g) = extPi g
 rightPi (P.TmEqFst₁Beta a) = formedPi a
 rightPi (P.TmEqFstBeta _ _ a _) = formedPi a
 rightPi (P.TmEqSndBeta _ _ _ b) = formedPi b
 rightPi (P.TmEqNatElimZero _ Γ⊢a∷A[id◀Z] _) = formedPi Γ⊢a∷A[id◀Z]
 rightPi (P.TmEqSpliceBeta r) = formedPi r
 rightPi (P.TmEqIdBeta _ _ _ d) = formedPi d
-rightPi (P.TmEqForceBeta t) = formedPi t
 
 -- fundEq : Γ P.⊢ a ≡ⱼ b ∷ A → ValidTerm Γ a A
 fundEq tmEq with tmEq

@@ -62,7 +62,10 @@ tyEqFree : ∀ {n A B} → Γ ⊢ A ≡ⱼ B → Γ ⊢ Free n A ≡ⱼ Free n B
 tyEqFree (tyEqJdg u e) = tyEqJdg u (TmEqFree e)
 
 tyCont : ∀ {A X} → Γ ⊢ A → Γ ⊢ X → Γ ⊢ Cont A X
-tyCont a x = tyPi a (tySubst x (display a))
+tyCont a x = tyPi a (tyU (tySubst x (display a)))
+
+tyEqSuspend : ∀ {X Y} → Γ ⊢ X ≡ⱼ Y → Γ ⊢ U X ≡ⱼ U Y
+tyEqSuspend (tyEqJdg u e) = tyEqJdg u (TmEqU e)
 
 tyEqLiftT : ∀ {A B} → Γ ⊢ A ≡ⱼ B → Γ ⊢ LiftT A ≡ⱼ LiftT B
 tyEqLiftT (tyEqJdg u e) = tyEqJdg u (TmEqLiftT e)
@@ -89,7 +92,8 @@ tyEqContSubst A X g = let
     l = liftSb g A
     c = tyEqTrans (tyEqSubstSubst X d l)
            (tyEqTrans (tyEqSubst₂ X (SbComp d l) (liftDropComm g A)) (tyEqSym (tyEqSubstSubst X g d′)))
-  in tyEqTrans (tyEqPiSubst (tyCont A X) g) (tyEqPi₂ (tySubst A g) c)
+    suspension = tyEqTrans (tyEqUSuspend (tySubst X d) l) (tyEqSuspend c)
+  in tyEqTrans (tyEqPiSubst (tyCont A X) g) (tyEqPi₂ (tySubst A g) suspension)
 
 forgetArg : ∀ {A : Val} {X : Comp} {a} → Γ ⊢ A → Γ ⊢ X → Γ ⊢ a ∷ A →
   Γ ⊢ X [ drop 1 ]ₑ [ idₛ ◀ a ]ₑ ≡ⱼ X
@@ -98,6 +102,11 @@ forgetArg A X a = let
     s = section A a
     c = tyEqSubst₂ X (SbComp d s) (SbEqDropExt d s)
   in tyEqTrans (tyEqSubstSubst X d s) (tyEqTrans c (tyEqSubstId X))
+
+forgetSuspendedArg : ∀ {A : Val} {X : Comp} {a} → Γ ⊢ A → Γ ⊢ X → Γ ⊢ a ∷ A →
+  Γ ⊢ U (X [ drop 1 ]ₑ) [ idₛ ◀ a ]ₑ ≡ⱼ U X
+forgetSuspendedArg A X a =
+  tyEqTrans (tyEqUSuspend (tySubst X (display A)) (section A a)) (tyEqSuspend (forgetArg A X a))
 
 tmWfTy : Γ ⊢ a ∷ A → Γ ⊢ A
 tmEqWfTy : Γ ⊢ a ≡ⱼ b ∷ A → Γ ⊢ A
@@ -437,7 +446,7 @@ tmEqWf eq with eq
     X , Y = tyEqWf e
     t , s = tmEqWf p
     f , g = tmEqWf q
-    conv = tyEqPi A d (tyEqSubst₁ e (display A))
+    conv = tyEqPi A d (tyEqSuspend (tyEqSubst₁ e (display A)))
     ret = tyEqFree d
   in TmBind A X t f , tmTyConv' (TmBind B Y (TmTyConv s ret) (TmTyConv g conv)) e
 ...| TmEqIdSubst Δ⊢A Δ⊢a Δ⊢b Γ⊢γ = let
@@ -667,7 +676,8 @@ tmEqWf eq with eq
     ∎)
 ...| TmEqSpliceBeta t = TmSplice (tmWfTy t) (TmRet (TmQuote t)) , t
 ...| TmEqForceBeta t = TmForce (tmWfTy t) (TmThunk t) , t
-...| TmEqBindBeta A X a k = TmBind A X (TmRet a) k , TmTyConv (TmApp k a) (forgetArg A X a)
+...| TmEqBindBeta A X a k =
+  TmBind A X (TmRet a) k , TmForce X (TmTyConv (TmApp k a) (forgetSuspendedArg A X a))
 ...| TmEqUEta X a = a , TmThunk (TmForce X a)
 ...| TmEqSig₁ eq = let A , B = tmEqWf eq in TmSig₁ A , TmSig₁ B
 ...| TmEqTuple₁ eq = let a , b = tmEqWf eq in TmTuple₁ a , TmTuple₁ b

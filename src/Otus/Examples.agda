@@ -120,6 +120,9 @@ module Mixed where
   resultSub : Ξ ⊢ σ ⇒ Φ → Ξ ⊢ R [ σ ]ₑ ≡ⱼ R
   resultSub g = tyEqTrans (tyEqFreeSubst (code (sbWfCodomain g)) g) (tyEqFree (codeSub g))
 
+  delayedSub : Ξ ⊢ σ ⇒ Φ → Ξ ⊢ U R [ σ ]ₑ ≡ⱼ U R
+  delayedSub g = tyEqTrans (tyEqUSuspend (tyFree (code (sbWfCodomain g))) g) (tyEqSuspend (resultSub g))
+
   argument : ⊢ Ξ → Ξ ⊢ₜ (C ▷ εₜ) ∈ᵤ univ₀
   argument wf = TeleCons (LiftForm (one wf)) (TeleEmpty (ctxExt (code wf)))
 
@@ -252,8 +255,8 @@ module Mixed where
     r = Quote (Tuple₁ (Fst (SpliceVal Θ (Var 0))))
     body = Return r εᵣ
     sequence = Let C εₜ R (Return (Var 0) εᵣ) body
-    generator = Lam computation sequence
-    program = generator ∙[ computation ] q
+    generator = Lam meta (Thunk sequence)
+    program = Force (generator ∙[ meta ] q)
 
     scoped : Γ ⊢ q ∷ Lift (O [ drop 1 ]ₑ ▷ εₜ)
     scoped = TmQuote (TmTuple₁ (TmVarᶻ (tySig₀ wfΔ)))
@@ -282,11 +285,12 @@ module Mixed where
     sequenceTyped : Γ ◁ C ⊢ sequence ∷ R
     sequenceTyped = TmLet (argument wf₁) (TmRet (top wf)) (tyFree (code wf₁)) continuation
 
-    functionTyped : Γ ⊢ generator ∷ Pi computation C R
-    functionTyped = TmLam sequenceTyped
+    functionTyped : Γ ⊢ generator ∷ Pi meta C (U R)
+    functionTyped = TmLam (TmThunk sequenceTyped)
 
     programTyped : Γ ⊢ program ∷ R
-    programTyped = TmTyConv (TmApp functionTyped input) (resultSub (section (code wf) input))
+    programTyped = TmForce (tyFree (code wf))
+      (TmTyConv (TmApp functionTyped input) (delayedSub (section (code wf) input)))
 
     beta : Γ ⊢ SpliceVal Θ q ≡ⱼ Tuple₁ (Var 0) ∷ Sig Θ
     beta = SpliceBeta {Θ = Θ} (TmTuple₁ objVar)
@@ -317,9 +321,10 @@ module Mixed where
         arg = ETmQuote (ETmTuple₁ ETmVarᶻ)
         proj = ETmFst (ETmSplice (ETmSig₁ ETmSig₀) (ETmRet ETmVarᶻ) ESplice) ESingle
         out = ETmRet (ETmQuote (ETmTuple₁ proj))
-        next = EAppBeta (EClosure₁ (ETmSubst ESbId out))
-        seq = ETmBindRet (ETmRet ETmVarᶻ) ETmLam next
-      in nbe ctx depth (ETmFree runCode) (ETmApp ETmLam arg (EAppBeta (EClosure₁ seq)))
+        next = EAppBeta (EClosure₁ (ETmThunk (ETmSubst ESbId out)))
+        seq = ETmBindRet (ETmRet ETmVarᶻ) ETmLam next EForce
+        app = ETmApp ETmLam arg (EAppBeta (EClosure₁ (ETmThunk seq)))
+      in nbe ctx depth (ETmFree runCode) (ETmForce app EForce)
         (RbRet (RbQuote (RbTuple₁ ESingle (RbN₀ RbNVar))))
 
     produced : Γ ⊢ program ≡ⱼ Return q εᵣ ∷ R
@@ -521,76 +526,75 @@ module HigherCode where
     (ETmFst (ETmSplice (ETmSig₁ ETmUniv) (ETmRet (ETmQuote (ETmTuple₁ ETmSig₀))) ESplice) ESingle) (RbTy RbSig₀)
 
 -- In the open example the generator is a variable. Under the object
--- lambda, the suspended function has index 1 and its quoted input 0.
+-- lambda, the value function has index 1 and its quoted input 0.
 module OpenGenerator where
-  open Mixed using (O; Θ; C; R; P; code; codeSub; one; resultSub; runCode)
-  G = Pi computation C R
-  Γ = ε ◁ U G
+  open Mixed using (O; Θ; C; R; P; code; codeSub; one; delayedSub; runCode)
+  G = Pi meta C (U R)
+  Γ = ε ◁ G
   Δ = Γ ◁ O
   q = Quote (Tuple₁ (Var 0))
-  call = Force (Var 1) ∙[ computation ] q
+  call = Force (Var 1 ∙[ meta ] q)
   generated = Lam object (Fst (Splice (Sig Θ) call))
 
   gen : ⊢ Ξ → Ξ ⊢ G
-  gen wf = tyPi (code wf) (tyFree (code (ctxExt (code wf))))
+  gen wf = tyPi (code wf) (tyU (tyFree (code (ctxExt (code wf)))))
 
-  genSub : Ξ ⊢ σ ⇒ Φ → Ξ ⊢ U G [ σ ]ₑ ≡ⱼ U G
+  genSub : Ξ ⊢ σ ⇒ Φ → Ξ ⊢ G [ σ ]ₑ ≡ⱼ G
   genSub g = let
       wf = sbWfCodomain g
       A = code wf
-      pi = tyEqPi (tySubst A g) (codeSub g) (resultSub (liftSb g A))
-      tyEqJdg _ eq = tyEqTrans (tyEqPiSubst (gen wf) g) pi
-    in tyEqTrans (tyEqUSuspend (gen wf) g) (tyEqRussel (TmEqU eq))
+      pi = tyEqPi (tySubst A g) (codeSub g) (delayedSub (liftSb g A))
+    in tyEqTrans (tyEqPiSubst (gen wf) g) pi
 
-  wf = ctxExt (tyU (gen CEmp))
+  wf = ctxExt (gen CEmp)
   arg = tySig₀ {ι = 𝕠} wf
 
-  generator : Δ ⊢ Force (Var 1) ∷ G
+  generator : Δ ⊢ Var 1 ∷ G
   generator = let
-      D = tyU (gen CEmp)
+      D = gen CEmp
       d = display arg
       v = TmVarˢ (TmVarᶻ D) arg
       view = tyEqTrans (tyEqSubst₁ (genSub (display D)) d) (genSub d)
-    in TmForce (gen (ctxExt arg)) (TmTyConv v view)
+    in TmTyConv v view
 
   program : Δ ⊢ call ∷ R
   program = let
       input = TmQuote (TmTuple₁ (TmTyConv (TmVarᶻ arg) (tyEqSig₀Subst (display arg))))
-    in TmTyConv (TmApp generator input) (resultSub (section (code (ctxExt arg)) input))
+      suspended = TmTyConv (TmApp generator input) (delayedSub (section (code (ctxExt arg)) input))
+    in TmForce (tyFree (code (ctxExt arg))) suspended
 
   function : Γ ⊢ generated ∷ P
   function = TmLam (TmFst₁ (tySig₀ (ctxExt arg)) (SpliceElim (one (ctxExt arg)) program))
 
   stuck : Γ ⊢ generated ∷ P ⇓ generated
   stuck = let
-      ctx = ECExt ECEmpty (ETmU (ETmPi runCode R)) ESEmpty
-      fn = ETmForce (ETmVarˢ ETmVarᶻ _) EForceN
+      ctx = ECExt ECEmpty (ETmPi runCode (U R)) ESEmpty
       input = ETmQuote (ETmTuple₁ ETmVarᶻ)
-      app = ETmApp fn input (EAppN (EClosure₁ (ETmFree runCode)))
-      body = ETmFst (ETmSplice (ETmSig₁ ETmSig₀) app ESpliceN) ESingleN
-      spine = RbNApp (RbNForce RbNVar) (RbQuote (RbTuple₁ ESingle (RbN₀ RbNVar)))
+      app = ETmApp (ETmVarˢ ETmVarᶻ _) input (EAppN (EClosure₁ (ETmU (ETmFree runCode))))
+      body = ETmFst (ETmSplice (ETmSig₁ ETmSig₀) (ETmForce app EForceN) ESpliceN) ESingleN
+      spine = RbNForce (RbNApp RbNVar (RbQuote (RbTuple₁ ESingle (RbN₀ RbNVar))))
       head = RbNFst (RbNSplice (RbSig₁ RbSig₀) (RbNFree spine))
     in nbe ctx (ESExt ESEmpty) (ETmPi ETmSig₀ O) ETmLam
          (RbLam (EAppBeta (EClosure₁ body)) (EClosure₁ ETmSig₀) (RbN₀ head))
 
   -- Supplying the identity generator unlocks that same splice.
-  idGen = Thunk (Lam computation (Ret 0 (Var 0)))
+  idGen = Lam meta (Thunk (Ret 0 (Var 0)))
   supply = idₛ ◀ idGen
 
   typed : ε ⊢ generated [ supply ]ₑ ∷ P
   typed = let
-      id = TmThunk (TmLam (TmRet (Mixed.Generator.top CEmp)))
-      s = section (tyU (gen CEmp)) id
+      id = TmLam (TmThunk (TmRet (Mixed.Generator.top CEmp)))
+      s = section (gen CEmp) id
       pi = tyPi arg (tySig₀ {ι = 𝕠} (ctxExt arg))
       eq = tyEqPi (tySubst arg s) (tyEqSig₀Subst s) (tyEqSig₀Subst (liftSb s arg))
     in TmTyConv (TmSubst function s) (tyEqTrans (tyEqPiSubst pi s) eq)
 
   reduce : ε ⊢ generated [ supply ]ₑ ≡ⱼ Lam object (Var 0) ∷ P
   reduce = let
-      sub = ESbExt ESbId (ETmThunk ETmLam)
-      fn = ETmForce (ETmVarˢ ETmVarᶻ _) EForce
-      app = ETmApp fn (ETmQuote (ETmTuple₁ ETmVarᶻ)) (EAppBeta (EClosure₁ (ETmRet ETmVarᶻ)))
-      body = ETmFst (ETmSplice (ETmSig₁ ETmSig₀) app ESplice) ESingle
+      sub = ESbExt ESbId ETmLam
+      arg = ETmQuote (ETmTuple₁ ETmVarᶻ)
+      app = ETmApp (ETmVarˢ ETmVarᶻ _) arg (EAppBeta (EClosure₁ (ETmThunk (ETmRet ETmVarᶻ))))
+      body = ETmFst (ETmSplice (ETmSig₁ ETmSig₀) (ETmForce app EForce) ESplice) ESingle
       rb = RbLam (EAppBeta (EClosure₁ body)) (EClosure₁ ETmSig₀) (RbN₀ RbNVar)
     in correctness typed (nbe ECEmpty ESEmpty (ETmPi ETmSig₀ O) (ETmSubst sub ETmLam) rb)
 
@@ -603,7 +607,7 @@ module Suspended where
   a = Var {𝕞} 0
   t = Force a
   direct = SpliceThunk εₜ a
-  seq = Bind 0 C R t (Lam computation (Ret 0 (Var 0)))
+  seq = Bind 0 C R t (Lam meta (Thunk (Ret 0 (Var 0))))
 
   code : ⊢ Ξ → Ξ ⊢ C
   code wf = tyLiftT (tySig₀ wf)
@@ -635,7 +639,7 @@ module Suspended where
       D = code wf
       g = display D
       top = TmTyConv (TmVarᶻ D) (tyEqTrans (tyEqLiftTSubst (tySig₀ wf) g) (tyEqLiftT (tyEqSig₀Subst g)))
-      cont = TmLam (tmTyConv' (TmRet top) (resultSub g))
+      cont = TmLam (TmThunk (tmTyConv' (TmRet top) (resultSub g)))
     in SpliceElim tele (TmBind D (tyFree D) producer cont)
 
   ctx : ↑ Γ ⇝ [] ++ (↑ NVar 0 ∷ VU (VFree 0 (VLift VSig₀)))
@@ -650,7 +654,7 @@ module Suspended where
   readLet = let
       run = ETmBindN (ETmForce ETmVarᶻ EForceN) (ETmLift ETmSig₀) (ETmFree (ETmLift ETmSig₀)) ETmLam
       frame = RbNLet (RbLift RbSig₀) (RbFree (RbLift RbSig₀)) (RbNForce RbNVar)
-                     (EAppBeta (EClosure₁ (ETmRet ETmVarᶻ))) (RbRet (RbNLift RbNVar))
+                     (EAppBeta (EClosure₁ (ETmThunk (ETmRet ETmVarᶻ)))) (RbThunk EForce (RbRet (RbNLift RbNVar)))
     in nbe ctx (ESExt ESEmpty) ETmSig₀ (ETmSplice ETmSig₀ run ESpliceN)
          (RbN₀ (RbNSplice RbSig₀ (RbNFree frame)))
 

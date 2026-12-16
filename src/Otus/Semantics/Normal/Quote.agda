@@ -15,7 +15,8 @@ private
     x y j : ℕ
     ι : Stage
     s : Sort
-    X k : Comp
+    X : Comp
+    k : Val
     Γ : Context
     γ δ : Substitution
     A B f a b c : Tm _
@@ -89,11 +90,11 @@ data ⌈_⌉ⁿ_≡ᵣ_ where
   RbNSplice : ∀ {t} {h : SpliceHead t} → ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⌈ ↓ t ∷ VFree 0 (VLift T) ⌉ x ≡ᵣ a
       → ⌈ NSplice T h ⌉ⁿ x ≡ᵣ Splice A a
   RbNForce : ⌈ n ⌉ⁿ x ≡ᵣ a → ⌈ NForce n ⌉ⁿ x ≡ᵣ Force a
-  -- X is stored on this frame. The final type of the whole spine
-  -- can be unrelated to the result type of the continuation.
+  -- Reify the continuation at a fresh argument. Its result is a
+  -- suspension, so readback at VU V also performs thunk η.
   RbNLet : ⌈ T ⌉ᵗʸ x ≡ᵣ A → ⌈ V ⌉ᵗʸ x ≡ᵣ X → ⌈ n ⌉ⁿ x ≡ᵣ a →
-    App⟨ w ∣ ↑ NVar x ∷ T ⟩⇝ v → ⌈ ↓ v ∷ V ⌉ suc x ≡ᵣ k
-    → ⌈ NLet j T V n w ⌉ⁿ x ≡ᵣ Bind j A X a (Lam computation k)
+    App⟨ w ∣ ↑ NVar x ∷ T ⟩⇝ v → ⌈ ↓ v ∷ VU V ⌉ suc x ≡ᵣ k
+    → ⌈ NLet j T V n w ⌉ⁿ x ≡ᵣ Bind j A X a (Lam meta k)
   RbNApp : ⌈ n ⌉ⁿ x ≡ᵣ f → ⌈ p ⌉ x ≡ᵣ a
       → ⌈ NApp π n p ⌉ⁿ x ≡ᵣ f ∙[ π ] a
 

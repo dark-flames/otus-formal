@@ -71,10 +71,10 @@ splitCong refl (EPairN l) (EPairN r) = refl , cong (λ T → just (↑ _ ∷ T))
 --     → App⟨ t₁ ∣ u₁ ⟩⇝ v₁ → App⟨ t₂ ∣ u₂ ⟩⇝ v₂
 --     → v₁ ≡ v₂
 appCong refl refl (EAppBeta {π = object} p₁) (EAppBeta p₂) = evalClosureCong refl refl p₁ p₂
-appCong refl refl (EAppBeta {π = computation} p₁) (EAppBeta p₂) = evalClosureCong refl refl p₁ p₂
+appCong refl refl (EAppBeta {π = meta} p₁) (EAppBeta p₂) = evalClosureCong refl refl p₁ p₂
 appCong refl refl (EAppN {π = object} p₁) (EAppN p₂) =
   cong (λ x → ↑ NApp _ _ _ ∷ x) (evalClosureCong refl refl p₁ p₂)
-appCong refl refl (EAppN {π = computation} p₁) (EAppN p₂) =
+appCong refl refl (EAppN {π = meta} p₁) (EAppN p₂) =
   cong (λ x → ↑ NApp _ _ _ ∷ x) (evalClosureCong refl refl p₁ p₂)
 
 spliceCong refl refl ESplice ESplice = refl
@@ -162,10 +162,10 @@ evalCong refl refl (ETmThunk x) (ETmThunk y) = cong VThunk (evalCong refl refl x
 evalCong refl refl (ETmForce a f) (ETmForce b g) = forceCong (evalCong refl refl a b) f g
 evalCong refl refl (ETmFree x) (ETmFree y) = cong (VFree _) (evalCong refl refl x y)
 evalCong refl refl (ETmRet x) (ETmRet y) = cong VRet (evalCong refl refl x y)
-evalCong refl refl (ETmBindRet t k a) (ETmBindRet u l b) with evalCong refl refl t u
-... | eq = appCong (evalCong refl refl k l) (payload eq) a b
-evalCong refl refl (ETmBindRet t _ _) (ETmBindN u _ _ _) with () ← evalCong refl refl t u
-evalCong refl refl (ETmBindN u _ _ _) (ETmBindRet t _ _) with () ← evalCong refl refl t u
+evalCong refl refl (ETmBindRet t k a f) (ETmBindRet u l b g) with evalCong refl refl t u
+... | eq = forceCong (appCong (evalCong refl refl k l) (payload eq) a b) f g
+evalCong refl refl (ETmBindRet t _ _ _) (ETmBindN u _ _ _) with () ← evalCong refl refl t u
+evalCong refl refl (ETmBindN u _ _ _) (ETmBindRet t _ _ _) with () ← evalCong refl refl t u
 evalCong refl refl (ETmBindN t A X k) (ETmBindN u B Y l) with evalCong refl refl t u
 ... | refl = let
     result = evalCong refl refl X Y

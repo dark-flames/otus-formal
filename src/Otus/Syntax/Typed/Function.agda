@@ -226,20 +226,20 @@ open Functions object public renaming
   ; TmEqAppₙSubst to TmEqOAppSubst
   )
 
-open Functions computation public renaming
-  ( Piₙ to CompPi
-  ; Lamₙ to CLam
-  ; Appₙ to CApp
-  ; TmPiₙ to TmCompPi
-  ; TmEqLamₙ to TmEqCLam
-  ; TmLamₙ to TmCLam
-  ; TmEqAppₙ to TmEqCApp
-  ; TmAppₙ to TmCApp
-  ; PiₙBeta to CompPiBeta
-  ; Expandₙ to CExpand
-  ; PiₙEta to CompPiEta
-  ; tyEqPiₙ to tyEqCompPi
-  ; tyEqPiₙSubst to tyEqCompPiSubst
-  ; TmEqLamₙSubst to TmEqCLamSubst
-  ; TmEqAppₙSubst to TmEqCAppSubst
+open Functions meta public renaming
+  ( Piₙ to ValPi
+  ; Lamₙ to ValLam
+  ; Appₙ to ValApp
+  ; TmPiₙ to TmValPi
+  ; TmEqLamₙ to TmEqValLam
+  ; TmLamₙ to TmValLam
+  ; TmEqAppₙ to TmEqValApp
+  ; TmAppₙ to TmValApp
+  ; PiₙBeta to ValPiBeta
+  ; Expandₙ to ValExpand
+  ; PiₙEta to ValPiEta
+  ; tyEqPiₙ to tyEqValPi
+  ; tyEqPiₙSubst to tyEqValPiSubst
+  ; TmEqLamₙSubst to TmEqValLamSubst
+  ; TmEqAppₙSubst to TmEqValAppSubst
   )

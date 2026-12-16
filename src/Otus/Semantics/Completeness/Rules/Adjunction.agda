@@ -16,7 +16,8 @@ private
   variable
     Γ : Context
     A B a b : Val
-    X Y t t′ k k′ : Comp
+    X Y t t′ : Comp
+    k k′ : Val
     u v : Universe
     j : ℕ
     ρ θ : Env
@@ -61,14 +62,15 @@ module Sequencing {j ρ θ A B X Y u}
 
   continuation : ρ ∣ θ ⊨[ u ] Cont A X ≡ Cont B Y
   continuation = related (ETmPi (runₗ D) _) (ETmPi (runᵣ D) _) (PERUnivPi (result D) λ arg →
-    related (EClosure₁ (ETmSubst (ESbDropₛ ESbId) (runₗ R)))
-            (EClosure₁ (ETmSubst (ESbDropₛ ESbId) (runᵣ R))) (result R))
+    related (EClosure₁ (ETmU (ETmSubst (ESbDropₛ ESbId) (runₗ R))))
+            (EClosure₁ (ETmU (ETmSubst (ESbDropₛ ESbId) (runᵣ R)))) (PERU (result R)))
 
   run : Related (⟦ t ⟧ ρ ⇝_) (⟦ t′ ⟧ θ ⇝_) (At.El u (result producer)) →
     Related (⟦ k ⟧ ρ ⇝_) (⟦ k′ ⟧ θ ⇝_) (At.El u (result continuation)) →
     Related (⟦ Bind j A X t k ⟧ ρ ⇝_) (⟦ Bind j B Y t′ k′ ⟧ θ ⇝_) (At.El u (result R))
-  run (related l r (returns h)) (related f g act) = let related p q e = act h
-    in related (ETmBindRet l f p) (ETmBindRet r g q) e
+  run (related l r (returns h)) (related f g act) = let
+      related p q (related s s′ e) = act h
+    in related (ETmBindRet l f p s) (ETmBindRet r g q s′) e
   run (related l r (blocked h)) (related f g act) = let
       frame = λ x → let
           a , la , ra = Readback.readType u (result D) x
@@ -76,8 +78,8 @@ module Sequencing {j ρ θ A B X Y u}
           n , ln , rn = h x
           fresh = Readback.reflectNe u (result D) (varNe x)
           related p q e = act fresh
-          body , lhs , rhs = Readback.readTerm u (result R) e (suc x)
-        in Bind j a b n (Lam computation body) , RbNLet la lb ln p lhs , RbNLet ra rb rn q rhs
+          body , lhs , rhs = Readback.readTerm u (PERU (result R)) e (suc x)
+        in Bind j a b n (Lam meta body) , RbNLet la lb ln p lhs , RbNLet ra rb rn q rhs
     in related (ETmBindN l (runₗ D) (runₗ R) f) (ETmBindN r (runᵣ D) (runᵣ R) g)
                (Readback.reflectNe u (result R) frame)
 

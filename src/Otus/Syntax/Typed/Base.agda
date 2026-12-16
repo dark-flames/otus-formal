@@ -14,7 +14,8 @@ private
     x y n : ℕ
     ι : Stage
     s : Sort
-    X Y t t′ k k′ : Comp
+    X Y t t′ : Comp
+    k k′ : Val
     Γ Γ₁ Γ₂ Δ Δ₁ Δ₂ Θ Ξ : Context
     γ γ₁ γ₂ γ₃ δ δ₁ δ₂ ξ : Substitution
     A A₁ A₂ B C D : Tm _
@@ -299,7 +300,7 @@ data _⊢_≡ⱼ_∷_ where
   TmEqSpliceBeta : Γ ⊢ r ∷ A → Γ ⊢ Splice A (Ret 0 (Quote r)) ≡ⱼ r ∷ A
   TmEqForceBeta : Γ ⊢ t ∷ X → Γ ⊢ Force (Thunk t) ≡ⱼ t ∷ X
   TmEqBindBeta : Γ ⊢ A → Γ ⊢ X → Γ ⊢ a ∷ A → Γ ⊢ k ∷ Cont A X
-    → Γ ⊢ Bind n A X (Ret n a) k ≡ⱼ k ∙[ computation ] a ∷ X
+    → Γ ⊢ Bind n A X (Ret n a) k ≡ⱼ Force (k ∙[ meta ] a) ∷ X
 ---- η
   TmEqUEta : Γ ⊢ X → Γ ⊢ a ∷ U X → Γ ⊢ a ≡ⱼ Thunk (Force a) ∷ U X
   TmEqSig₁Eta : Γ ⊢ A → Γ ⊢ p ∷ Sig₁ A
